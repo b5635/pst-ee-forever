@@ -12,6 +12,13 @@ New ini keys get their defaults the next time the game starts or the options win
   Atmosphere page of both options windows, with a slider for how strongly lights show in the fog. It works at once when you change it in
   the game. Turn it off to get the flat fog back, for example if foggy places run slowly on your PC. It needs the lighting pack, like the
   rest of the fog.
+- **Dust and embers.** Small things drift in the air now, different in every area: dust in the Mortuary and other old rooms, soot over the
+  Lower Ward, dark ash in Baator, grit on the wind around Curst, spores in Ravel's maze. Embers rise from torches, furnaces and other fires.
+  It's very faint on purpose. `[atmosphere] particles`, on by default, on the Atmosphere page of both options windows, with a slider for
+  the amount. You can change it while you play. It needs the lighting pack.
+
+### Changed
+- Shorter descriptions in both options windows, in every language. Lines that repeated themselves or told you the obvious are gone.
 
 ## v0.7.2 - 2026-12-31
 

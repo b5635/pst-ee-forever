@@ -69,6 +69,7 @@ Copy-Item (Join-Path $root 'data\arealights.tsv') $lightdir -Force  # hand area 
 Copy-Item (Join-Path $root 'data\nightlamps.tsv'), (Join-Path $root 'data\nightlamps.bin') $lightdir -Force  # torches and fires at night (tools/night_lamps.py)
 if (Test-Path (Join-Path $root 'data\animlights.tsv')) { Copy-Item (Join-Path $root 'data\animlights.tsv') $lightdir -Force }  # area animations that light (lighting module)
 Copy-Item (Join-Path $root 'data\fog.tsv') $lightdir -Force  # haze, ground fog and rain per area (atmosphere module)
+Copy-Item (Join-Path $root 'data\particles.tsv') $lightdir -Force  # dust, ash, embers per area (atmosphere module)
 $dice = Join-Path $data 'assets\dice'
 New-Item -ItemType Directory -Force $dice | Out-Null
 Copy-Item (Join-Path $root 'data\d20_numbers.bin') $dice -Force  # real-time d20 number atlas (tools/make_dice_bams.py)

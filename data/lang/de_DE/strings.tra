@@ -684,7 +684,7 @@ Hauptattribut: Weisheit~
 @cat.light.title = ~Beleuchtung~
 @cat.light.blurb = ~Echte Lichter und Schatten über den gemalten Gebieten.~
 @cat.atmosphere.title = ~Atmosphäre~
-@cat.atmosphere.blurb = ~Nebel, Dunst und Regen.~
+@cat.atmosphere.blurb = ~Nebel, Dunst, Regen, Staub und Glut.~
 @cat.fx.title = ~Effekte und Blut~
 @cat.fx.blurb = ~Blut, Zustandseffekte und die großen Zauberszenen.~
 @cat.motion.title = ~Flüssige Bewegung~
@@ -717,8 +717,7 @@ Nicht jeder Kampf braucht Züge. Die Schaltfläche Rundenbasierter / Echtzeitkam
 - Mach eine Aktion: angreifen, zaubern, einen Gegenstand oder ein Manöver benutzen. Eine Figur mit mehr als einem Angriff pro Runde führt sie alle mit dieser Aktion aus. Ein Trank aus dem Inventar ist ebenfalls diese Aktion, und nur die Figur, die am Zug ist, kann einen trinken.
 - Drück Ende (oder die Schaltfläche Zug beenden), wenn du fertig bist.
 
-# Was gleich bleibt
-Trefferwürfe, Schaden, Rettungswürfe, Zaubereffekte und Skripte sind die der Engine. Eine Stärkung, die 5 Runden hält, hält 5 deiner Züge. Ist der letzte Feind besiegt oder fort, kehrt das Spiel zur Echtzeit zurück.
+Eine Stärkung, die 5 Runden hält, hält 5 deiner Züge. Ist der letzte Feind besiegt oder fort, kehrt das Spiel zur Echtzeit zurück.
 
 # Die Schieberegler
 Entfernungen sind in Spielpixeln. Ein Gruppenmitglied sieht etwa 450 px weit. Erhöhe die Startentfernung, wenn Kämpfe zu spät beginnen, senke sie, wenn sie anfangen, bevor du den Feind überhaupt gesehen hast.
@@ -819,21 +818,17 @@ Jeder bekommt weiterhin seine eigene Bewegung, Aktion und Angriffswürfe, und je
 @opt.tbc.swarm.tune.tbc.swarm_max = ~Höchstens gleichzeitig~
 @opt.tbc.swarm.tune.tbc.swarm_hp = ~Schwach: TP bis zu diesem Anteil am Durchschnitt deiner Gruppe~
 @opt.tbc.dice_panel.title = ~Angriffswürfel~
-@opt.tbc.dice_panel.blurb = ~Ein W20 dreht sich über der Leiste, während jemand zuschlägt, und landet dann auf dem echten Wurf. Gold bei einem kritischen Treffer, rot bei einer natürlichen 1. Nur eine Anzeige, nichts wartet darauf.~
+@opt.tbc.dice_panel.blurb = ~Ein W20 dreht sich über der Leiste, während jemand zuschlägt, und landet dann auf dem echten Wurf. Gold bei einem kritischen Treffer, rot bei einer natürlichen 1.~
 @opt.tbc.dice_panel.details = ~Der Würfel zeigt den eigenen Angriffswurf der Engine als „[W20] + Modifikator = Summe“, darunter Treffer oder verfehlt.
 
-- Gold bei einem kritischen Treffer, rot bei einer natürlichen 1.
 - Auch Gelegenheitsangriffe bekommen ihn.
-- Ein hilfloses Ziel (schlafend, festgehalten) wird ohne Wurf getroffen. Der Würfel bleibt still und sagt, warum.
-
-Angriffe warten nie auf ihn.~
+- Ein hilfloses Ziel (schlafend, festgehalten) wird ohne Wurf getroffen. Der Würfel bleibt still und sagt, warum.~
 @opt.tbc.initiative_dice.title = ~Initiativewürfel~
-@opt.tbc.initiative_dice.blurb = ~Wenn ein Kampf beginnt, wird der Initiative-W10 aller quer über den Bildschirm geworfen. Nur zur Schau, die Zugreihenfolge ist so oder so dieselbe. Standardmäßig aus, weil es viel ist.~
+@opt.tbc.initiative_dice.blurb = ~Wenn ein Kampf beginnt, wird der Initiative-W10 aller quer über den Bildschirm geworfen. Standardmäßig aus, weil es viel ist.~
 @opt.tbc.initiative_dice.details = ~Die Würfel kommen vom Bildschirmrand, prallen ab, stoßen manchmal zusammen und bleiben auf der Zahl liegen, die jede Kreatur gewürfelt hat, mit ihrem Namen darunter.
 
 - Feinde würfeln mit roten Würfeln. Jeder Gefährte hat einen eigenen Würfel.
-- Die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind.
-- Würfe und Reihenfolge ändern sich nicht. Schalt es ab, wenn es dich langweilt.~
+- Die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind.~
 @opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Würfelgeräusche~
 @opt.tbc.combat_text.title = ~Schwebender Kampftext~
 @opt.tbc.combat_text.blurb = ~Schadenszahlen in der Farbe ihrer Schadensart, Heilungen, Fehlschläge, kritische Treffer und Zustandsnamen. Sie bleiben, wo der Kopf der Kreatur war, statt nach oben zu schweben.~
@@ -946,7 +941,7 @@ Zauber, Gegenstände und Angriffe für eine einzelne Kreatur zeigen einen Ring u
 # Kreaturen ohne Waffen
 - Zerfleischen bei Klauen, Zubeißen bei Zähnen und Brutaler Rammstoß bei schweren Körpern, der wie Mächtiger Schlag wirkt. Je mehr Trefferpunkte eine Kreatur hat, desto öfter: bis zu 3-mal.
 
-Ringe unter deinen Feinden zeigen, wen Rundumschlag und Durchschlagender Schuss treffen. In Echtzeitkämpfen ändert sich nichts.~
+Ringe unter deinen Feinden zeigen, wen Rundumschlag und Durchschlagender Schuss treffen.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
 @opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
 @opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Tiere und Konstrukte nie. Werratten haben nur Dreischwänzige Talismane.
@@ -959,8 +954,8 @@ Ringe unter deinen Feinden zeigen, wen Rundumschlag und Durchschlagender Schuss 
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Unbenutzte Gegenstände für dich~
 @opt.hires.areas.title = ~HD-Gebiete~
-@opt.hires.areas.blurb = ~Jedes Gebiet in vierfacher Auflösung neu gezeichnet. Karten und Wände bleiben gleich, sie sind nur schärfer.~
-@opt.hires.areas.details = ~Alle 123 Gebiete wurden 4x hochskaliert. Das Spiel zeichnet die neuen Kacheln anstelle der alten, also funktionieren Wände, Türen, Reisepunkte und alles andere genau wie vorher.
+@opt.hires.areas.blurb = ~Jedes Gebiet in vierfacher Auflösung neu gezeichnet.~
+@opt.hires.areas.details = ~Alle 123 Gebiete wurden 4x hochskaliert.
 
 Gebiete ohne HD-Fassung bleiben, wie sie waren. Braucht den Download der HD-Gebiete.~
 @opt.hires.sprites.title = ~HD-Kreaturen~
@@ -976,15 +971,13 @@ Kreaturen ohne eine bleiben, wie sie sind. Braucht den Download der HD-Kreaturen
 @opt.hires.animations.details = ~Die beweglichen Teile der Gebiete (Flammen, Rauch, Portale, Maschinen, Wasser) bekommen ebenfalls HD-Fassungen, damit sie neben den HD-Hintergründen nicht verschwommen wirken. Braucht den Download der HD-Gebietsanimationen.~
 @opt.hires.portraits.title = ~HD-Porträts~
 @opt.hires.portraits.blurb = ~Ankleidepuppen, Porträts auf dem Charakterbogen und die Gesichter in der unteren Leiste.~
-@opt.hires.portraits.details = ~Die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die animierten Gesichter in der unteren Leiste bekommen schärfere Fassungen. Sind die Dateien nicht installiert, bekommst du die Originale. Braucht den Download der HD-Porträts.~
+@opt.hires.portraits.details = ~Die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die animierten Gesichter in der unteren Leiste bekommen schärfere Fassungen. Braucht den Download der HD-Porträts.~
 @opt.lighting.enabled.title = ~Dynamische Beleuchtung~
 @opt.lighting.enabled.blurb = ~Fackeln, Zauber und der Himmel beleuchten die Szene wirklich. Kreaturen werfen Schatten, Wände halten Licht auf, und die Nacht sieht aus wie Nacht. Braucht den Beleuchtungs-Download.~
 @opt.lighting.enabled.details = ~Jedes Gebiet kommt mit einer Höhenkarte, Oberflächennormalen und den Positionen seiner Lichter. Daraus wird die Szene in jedem Bild beleuchtet:
 - Licht reicht Wände hinauf und endet hinter ihnen.
 - Kreaturen werden von dem beleuchtet, was nahe ist, und werfen Schatten.
 - Die Nacht bekommt kühles Mondlicht und die Dämmerung einen warmen Schimmer statt eines flachen blauen Farbstichs.
-
-Es ist nur ein Bild: Schleichen und alles andere, was das Spiel prüft, nutzt weiter das ursprüngliche Licht.
 
 # Die Schieberegler
 - Lichtstärke: wie hell Fackeln und andere Lichter sind.
@@ -1031,11 +1024,15 @@ Es kostet etwas Leistung der Grafikkarte. Wenn das Spiel an nebligen Orten langs
 @opt.atmosphere.haze.title = ~Dunst~
 @opt.atmosphere.haze.blurb = ~Ein feiner Dunst hängt in der Luft, in der Ferne etwas dichter, und leuchtet sanft um Lampen und Zauber.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Stärke~
+@opt.atmosphere.particles.title = ~Staub und Glutfunken~
+@opt.atmosphere.particles.blurb = ~In alten Räumen hängt Staub, in Baator fällt Asche, und von Fackeln und Feuern steigen Glutfunken auf.~
+@opt.atmosphere.particles.details = ~Jedes Gebiet hat seine eigene Mischung. Über dem Handelsbezirk schwebt Ruß, in der Gießerei fliegen Funken, um Verdammnis treibt Sand im Wind, und in Ravels Irrgang schweben Sporen.
+
+Die Teilchen sind klein und leicht zu übersehen, den Staub siehst du am besten in der Nähe eines Lichts.~
+@opt.atmosphere.particles.tune.atmosphere.particles_strength = ~Menge~
 @opt.atmosphere.rain.title = ~Regen in Sigil~
 @opt.atmosphere.rain.blurb = ~Ab und zu regnet es in den Straßen. Tropfen zerplatzen auf dem Stein, es bilden sich Pfützen, in denen sich jeder spiegelt, der vorbeigeht, und danach trocknet alles langsam ab.~
 @opt.atmosphere.rain.details = ~Ein Schauer dauert 5 bis 10 Minuten. Standardmäßig regnet es etwa ein Sechstel der Zeit. Unter Mauern und Bögen bleibt der Boden trocken, und es regnet nur in den Straßen von Sigil, nie in Gebäuden.
-
-Der Regen ist nur Kulisse. Niemand kämpft, sieht oder zaubert dadurch schlechter.
 
 Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet, und alle haben dasselbe Wetter.~
 @opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Stärke~
@@ -1049,9 +1046,7 @@ Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet, und alle ha
 @opt.gore.enabled.details = ~Was herauskommt, hängt davon ab, woraus die Kreatur besteht:
 - Fleisch und Leder bluten. Rüstung über einem Körper gibt Blut und Funken.
 - Vhailor und Konstrukte sprühen Funken. Morte und Skelette werfen Knochenstaub und Splitter.
-- Stein gibt Splitt, Geister Schwaden, Schatten Rauch und Ignus Glut.
-
-Blut und Splitter landen auf dem Boden unter den Kreaturen und bleiben eine Weile (der Schieberegler).~
+- Stein gibt Splitt, Geister Schwaden, Schatten Rauch und Ignus Glut.~
 @opt.gore.enabled.tune.gore.linger = ~Flecken bleiben~
 @opt.gore.enabled.tune.gore.particle_scale = ~Menge~
 @opt.gore.enabled.sub.gore.crits = ~Stärkeres Spritzen bei kritischen Treffern~
@@ -1113,10 +1108,8 @@ Die Weißblenden von Rune der Qual, Meteorsturm und Himmlischer Heerschar werden
 
 Todesblitz, Stygischer Eissturm, Mechanus-Kanone, Himmlische Heerschar und Abgründige Raserei zoomen in jedem Fall: ihre Bilder sind für die herangezoomte Ansicht gemalt und wirken ohne sie abgeschnitten.~
 @opt.smooth.interpolation.title = ~Flüssige Bewegung~
-@opt.smooth.interpolation.blurb = ~Kreaturen und Geschosse gleiten zwischen den Schritten, statt zu hüpfen. Das Spiel läuft darunter mit normaler Geschwindigkeit.~
-@opt.smooth.interpolation.details = ~Das Spiel bewegt einen Gehenden jeden zweiten Takt um einen Schritt, etwa 15-mal pro Sekunde. Hiermit werden Bilder dazwischen mit der Rate deines Bildschirms gezeichnet, sodass alles gleitet statt zu hüpfen.
-
-Spiellogik, Skripte, Spielstände und Kampftiming bleiben genau gleich. Was du siehst, ist etwa einen Schritt hinter dem eigentlichen Zustand des Spiels, zu wenig, um es zu bemerken.~
+@opt.smooth.interpolation.blurb = ~Kreaturen und Geschosse gleiten zwischen den Schritten, statt zu hüpfen.~
+@opt.smooth.interpolation.details = ~Das Spiel bewegt einen Gehenden jeden zweiten Takt um einen Schritt, etwa 15-mal pro Sekunde. Hiermit werden Bilder dazwischen mit der Rate deines Bildschirms gezeichnet, sodass alles gleitet statt zu hüpfen.~
 @opt.smooth.interpolation.tune.smooth.frame_rate = ~Bildrate (0 = dein Bildschirm)~
 @opt.smooth.key_scroll.title = ~Gleichmäßiges Scrollen mit der Tastatur~
 @opt.smooth.key_scroll.blurb = ~Die Kamera scrollt in jede Richtung gleich schnell, auch diagonal, bei jeder Bildrate.~
@@ -1148,10 +1141,7 @@ Aus anderen Gründen verborgene Antworten (eine unerledigte Aufgabe, eine Entsch
 @opt.dialogue.one_per_stat.blurb = ~Das Spiel hat dieselbe Antwort oft doppelt, für ein niedriges und ein hohes Attribut. Hiermit gibt es dafür eine Zeile. Misslingt der Wurf, kommt die normale Antwort zurück. Aus zeigt beide.~
 @opt.dialogue.show_locked.title = ~Gesperrte Antworten ohne Würfe zeigen~
 @opt.dialogue.show_locked.blurb = ~Sind die Attributswürfe im Dialog aus, erscheinen Antworten, für die dir ein Attribut fehlt, trotzdem ausgegraut, aber du kannst sie nicht wählen. Aus verbirgt sie wie im Originalspiel.~
-@opt.dialogue.show_locked.details = ~Das zählt nur, solange „Attributswürfe im Dialog“ aus ist. Mit Würfen erscheinen diese Antworten immer, und du kannst für sie würfeln.
-
-- An: Die Antwort steht grau in der Liste, mit dem Attribut, das sie braucht. Du kannst sie nicht wählen und nicht für sie würfeln.
-- Aus: Die Antwort bleibt verborgen, und du erfährst nie, dass es sie gab.~
+@opt.dialogue.show_locked.details = ~Das zählt nur, solange „Attributswürfe im Dialog“ aus ist. Mit Würfen erscheinen diese Antworten immer, und du kannst für sie würfeln.~
 @opt.locks.rolls.title = ~Schlosswürfe~
 @opt.locks.rolls.blurb = ~Ein Schloss knacken oder aufbrechen öffnet das Wurffenster. Eine natürliche 20 öffnet es immer, eine 1 misslingt immer.~
 @opt.locks.rolls.details = ~Wenn ein Gruppenmitglied eine verschlossene Tür oder Truhe erreicht, um sie zu knacken oder aufzubrechen, pausiert das Spiel und das Wurffenster erscheint.
@@ -1296,7 +1286,6 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.sound.footsteps.blurb = ~Man hört, wie Leute gehen und laufen, und auf Stein, Holz, Erde, Gras und in Wasser klingt es verschieden. Das Originalspiel ist dabei stumm.~
 @opt.sound.footsteps.details = ~Das Spiel kann Schritte von sich aus abspielen, es kam nur ohne die Klänge. Diese stammen aus Icewind Dale.
 
-- Stein, Holz, Erde, Gras, Grüfte und Wasser klingen alle verschieden.
 - Ketten- und Plattenrüstungen klirren bei jedem Schritt.
 - Wer schwebt, fliegt oder kriecht, macht keine, etwa Morte und Ignus.
 - Wirkt beim nächsten Start des Spiels.~
@@ -1329,7 +1318,6 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.sound.same_sound_once.blurb = ~Nur wenige Kopien desselben Klangs spielen zusammen, 3, wenn du nichts änderst. Beginnt eine weitere, wird die älteste abgeschnitten. Ein Segen für die ganze Gruppe oder ein Feuerzauber auf eine Menge spielt denselben Klang nicht mehr zehnmal übereinander.~
 @opt.sound.same_sound_once.details = ~Dies betrifft nur genau dieselbe Klangdatei.
 
-- Mit "Kopien eines Klangs" dürfen bis zu 3 Kopien desselben Klangs zusammen spielen. Die älteste wird abgeschnitten, wenn eine weitere beginnt. 1 lässt nur eine einzige zu.
 - Verschiedene Klänge spielen weiterhin zusammen, bis zur Grenze für gleichzeitige Klänge.
 - Wiederholte Hintergrundklänge, etwa zwei Feuer in einem Raum, bleiben unberührt.~
 @opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Kopien eines Klangs~
@@ -1344,7 +1332,6 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.lua_game_options_allow_spacebar_in_dialog.details = ~Eine der eigenen Optionen der Engine, die das Optionsmenü des Spiels nicht zeigt. Sie wird in Baldur.lua gespeichert.
 
 - Die Leertaste bringt das Gespräch weiter, wenn nur Weiter anzuklicken ist.
-- Außerhalb von Gesprächen tut die Leertaste, was sie immer getan hat.
 - Hier geändert wirkt es sofort. Im Optionsfenster schließ zuerst das Spiel: es schreibt Baldur.lua beim Beenden neu.~
 @opt.menu.reveal_button.title = ~Schaltfläche Details zeigen~
 @opt.menu.reveal_button.blurb = ~Eine kleine Lupe über dem rechten Ende der unteren Leiste. Klick darauf, und Behälter, Türen und Gegenstände bleiben hervorgehoben, als hieltest du Tab. Klick erneut, um es abzuschalten.~
@@ -1358,7 +1345,6 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.menu.level_up_corner.title = ~Stufenaufstieg-Symbol auf dem Porträt~
 @opt.menu.level_up_corner.blurb = ~Das kleine Symbol, das zeigt, dass jemand eine Stufe aufsteigen kann, wandert aus dem Lebensbalken in die obere rechte Ecke des Porträts, wo man es leichter sieht.~
 @opt.menu.level_up_corner.details = ~- Klappt mit den Porträts links und mit der unteren Leiste, für jedes Gruppenmitglied.
-- Ein Klick darauf öffnet wie bisher den Bildschirm für den Stufenaufstieg.
 - Wenn du Level-Up Icon Tweaks von Argent77 benutzt, bleibt das Symbol dort, wo diese Mod es hinsetzt, und du brauchst das hier nicht.~
 @opt.menu.save_search.title = ~Spielstände suchen und sortieren~
 @opt.menu.save_search.blurb = ~Ein Feld über der Liste der Bildschirme Laden und Speichern findet einen Spielstand beim Tippen nach seinem Namen oder seinem Gebiet, ob groß oder klein geschrieben. Ein Schalter daneben zeigt die Spielstände in der Reihenfolge des Spiels, von A bis Z oder die neuesten zuerst.~
@@ -1390,12 +1376,8 @@ Die meisten Änderungen wirken sofort. Mit * markierte brauchen einen Neustart d
 
 Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster bearbeitet. Die erweiterten Zeilen gibt es nur hier, in diesem Fenster.~
 @opt.text.world_size.title = ~Welttext so groß wie der Oberflächentext~
-@opt.text.world_size.blurb = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt und die anderen schwebenden Welttexte) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers kleiner ist als Dialoge, Tagebuch und Menüs, sodass beide nie zusammenpassen. Hiermit werden sie in der Größe der Oberflächentexte gezeichnet, und ein Regler passt für alles.~
-@opt.text.world_size.details = ~So war es im Spiel schon vor der Mod: der Welttext hat seine eigene Größe (10), der Oberflächentext eine andere (14), und der Schriftgrößen-Regler skaliert beide, sodass die Fragezeichentexte bei jeder Einstellung kleiner bleiben als Dialoge und Tagebuch.
-
-- Hiermit haben die Fragezeichentexte die Größe von Dialogen und Tagebuch, und der Regler bewegt sie gemeinsam.
-- Die anderen schwebenden Welttexte (die DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) bekommen ebenfalls die Oberflächengröße.
-- Hier abgeschaltet bekommt der Welttext wieder die Größe, die das Spiel ihm gibt, einschließlich der eigenen Schrifteinstellungen des Spiels, für die ab dann gezeigten Texte.~
+@opt.text.world_size.blurb = ~Der Text, der beim Klick auf eine "?"-Stelle erscheint, ist kleiner als der in Dialogen und im Tagebuch. Damit wird er gleich groß, und der Regler für die Schriftgröße passt für beides.~
+@opt.text.world_size.details = ~Das gilt auch für Skriptmeldungen, den Pausenhinweis und anderen Text über der Welt.~
 
 // ---- unit
 @unit.px = ~px~
@@ -1429,7 +1411,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.tbc.attack_ends_turn.label = ~Handeln beendet den Zug~
 @row.tbc.attack_ends_turn.text = ~Sobald dein Angriff, Zauber, deine Fähigkeit oder dein Gegenstand vorbei ist, endet der Zug von selbst, wenn Weglaufen einen Gelegenheitsangriff auslösen würde. Kann dich dafür kein Feind treffen, etwa weil du gerade den einzigen in der Nähe getötet hast, behältst du deine Bewegung und beendest den Zug selbst. Aus: Das gilt immer. Rennen und Rückzug beenden ihn nie.~
 @row.tbc.quick_attacks.label = ~Angriffe beginnen sofort~
-@row.tbc.quick_attacks.text = ~In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger. Im Rundenkampf ist das nur Wartezeit, also schlägt jeder zu, sobald er in Reichweite ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich. Echtzeitkämpfe ändern sich nicht.~
+@row.tbc.quick_attacks.text = ~In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger. Im Rundenkampf ist das nur Wartezeit, also schlägt jeder zu, sobald er in Reichweite ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich.~
 @row.tbc.select_voice.label = ~Sprachzeile zu Zugbeginn~
 @row.tbc.select_voice.text = ~Ein Gruppenmitglied sagt seine Auswahlzeile, wenn sein Zug beginnt, wie bei einem Klick auf sein Porträt.~
 @row.tbc.no_bored.label = ~Keine Langeweile-Sprüche im Kampf~
@@ -1707,8 +1689,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.card_grey = ~Karten der Zugreihenfolge werden grau, sobald diese Kreatur in dieser Runde ihren Zug hatte oder solange sie nicht handeln kann (schlafend, betäubt, festgehalten, niedergeworfen). In ihrem nächsten Zug bekommen sie ihre Farbe zurück.~
 @ini.tbc.card_statuses = ~Stärkungen und Schwächungen als kleine Symbole unter jeder Karte der Zugreihenfolge.~
 @ini.tbc.hide_journal = ~Die Fenster von Tagebuch und Bestiarium verdecken die Kampfanzeige: Während eines Rundenkampfs gehen sie aus dem Weg (alles, was dabei offen war, kommt danach zurück). Aus lässt sie im Kampf offen, wie das Spiel selbst.~
-@ini.tbc.dice_panel = ~3D-W20 für Angriffswürfe über dem linken Ende der unteren Leiste: er dreht sich, während der Angreifer zuschlägt, und landet auf dem Wurf der Engine als „[W20] + Modifikator = Summe“ (Gold bei einem kritischen Treffer, rot bei einer natürlichen 1). Nur Anzeige: Angriffe werden nie durch ihn verzögert. Ein hilfloses Ziel wird immer getroffen und nichts wird gewürfelt: der Würfel liegt still und das Feld sagt es.~
-@ini.tbc.initiative_dice = ~Standardmäßig aus. Wenn ein Kampf beginnt, wird der Initiative-W10 aller vom Bildschirmrand hereingeworfen. Die Würfel purzeln, prallen ab, stoßen manchmal zusammen und bleiben über den Bildschirm verteilt auf der gewürfelten Zahl liegen, mit dem Namen des Besitzers darunter. „Initiative würfeln!“ steht da, während sie rollen, und die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind. Feinde würfeln mit roten Würfeln, und jeder Gefährte hat seinen eigenen. Nur zur Schau: Würfe und Zugreihenfolge ändern sich nicht.~
+@ini.tbc.dice_panel = ~3D-W20 für Angriffswürfe über dem linken Ende der unteren Leiste: er dreht sich, während der Angreifer zuschlägt, und landet auf dem Wurf der Engine als „[W20] + Modifikator = Summe“ (Gold bei einem kritischen Treffer, rot bei einer natürlichen 1). Ein hilfloses Ziel wird immer getroffen und nichts wird gewürfelt: der Würfel liegt still und das Feld sagt es.~
+@ini.tbc.initiative_dice = ~Standardmäßig aus. Wenn ein Kampf beginnt, wird der Initiative-W10 aller vom Bildschirmrand hereingeworfen. Die Würfel purzeln, prallen ab, stoßen manchmal zusammen und bleiben über den Bildschirm verteilt auf der gewürfelten Zahl liegen, mit dem Namen des Besitzers darunter. „Initiative würfeln!“ steht da, während sie rollen, und die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind. Feinde würfeln mit roten Würfeln, und jeder Gefährte hat seinen eigenen.~
 @ini.tbc.initiative_dice_sounds = ~Würfelgeräusche für den Initiativewurf (echte Aufnahmen).~
 @ini.tbc.save_sounds = ~Klang für Erfolg/Fehlschlag (pst_forever\sounds\save_*.wav), wenn das Ergebnis eines Rettungswurfs erscheint.~
 @ini.tbc.save_banner = ~Rettungswurf-Banner über der Kreatur für jeden Rettungswurf, geschafft oder misslungen: ein W20 purzelt in einem Sechseck und wird zum Ergebnis, „Rettungswurf geschafft: 18 (Tod)“ / „Rettungswurf misslungen: 12 (Tod)“, etwa 3 s gehalten, dann verblasst es. Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine (nur bei einem geschafften Wurf gezeigt). Aus: die Zeile der Engine.~
@@ -1767,7 +1749,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.swarm = ~Schwärme: schwache Feinde derselben Art, die in der Zugreihenfolge direkt aufeinander folgen, machen ihre Züge gleichzeitig. Jeder andere dazwischen trennt sie. Feinde mit Zaubern und Feinde mit vielen TP oder EP gemessen an deiner Gruppe handeln immer allein. 0 = einer nach dem anderen.~
 @ini.tbc.swarm_max = ~Wie viele davon höchstens gleichzeitig handeln (2 bis 8).~
 @ini.tbc.swarm_hp = ~Schwach heißt: maximale TP bis zu diesem Anteil (in Prozent) der durchschnittlichen maximalen TP deiner Gruppe. 10 TP oder weniger gelten immer als schwach.~
-@ini.smooth.interpolation = ~Bildinterpolation zwischen den Takten: Kreaturen und Zaubergeschosse werden entlang ihres letzten Schritts gleitend gezeichnet, statt einmal pro Schritt zu springen (Torment setzt den Schritt eines Gehenden jeden zweiten Welttakt: 15 Schritte/s bei fps 30). Spiellogik, Skripte, Spielstände und Kampftiming bleiben genau wie im Original (1 Takt = 1000/fps ms); Bewegung wird einen Schrittabstand hinter dem Zustand angezeigt (2 Takte bei einem Gehenden). 0 = Original: keine Hooks.~
+@ini.smooth.interpolation = ~Bildinterpolation zwischen den Takten: Kreaturen und Zaubergeschosse werden entlang ihres letzten Schritts gleitend gezeichnet, statt einmal pro Schritt zu springen (Torment setzt den Schritt eines Gehenden jeden zweiten Welttakt: 15 Schritte/s bei fps 30). 0 = Original: keine Hooks.~
 @ini.smooth.frame_rate = ~Gezeichnete Bilder pro Sekunde. 0 = die Bildwiederholrate des Bildschirms. Die Welt behält die genaue Taktrate von EE; die zusätzlichen Durchläufe zeichnen nur. Nie unter der Taktrate.~
 @ini.smooth.lock_camera = ~Die Verfolgerkamera der Engine (Schaltfläche zum Feststellen in der Oberfläche) folgt der Position, an der die Kreatur gezeigt wird, sodass die Kreatur still auf dem Bildschirm steht und die Welt gleitet. 0 = die Verfolgerkamera springt einmal pro Takt.~
 @ini.smooth.key_scroll = ~Kamerascrollen mit der Tastatur in jede Richtung gleich schnell, Diagonalen eingeschlossen, und flüssig bei jeder Bildrate. Jede gehaltene Scrolltaste zählt, also geht beim Wechsel zwischen Tasten nie eine verloren (bei zwei gegensätzlichen Tasten gewinnt die zuletzt gedrückte). 0 = Original (hoch/runter langsamer als links/rechts, Diagonalen noch langsamer, und manche Tastenkombinationen werden ignoriert).~
@@ -1778,7 +1760,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.dev.lua = ~PSTF_*-Sondenfunktionen im Lua-Zustand der Engine anmelden (Konsole im Spiel, luaAuto.cfg). Reine Leseabfragen; Ergebnisse werden auch in pst_forever\logs\pst_forever.log geschrieben.~
 @ini.dev.autoload = ~Einen Spielstand ohne Eingabe laden: auf dem Startbildschirm „Fortsetzen“ drücken (der Spielstand, den Baldur.lua in 'Game Options','Last Save PST' nennt), dann `autorun` (eine Lua-Datei) ausführen, sobald die Welt bereit ist. tools\launch.ps1 setzt diese pro Start stattdessen über PSTF_AUTOLOAD / PSTF_RUN_LUA.~
 @ini.dev.starting_gear = ~Charaktererstellung: Ein neuer Charakter beginnt zum Testen mit je einer Waffe jeder Art, die seine Klasse benutzen kann. 0 = mit nichts. Im Mehrspielermodus auf jedem PC gleich einstellen.~
-@ini.lighting.enabled = ~Dynamische Beleuchtung aus den vorberechneten Szenendaten in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Nur Darstellung: der LM-Farbton der Engine (Schleichen) bleibt unberührt. Braucht die Beleuchtungsdateien von der Nexus-Mods-Seite der Mod, in den Spielordner entpackt. Ohne sie schaltet sich die Beleuchtung selbst ab. 0 = Original: überhaupt keine Hooks.~
+@ini.lighting.enabled = ~Dynamische Beleuchtung aus den vorberechneten Szenendaten in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Braucht die Beleuchtungsdateien von der Nexus-Mods-Seite der Mod, in den Spielordner entpackt. Ohne sie schaltet sich die Beleuchtung selbst ab. 0 = Original: überhaupt keine Hooks.~
 @ini.lighting.baked_lights = ~Vorberechnete Lichter (Feuer, Magie, Lichtflecken), flackernd je nach Art. light_gain in Prozent.~
 @ini.lighting.ambient = ~Wie viel dunkler als im Original die unbeleuchteten Stellen werden: 0 = ursprüngliche Helligkeit, 100 = Standard.~
 @ini.lighting.day_night = ~Tag / Nacht (Gebiete mit dem Tag-Nacht-Zyklus der Engine): der Tageszeit-Farbton der Engine wird wieder aus der Szene genommen und durch unser eigenes Licht ersetzt: kühles Mondlicht nachts (night_level % des Tages-Umgebungslichts), ein warmer Schimmer in Abend- und Morgendämmerung (dusk_warmth %), dynamische Lichter nachts stärker (night_light_gain %) und die gemalten Lichtflecken der Lightmap des Gebiets, die nachts leuchten (lightmap_night %). night_tint_luma = die Helligkeit (%) des vollen Nachtfarbtons der Engine, bei der unsere Nacht vollständig ist. 0 = der eigene Farbton der Engine.~
@@ -1820,7 +1802,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.atmosphere.haze = ~Dunst: ein dünner Luftschleier über der Szene, dichter zum fernen (oberen) Rand der Ansicht hin. Um Lampen und Zauber leuchtet er auf, und von Flammen steigt Rauch auf. Er zieht langsam und hält an, wenn das Spiel pausiert ist. Stärke in Prozent.~
 @ini.atmosphere.ground_fog = ~Bodennebel: flacher Nebel, der über den Boden zieht, sodass Kreaturen bis zu den Knien darin stehen. Er nimmt das Licht von Fackeln und Zaubern an und wird nachts dichter. Straßen, Krypten, Höhlen und Irrgärten haben ihn, Häuser und Läden nicht. Wie viel jedes Gebiet von beidem hat: pst_forever\assets\lighting\fog.tsv. Stärke in Prozent.~
 @ini.atmosphere.volumetric = ~Volumetrischer Nebel: Der Bodennebel hat Tiefe. Jede Lampe und jeder Zauber beleuchtet ihn von dort, wo sie stehen, und Wände und Kreaturen werfen ihre Schatten hindurch. Kostet etwas Leistung der Grafikkarte. 0 = der flache Nebel. Der zweite Schlüssel ist, wie stark Lampen und Zauber ihn beleuchten, in Prozent.~
-@ini.atmosphere.rain = ~Regen in den Straßen von Sigil, ab und zu: Er fällt vor Wänden und Kreaturen, zerplatzt auf offenem Boden, macht den Stein nass und lässt ihn danach langsam trocknen. Der Boden unter einem Bogen bleibt trocken. Nur Bild und Ton: An den Regeln ändert sich nichts. Welche Gebiete ihn haben: die letzte Spalte von pst_forever\assets\lighting\fog.tsv. Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet. Stärke in Prozent.~
+@ini.atmosphere.particles = ~Kleines in der Luft: Staub in der Leichenhalle und in alten Räumen, Ruß über dem Handelsbezirk, Asche und Funken in Baator und der Gießerei, Sand im Wind um Verdammnis, Sporen in Ravels Irrgang, Glutfunken über Fackeln und Feuern. Alles nimmt das Licht des Ortes an, verschwindet hinter Wänden und Kreaturen und steht still, wenn das Spiel pausiert ist. Was jedes Gebiet hat: pst_forever\assets\lighting\particles.tsv. Stärke in Prozent.~
+@ini.atmosphere.rain = ~Regen in den Straßen von Sigil, ab und zu: Er fällt vor Wänden und Kreaturen, zerplatzt auf offenem Boden, macht den Stein nass und lässt ihn danach langsam trocknen. Der Boden unter einem Bogen bleibt trocken. Welche Gebiete ihn haben: die letzte Spalte von pst_forever\assets\lighting\fog.tsv. Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet. Stärke in Prozent.~
 @ini.atmosphere.rain_chance = ~Wie oft: Prozent der dreistündigen Abschnitte des Tages, in denen es einen Schauer von 5 bis 10 Minuten gibt. 35 = etwa ein Sechstel der Zeit.~
 @ini.atmosphere.rain_sound = ~Lautstärke des Regens in Prozent, 0 = stumm.~
 @ini.gore.enabled = ~Materialabhängige Trefferwirkung statt der Blutanimationen der Engine: woraus eine Kreatur besteht (RESDATA.INI „armor“, verfeinert durch pst_forever\assets\gore\hitmat.2da), entscheidet über Blut (Fleisch, Leder), Blut und Funken (Rüstung über einem Körper), Funken (Vhailor, Konstrukte), Knochenstaub und Splitter (Morte, Skelette), Splitt (Stein), Schwaden (Geister), Rauch (Schatten) oder Glut (Ignus). Blut und Splitter landen als Flecken / Trümmer unter den Figuren. 0 = Original: überhaupt keine Hooks.~
@@ -1828,7 +1811,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.gore.crits = ~Kritische Treffer behalten ihre eigene Animation und bekommen ein übertriebenes Spritzen obendrauf.~
 @ini.gore.linger = ~Sekunden, die ein Fleck oder Trümmer am Boden bleibt; Partikelgröße in Prozent; Partikelbudget.~
 @ini.gore.drips = ~Verletzte Kreaturen, die bluten, tropfen unter 75 % TP Blut auf den Boden. Je weniger TP, desto schneller tropft es (ein halber bis 5 Tropfen pro Sekunde). Knochen, Metall und Geister bluten nicht.~
-@ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein violetter Schädel, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. Nur Darstellung. 0 = Original.~
+@ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein violetter Schädel, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. 0 = Original.~
 @ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
 @ini.statusfx.confusion = ~Verwirrte Kreaturen bekommen gelbe Ringe, die mit violetten Sternen über dem Kopf wirbeln, solange die Verwirrung dauert, statt des pulsierenden Farbglühens des Zaubers.~
 @ini.statusfx.damage = ~Schadenstreffer: Feuer = ein Feuerstoß, auf dem Körper stehende Flammen, Glut und Rauch; magisches Feuer = dasselbe mit einer weißglühenden Kugel, goldenen Flammen und ohne Rauch; Kälte = abplatzende Eissplitter, Frostpulver und Nebel; magische Kälte = dasselbe mit zerbrochenen Eisbrocken; Elektrizität = über den Körper kriechende Bögen und Funken; Säure = klebt an der Brust, rinnt herab und tropft; Gift = eine grüne Wolke; betäubend = violettes Funkeln. Waffen- und einfacher magischer Schaden zeigen nichts. Sie wachsen mit dem Schaden: unter 5 klein, 10 mittel, 20 oder mehr das volle Programm.~
@@ -1887,7 +1870,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.menu.wait_instead = ~Warten statt rasten: Lässt dich das Spiel nicht rasten (zu gefährlich oder hier nicht erlaubt), sagt es weiterhin, warum, und du kannst stattdessen 1 bis 4 Stunden warten. Die Zeit vergeht, aber niemand rastet: keine neuen Zauber und keine Heilung außer Regeneration. Nicht im Kampf. 0 = nur die Meldung.~
 @ini.menu.ingame_options = ~Eine Schaltfläche Planescape: Torment Forever im Optionsmenü des Spiels (in einer Partie) und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du die Funktionen dieser Mod umschalten und ihre Zahlen ändern kannst, ohne das Spiel zu verlassen. Die meisten Änderungen wirken sofort; die mit * markierten beim nächsten Start des Spiels. 0 = keine Schaltfläche.~
 @ini.menu.start_choice = ~Die Startauswahl: Beim ersten Start des Spiels mit Planescape: Torment Forever fragt ein kleines Fenster, bevor das Spiel öffnet, wie du spielen möchtest (Original mit verbesserter Grafik oder Empfohlen) und ob du die größere Gruppe willst. Sobald du wählst oder es schließt, schaltet es dies aus. 1 = beim nächsten Start wieder fragen. Wenn eine ältere pst_forever.ini aktualisiert wird, bekommt sie 0, sodass Spieler, die die Mod schon hatten, es nie sehen.~
-@ini.text.world_size = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt, die anderen schwebenden Welttexte: DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers des Spiels kleiner ist als Dialoge, Tagebuch und Menüs: der Regler skaliert beide, aber der Welttext nutzt Größe 10 und die Oberfläche 14, also passen sie nie zusammen. 1 = sie in der Größe der Oberflächentexte zeichnen, damit ein Regler für alles passt. 0 = aus: der Welttext behält die Größe, die ihm die eigenen Schrifteinstellungen des Spiels geben.~
+@ini.text.world_size = ~Text über der Welt (die "?"-Infopunkte, Skriptmeldungen, der Pausenhinweis, der Kampftext) wird in Größe 14 gezeichnet wie Dialoge und Tagebuch, damit der Regler für die Schriftgröße für beides passt. 0 = die eigene Größe des Spiels, 10.~
 @ini.text.language = ~Die Sprache der eigenen Texte dieser Mod: beide Optionsfenster, die rundenbasierte Oberfläche und ihre Meldungen, das Wurf- und das Vorlesefenster. auto = die eigene Sprache des Spiels (seine Baldur.lua), wenn pst_forever\lang eine Übersetzung dafür hat, sonst Englisch. Ein Sprachcode (de_DE, fr_FR, ru_RU, ...) wählt eine von Hand. Englisch ist eingebaut. Wirkt beim nächsten Start des Spiels oder des Optionsfensters.~
 @ini.mp.enabled = ~Mehrspieler (Alphatest, docs/MULTIPLAYER_PLAN.md): schaltet den Mehrspielercode ein, den PST:EE noch von Baldur's Gate EE mitbringt. 1 = die Engine-Korrekturen, die ein beitretender Spieler braucht (Abstürze beim Laden, Gebietswechsel, der Spielstand des Gastgebers, Doppelklicks im Inventar, Chat im Kampf; übernommen von PSTEE-PassCoop) und, wenn pst_forever\mp\mp_ui.menu da ist, die Mehrspielerbildschirme. Rundenkämpfe und Würfelwürfe werden unter den Spielern geteilt: Alle brauchen dieselbe Version dieser Mod, und die Einstellungen des Gastgebers entscheiden. 0 = Original.~
 @ini.mp.character_maker = ~Charaktererstellung: ein Knopf Neuer Charakter auf dem Optionsbildschirm des Spiels. Wähle eine Klasse, würfle die Attribute aus, wähle Fähigkeiten, Zauber, Aussehen, Stimme und Namen, und der Charakter schließt sich der Gruppe auf Stufe 3 an. Im Mehrspielermodus können auch Gäste einen erstellen (das Spiel des Gastgebers fügt ihn hinzu). Braucht enabled=1. 0 = kein Knopf.~

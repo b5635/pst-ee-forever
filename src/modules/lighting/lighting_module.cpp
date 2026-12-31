@@ -37,6 +37,7 @@
 #include "engine/walls.h"
 #include "engine/world.h"
 #include "modules/atmosphere/atmosphere_module.h"
+#include "modules/atmosphere/particles.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/sprite_depth.h"
@@ -1604,6 +1605,7 @@ void LoadArea(const std::string& wed, uint16_t type) {
       wed.c_str(), g_scene.lights.size(), g_area_added, g_scene.has_key ? 1 : 0, g_scene.height.w, g_scene.height.h,
       g_scene.normal.empty() ? 0 : 1, g_scene.ao.empty() ? 0 : 1, type, g_ambient.r, g_ambient.g, g_ambient.b);
   atmosphere::EnterArea(wed);
+  atmosphere::EnterParticles(wed, type);
 }
 
 // The area animations' lights (animlights.tsv): rebuilt from the engine's CGameStatic objects when the area (or the number of
@@ -1681,6 +1683,22 @@ void UpdateAnimLights(uint64_t area) {
           shown ? "on" : "off: the engine does not draw it", flags, t, slow ? ", slow machine" : "");
     }
   }
+}
+
+// The flames that burn now, for the embers over them: area animations the engine draws and the torches of the night. Not the baked "fire"
+// lights: those are a guess from bright orange spots of the map, nearly all of them floorboards and rock (looked at 2026-12-31).
+std::vector<atmosphere::Fire> BurningFires() {
+  std::vector<atmosphere::Fire> out;
+  auto add = [&](const BakedLight& l, float share) {
+    if (l.kind != Kind::Fire || share <= 0.02f) return;
+    out.push_back({l.x, l.y - l.z, l.y + 4.0f, std::max(5.0f, l.radius * 0.045f), share * std::max(0.4f, std::min(1.2f, l.radius / 220.0f))});
+  };
+  for (size_t i = 0; i < g_anim_slots.size() && g_anim_first + i < g_scene.lights.size(); ++i)
+    add(g_scene.lights[g_anim_first + i], g_scene.lights[g_anim_first + i].strength > 0 ? 1.0f : 0.0f);
+  if (g_set.night_lamps && g_night > 0)
+    for (const BakedLight& l : g_base_lights)
+      if (l.night) add(l, g_night);
+  return out;
 }
 
 void Upload() {
@@ -3397,7 +3415,7 @@ void Composite() {
     g_air_wall.Begin(area, vm, vw, vh);
     wall_h = g_air_wall.RenderHeights(area, saved, vm, 14);
   }
-  if ((g_air.fog > 0 || g_air.haze > 0 || g_air.rain > 0 || g_air.wet > 0) && g_mode != DebugMode::RoundTrip) AirLightPass(vm, vx, vy, vw, vh);
+  if ((g_air.fog > 0 || g_air.haze > 0 || g_air.rain > 0 || g_air.wet > 0 || g_air.particles > 0) && g_mode != DebugMode::RoundTrip) AirLightPass(vm, vx, vy, vw, vh);
   VolumeScene vol;
   g_volume_on = false;
   if (g_air.volumetric && g_air.fog > 0 && g_mode != DebugMode::RoundTrip) {
@@ -3618,7 +3636,9 @@ void Composite() {
   }
   if (g_sprmean_req && g_sprites_valid && g_mode == DebugMode::Lit) SpriteMean(saved.draw_fbo, vx, vy, vw, vh);
 
-  if (g_mode == DebugMode::Lit && (g_air.rain > 0 || g_air.wet > 0)) {
+  const bool specks = g_air.particles > 0 && split < 0;
+  atmosphere::ResetParticleCounts();
+  if (g_mode == DebugMode::Lit && (g_air.rain > 0 || g_air.wet > 0 || specks)) {
     atmosphere::RainScene r;
     r.vm = vm;
     r.vx = vx, r.vy = vy, r.vw = vw, r.vh = vh;
@@ -3630,6 +3650,7 @@ void Composite() {
     r.ambient = {g_amb.r * g_air_hour.r, g_amb.g * g_air_hour.g, g_amb.b * g_air_hour.b};
     r.shown = engine::SceneShown(area);
     r.area = area;
+    if (specks) atmosphere::DrawParticles(gl, r, g_air, BurningFires());
     atmosphere::DrawRain(gl, r);
   }
   // the finished picture, wet ground and all

@@ -39,6 +39,7 @@ COMPARE = {
     "ground_fog": (SHOTS / "cfgair_fog_1_off.bmp", SHOTS / "cfgair_fog_1_fog.bmp", (1232, 384, 2512, 1104)),
     "volumetric_fog": (SHOTS / "cfgair_volumetric_1_flat.bmp", SHOTS / "cfgair_volumetric_1_vol.bmp", (640, 260, 1920, 980)),
     "haze": (SHOTS / "cfgair_haze_1_off.bmp", SHOTS / "cfgair_haze_1_haze.bmp", (1040, 0, 2320, 720)),
+    "particles": (SHOTS / "dust_foundry_off.bmp", SHOTS / "dust_foundry_on.bmp", (500, 400, 1460, 940)),
     "rain": (SHOTS / "ab_rain_160_off.bmp", SHOTS / "ab_rain_160_on.bmp", (760, 330, 1960, 1005)),
     "hd_portraits": ("portraits:before", "portraits:after", None),
 }

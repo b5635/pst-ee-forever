@@ -23,6 +23,7 @@ struct Air {
   float volume_light = 1;    // how much lamps and spells light those
   double time = 0;           // seconds the air has moved (AirClock)
   float rain = 0, wet = 0;   // 0..1, as shown here now
+  float particles = 0;       // dust, ash, embers .. (particles.h): 1 = as the table has it, 0 = off
 };
 // Once per drawn frame. night = Nightness, hour = the engine's own night tint when the picture keeps it.
 Air Frame(float night, bool has_day, const Rgb& hour);  // has_day = the area has the day and night cycle

@@ -299,6 +299,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   for titles). Art comes from a `tools/make_*.py` script (drawn 4x, box-filtered, `--preview` strip) into
   `data/override` BAMs; then check it in game with screenshots against the reference frames.
 - No engine object access off the game thread. No raw engine pointers kept across frames or given to Lua/plugins.
+- **Option descriptions say only what a player doesn't already know** (user's rule): never "it's only for show", "changes nothing in the rules", "works as
+  before", or the title or short line again in other words. Say what it does, when it shows, what it needs and what it costs. The ini comments too.
 - **Player texts go through the text tables** (`core/text.h`, `docs/TRANSLATING.md`): never a bare English literal the player
   sees (HUD, floating text, `Infinity_DisplayString`, menus, both options windows, install warnings). Add a row to
   `src/core/text_en.inc` (`PSTF_TEXT(section, name, "English")`, `{0}`.. for numbers and names, never printf `%d`) and use
@@ -475,6 +477,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   UI marks. `PSTF_LightAir` values 11..14 = layers drawn, lights in them, lights with a creature in the way, its GPU ms; `PSTF_LightSet('volumetric', 0)` = the
   flat fog. Its fog ends at the outline of a tall thing, so it has more "hard steps" than the flat one. Test: `tests\ingame\volumetric_fog.lua` (run line in its header;
   shots `logs\vol_<name>_{flat,on,noshadow,nolight,share,share_flat}.bmp`).
+  Dust, ash and embers (`[atmosphere] particles`, `particles_strength` 0..200 %, live, on; pure `src/modules/atmosphere/particles_logic.h`, drawing `particles.cpp`,
+  shader `particles_glsl.h`, unit `test_particles.cpp`): each speck is a function of its grid cell and the air clock (as `DropAt`), nothing is kept. Which kinds: `data/particles.tsv`,
+  a row for every area (`tests/tools/test_particles.py`), an area of another mod goes by its ARE type flags. Embers rise from the `fire` rows of `animlights.tsv` while the engine draws
+  them, the night's torches (`BurningFires` in lighting_module.cpp) and the table's painted fires; never from the baked "fire" lights, nearly all of which are floorboards. User's
+  rule: very slight, and ash, soot and sand are dark, never white specks. In a test there are none until it sets `PSTF_LightSet('particles', 1)`. Probe `PSTF_Particles()` -> specks, embers, fires in
+  view, ms (of the frame after the call before), kinds. Log `particles: AREA: ..`. Test: `tests\ingame\particles.lua` (run line in its header; shots `logs\dust_<name>_{off,on,later}.bmp`).
   Ground fog and haze (`[atmosphere] ground_fog`, `haze`, both live, strengths 0..200 %; shader `airAt` in `kCompFs`, pure `AreaAir`, `FogFall`,
   `FogForHour`, `AirClock` in `src/modules/atmosphere/atmosphere_logic.h`, its GLSL in `air_glsl.inc`; amounts and hue per area in `data/fog.tsv` -> `assets\lighting\`, no row = no fog, haze 40; last column `wind` = px a second, streets and open ground only: else the fog hovers and churns in place, as in Diablo II Resurrected). The fog
   goes by the height map, the WED wall polygons (`WallMask::RenderHeights`, pure `WallHeightAt`: px above the polygon's line on the floor, so what

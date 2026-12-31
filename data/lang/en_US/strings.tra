@@ -689,7 +689,7 @@ Prime Requisite: Wisdom~
 @cat.light.title = ~Lighting~
 @cat.light.blurb = ~Real lights and shadows on top of the painted areas.~
 @cat.atmosphere.title = ~Atmosphere~
-@cat.atmosphere.blurb = ~Fog, haze and rain.~
+@cat.atmosphere.blurb = ~Fog, haze, rain, dust and embers.~
 @cat.fx.title = ~Effects and gore~
 @cat.fx.blurb = ~Blood, status effects and the big spell scenes.~
 @cat.motion.title = ~Smooth motion~
@@ -722,8 +722,7 @@ Not every fight needs turns. The Turn-based / Real-time combat button on top of 
 - Take one action: attack, cast, use an item or a maneuver. A character with more than one attack per round swings them all with that action. A potion from the inventory is that action too, and only the character whose turn it is can drink one.
 - Press End (or the End Turn button) when you're done.
 
-# What stays the same
-Hit rolls, damage, saves, spell effects and scripts are the engine's own. A buff that lasts 5 rounds lasts 5 of your turns. When the last foe is down or gone, the game goes back to real time.
+A buff that lasts 5 rounds lasts 5 of your turns. When the last foe is down or gone, the game goes back to real time.
 
 # The sliders
 Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin too late, lower it if they start before you've even seen the enemy.
@@ -824,21 +823,16 @@ Each one still gets its own movement, action and attack rolls, and each can prov
 @opt.tbc.swarm.tune.tbc.swarm_max = ~At once, at most~
 @opt.tbc.swarm.tune.tbc.swarm_hp = ~Weak: HP up to this share of your party's average~
 @opt.tbc.dice_panel.title = ~Attack dice~
-@opt.tbc.dice_panel.blurb = ~A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a natural 1. It's only a display, nothing waits for it.~
+@opt.tbc.dice_panel.blurb = ~A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a natural 1.~
 @opt.tbc.dice_panel.details = ~The die shows the engine's own attack roll as "[d20] + modifier = total", with hit or miss under it.
-
-- Gold on a critical hit, red on a natural 1.
 - Attacks of opportunity get it too.
-- A helpless target (asleep, held) is hit without a roll. The die stays still and says why.
-
-Attacks are never held up waiting for it.~
+- A helpless target (asleep, held) is hit without a roll. The die stays still and says why.~
 @opt.tbc.initiative_dice.title = ~Initiative dice~
-@opt.tbc.initiative_dice.blurb = ~When a fight starts, everyone's initiative d10 gets thrown across the screen. It's only for show, the turn order is the same either way. Off by default because it's a lot.~
+@opt.tbc.initiative_dice.blurb = ~When a fight starts, everyone's initiative d10 gets thrown across the screen. Off by default because it's a lot.~
 @opt.tbc.initiative_dice.details = ~The dice come in from the edge of the screen, bounce, sometimes knock into each other, and stop on the number each creature rolled, with its name underneath.
 
 - Foes roll red dice. Each companion has a die of their own.
-- The turn order portraits show up once the dice are gone.
-- The rolls and the order don't change. Turn it off if it gets old.~
+- The turn order portraits show up once the dice are gone.~
 @opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Dice sounds~
 @opt.tbc.combat_text.title = ~Floating combat text~
 @opt.tbc.combat_text.blurb = ~Damage numbers in the colour of their damage type, heals, misses, crits and status names. They stay where the creature's head was instead of floating up.~
@@ -950,7 +944,7 @@ Spells, items and attacks for one creature get a ring under whoever you point at
 # Creatures without weapons
 - Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature has, the more often it can: up to 3 times.
 
-Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights.~
+Rings under your enemies show who Cleave and Piercing Shot will hit.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~
 @opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on their level, class and what they are.~
 @opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, animals and constructs never do. Wererats only carry Thrice-Blind Charms.
@@ -963,8 +957,8 @@ Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing cha
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~How often they carry items~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Unused items you can take~
 @opt.hires.areas.title = ~HD areas~
-@opt.hires.areas.blurb = ~Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.~
-@opt.hires.areas.details = ~All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, travel spots and everything else work exactly as before.
+@opt.hires.areas.blurb = ~Every area redrawn at four times the resolution.~
+@opt.hires.areas.details = ~All 123 areas were upscaled 4x.
 
 Areas without an HD version stay as they were. Needs the HD areas download.~
 @opt.hires.sprites.title = ~HD creatures~
@@ -980,15 +974,13 @@ Creatures without one stay as they are. Needs the HD creatures download.~
 @opt.hires.animations.details = ~The moving parts of the areas (flames, smoke, portals, machines, water) get HD versions too, so they don't look blurry next to the HD backgrounds. Needs the HD area animations download.~
 @opt.hires.portraits.title = ~HD portraits~
 @opt.hires.portraits.blurb = ~Paperdolls, character sheet portraits and the faces on the bottom bar.~
-@opt.hires.portraits.details = ~The inventory paperdolls, the portraits on the character sheet and the animated faces on the bottom bar get sharper versions. If the files aren't installed you get the originals. Needs the HD portraits download.~
+@opt.hires.portraits.details = ~The inventory paperdolls, the portraits on the character sheet and the animated faces on the bottom bar get sharper versions. Needs the HD portraits download.~
 @opt.lighting.enabled.title = ~Dynamic lighting~
 @opt.lighting.enabled.blurb = ~Torches, spells and the sky light the scene for real. Creatures get shadows, walls block light, and night looks like night. Needs the lighting download.~
 @opt.lighting.enabled.details = ~Each area comes with a height map, surface normals and the positions of its lights. From that the scene is lit every frame:
 - Lights reach up walls and stop behind them.
 - Creatures are lit by what's near them and cast shadows.
 - Night gets cool moonlight and dusk gets a warm cast, instead of a flat blue tint.
-
-It's only a picture: stealth and everything else the game checks still uses the original light.
 
 # The sliders
 - Light strength: how bright torches and other lights are.
@@ -1035,11 +1027,15 @@ It takes some graphics card time. If the game runs slowly in foggy places, switc
 @opt.atmosphere.haze.title = ~Haze~
 @opt.atmosphere.haze.blurb = ~A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Strength~
+@opt.atmosphere.particles.title = ~Dust and embers~
+@opt.atmosphere.particles.blurb = ~Dust hangs in old rooms, ash falls in Baator, and embers rise from torches and fires.~
+@opt.atmosphere.particles.details = ~Every area has its own mix. There's soot over the Lower Ward, sparks in the Great Foundry, sand on the wind around Curst and spores in Ravel's maze.
+
+They're small and easy to miss, and you'll see the dust best near a light.~
+@opt.atmosphere.particles.tune.atmosphere.particles_strength = ~Amount~
 @opt.atmosphere.rain.title = ~Rain in Sigil~
 @opt.atmosphere.rain.blurb = ~Now and then it rains in the streets. Drops splash on the stone, puddles form and mirror whoever walks past, and it dries up slowly.~
 @opt.atmosphere.rain.details = ~A shower lasts 5 to 10 minutes. By default it rains about a sixth of the time. Walls and arches keep the floor under them dry, and it only rains in Sigil's streets, never indoors.
-
-It's only for show. Nobody fights, sees or casts any worse in the rain.
 
 In multiplayer the host's game decides when it rains, and everyone gets the same weather.~
 @opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Strength~
@@ -1053,9 +1049,7 @@ In multiplayer the host's game decides when it rains, and everyone gets the same
 @opt.gore.enabled.details = ~What comes out depends on what the creature is made of:
 - Flesh and leather bleed. Armour over a body gives blood and sparks.
 - Vhailor and constructs spark. Morte and skeletons throw bone dust and chips.
-- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers.
-
-Blood and chips land on the floor under the creatures and stay for a while (the slider).~
+- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers.~
 @opt.gore.enabled.tune.gore.linger = ~Stains last~
 @opt.gore.enabled.tune.gore.particle_scale = ~Amount~
 @opt.gore.enabled.sub.gore.crits = ~Bigger spray on critical hits~
@@ -1118,10 +1112,8 @@ The white-outs of Rune of Torment, Meteor Storm and Celestial Host become a whit
 
 Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures are painted for the zoomed view and look cut off without it.~
 @opt.smooth.interpolation.title = ~Smooth movement~
-@opt.smooth.interpolation.blurb = ~Creatures and projectiles glide between steps instead of hopping. The game runs at its normal speed underneath.~
-@opt.smooth.interpolation.details = ~The game moves a walker one step every other tick, about 15 times a second. With this, frames in between are drawn at your display's rate, so everything slides instead of hopping.
-
-Game logic, scripts, saves and combat timing stay exactly the same. What you see is about one step behind the game's own state, too little to notice.~
+@opt.smooth.interpolation.blurb = ~Creatures and projectiles glide between steps instead of hopping.~
+@opt.smooth.interpolation.details = ~The game moves a walker one step every other tick, about 15 times a second. With this, frames in between are drawn at your display's rate, so everything slides instead of hopping.~
 @opt.smooth.interpolation.tune.smooth.frame_rate = ~Frame rate (0 = your display)~
 @opt.smooth.key_scroll.title = ~Even keyboard scrolling~
 @opt.smooth.key_scroll.blurb = ~The camera scrolls at one speed in every direction, diagonals too, at any frame rate.~
@@ -1153,10 +1145,7 @@ Replies hidden for other reasons (a quest not done, a choice you made) stay hidd
 @opt.dialogue.one_per_stat.blurb = ~The game often has the same reply twice, for a low and a high ability. This shows one line for it. If you fail the roll, the ordinary reply comes back. Off lists both.~
 @opt.dialogue.show_locked.title = ~Show locked replies without rolls~
 @opt.dialogue.show_locked.blurb = ~With dialogue rolls off, replies you miss an ability for still show up greyed out, but you can't pick them. Off hides them, as in the original game.~
-@opt.dialogue.show_locked.details = ~This only matters while Dialogue ability rolls is off. With rolls on, these replies always show, and you can roll for them.
-
-- On: the reply is listed in grey with the ability it needs. You can't pick it or roll for it.
-- Off: the reply stays hidden and you never know it was there.~
+@opt.dialogue.show_locked.details = ~This only matters while Dialogue ability rolls is off. With rolls on, these replies always show, and you can roll for them.~
 @opt.locks.rolls.title = ~Lock rolls~
 @opt.locks.rolls.blurb = ~Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.~
 @opt.locks.rolls.details = ~When a party member reaches a locked door or chest to pick or bash it, the game pauses and the roll panel comes up.
@@ -1300,8 +1289,6 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.sound.footsteps.title = ~Footsteps~
 @opt.sound.footsteps.blurb = ~You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game is silent there.~
 @opt.sound.footsteps.details = ~The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale.
-
-- Stone, wood, dirt, grass, tombs and water all sound different.
 - Chain and plate armor clink with every step.
 - Whoever floats, flies or crawls makes none, such as Morte and Ignus.
 - Takes effect the next time the game starts.~
@@ -1333,8 +1320,6 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.sound.same_sound_once.title = ~No stacked sounds~
 @opt.sound.same_sound_once.blurb = ~Only a few copies of the same sound play together, 3 unless you change it. When one more starts, the oldest is cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over itself.~
 @opt.sound.same_sound_once.details = ~This only looks at the exact same sound file.
-
-- "Copies of one sound" lets up to 3 copies of the same sound play together. The oldest is cut when one more starts. 1 keeps it to a single copy.
 - Different sounds still play together, up to the "Sounds at once" limit.
 - Looping background sounds, like two fires in one room, are left alone.~
 @opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Copies of one sound~
@@ -1349,7 +1334,6 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.lua_game_options_allow_spacebar_in_dialog.details = ~One of the engine's own options that the game's options screen doesn't show. It's saved in Baldur.lua.
 
 - Space moves the conversation on when there's only Continue to click.
-- Outside conversations Space does what it always did.
 - Changing it here takes effect at once. In the options window, close the game first: it rewrites Baldur.lua when it exits.~
 @opt.menu.reveal_button.title = ~Reveal details button~
 @opt.menu.reveal_button.blurb = ~A small magnifier above the right end of the bottom bar. Click it and containers, doors and items stay lit up as if you were holding Tab. Click again to turn it off.~
@@ -1363,7 +1347,6 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.menu.level_up_corner.title = ~Level-up icon on the portrait~
 @opt.menu.level_up_corner.blurb = ~The small icon that shows when someone can level up moves from the health bar to the top right corner of their portrait, where it's easier to spot.~
 @opt.menu.level_up_corner.details = ~- Works with the portraits on the left and with the bottom bar, for every party member.
-- A click on it opens the Level Up screen, as before.
 - If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this.~
 @opt.menu.save_search.title = ~Search and sort your saves~
 @opt.menu.save_search.blurb = ~A box above the list on the Load and Save screens finds a save by its name or its area as you type, capitals or not. A switch beside it shows the saves in the game's order, A to Z or newest first.~
@@ -1395,12 +1378,8 @@ Most changes take effect at once. Ones marked with * need a restart of the game,
 
 Everything is saved to pst_forever.ini, the same file this window edits. The Advanced rows are only here, in this window.~
 @opt.text.world_size.title = ~World text the size of the interface text~
-@opt.text.world_size.blurb = ~The texts over the world (clicking a "?" info point and the other floating world texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the Font Size slider, so the two never match. With this on they are drawn at the size the interface texts use, and one slider fits all.~
-@opt.text.world_size.details = ~It was like this in the game before the mod: the world text has its own size (10), the interface text has another (14), and the Font Size slider scales both, so the question-mark texts stay smaller than the dialogues and the journal at every setting.
-
-- With this on, the question-mark texts are the size of the dialogues and the journal, and the slider moves them together.
-- The other floating world texts (the script DisplayText messages, the pause notice, the floating combat texts) get the interface size too.
-- Turning it off here puts the world text back to the size the game gives it, the game's own font settings included, for the texts shown from then on.~
+@opt.text.world_size.blurb = ~The text you get when you click a "?" spot is smaller than the dialogue and journal text. This makes it the same size, so the Font Size slider works for both.~
+@opt.text.world_size.details = ~It also counts for script messages, the pause notice and other text floating over the world.~
 
 // ---- unit: both options windows: units after numbers
 @unit.px = ~px~
@@ -1434,7 +1413,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.attack_ends_turn.label = ~Acting ends the turn~
 @row.tbc.attack_ends_turn.text = ~Once your attack, spell, ability or item is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself. Turn it off to always do that. Run and Withdraw never end it.~
 @row.tbc.quick_attacks.label = ~Attacks start at once~
-@row.tbc.quick_attacks.text = ~In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change.~
+@row.tbc.quick_attacks.text = ~In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as soon as they're in reach. Hit chance, damage and attacks per round stay the same.~
 @row.tbc.select_voice.label = ~Voice line at turn start~
 @row.tbc.select_voice.text = ~A party member says their selection line when their turn starts, like when you click their portrait.~
 @row.tbc.no_bored.label = ~No bored lines in fights~
@@ -1712,8 +1691,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.card_grey = ~Turn order cards go grey once that creature has had its turn this round, or while it can't act (asleep, stunned, held, knocked down). They get their colour back at its next turn.~
 @ini.tbc.card_statuses = ~Buffs and debuffs as small icons under each turn order card.~
 @ini.tbc.hide_journal = ~The journal and bestiary popups cover the fight HUD: while a turn-based fight runs they step out of the way (everything open when it steps out comes back after it). Off keeps them up during fights, like the game itself.~
-@ini.tbc.dice_panel = ~3D d20 for attack rolls above the bottom bar's left end: it spins while the attacker swings and lands on the engine's roll as "[d20] + modifier = total" (gold on a critical hit, red on a natural 1). Display only: attacks are never delayed by it. A helpless target is always hit and nothing is rolled: the die lies still and the box says so.~
-@ini.tbc.initiative_dice = ~Off by default. When a fight starts, everyone's initiative d10 gets thrown in from the edge of the screen. The dice tumble, bounce, sometimes knock into each other, and stop around the screen on the number that was rolled, with the owner's name under each. "Roll for initiative!" shows while they roll, and the turn order portraits appear once the dice are gone. Foes roll red dice and each companion has their own. It's only for show: the rolls and the turn order don't change.~
+@ini.tbc.dice_panel = ~3D d20 for attack rolls above the bottom bar's left end: it spins while the attacker swings and lands on the engine's roll as "[d20] + modifier = total" (gold on a critical hit, red on a natural 1). A helpless target is always hit and nothing is rolled: the die lies still and the box says so.~
+@ini.tbc.initiative_dice = ~Off by default. When a fight starts, everyone's initiative d10 gets thrown in from the edge of the screen. The dice tumble, bounce, sometimes knock into each other, and stop around the screen on the number that was rolled, with the owner's name under each. "Roll for initiative!" shows while they roll, and the turn order portraits appear once the dice are gone. Foes roll red dice and each companion has their own.~
 @ini.tbc.initiative_dice_sounds = ~Dice sounds for the initiative throw (real recordings).~
 @ini.tbc.save_sounds = ~Success/fail sound (pst_forever\sounds\save_*.wav) when a saving throw's result shows.~
 @ini.tbc.save_banner = ~~~~~Saving-throw banner over the creature for every save, made or failed: a d20 tumbles in a hexagon and turns into the verdict, "Save Success: 18 (Death)" / "Save Failed: 12 (Death)", held ~3 s, then it fades. Replaces the engine's "Save vs. death : 18" line (only shown for a save made). Off: the engine's line.~~~~~
@@ -1772,7 +1751,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.swarm = ~Swarms: weak enemies of the same kind that come right after each other in the turn order take their turns at the same time. Anyone else between them splits them up. Enemies with spells and enemies with a lot of HP or XP next to your party always act alone. 0 = one at a time.~
 @ini.tbc.swarm_max = ~How many of them act at once at most (2 to 8).~
 @ini.tbc.swarm_hp = ~Weak means max HP up to this share (in percent) of your party's average max HP. 10 HP or less always counts as weak.~
-@ini.smooth.interpolation = ~Sub-tick frame interpolation: creatures and spell projectiles are drawn sliding along their last step instead of jumping once per step (Torment lands a walker's step every other world tick: 15 steps/s at fps 30). Game logic, scripts, saves and combat timing stay exactly vanilla (1 tick = 1000/fps ms); movement is displayed one step interval behind the state (2 ticks for a walker). 0 = vanilla: no hooks.~
+@ini.smooth.interpolation = ~Sub-tick frame interpolation: creatures and spell projectiles are drawn sliding along their last step instead of jumping once per step (Torment lands a walker's step every other world tick: 15 steps/s at fps 30). 0 = vanilla: no hooks.~
 @ini.smooth.frame_rate = ~Draw frames per second. 0 = the display's refresh rate. The world keeps EE's exact tick rate; the extra iterations draw only. Never below the tick rate.~
 @ini.smooth.lock_camera = ~The engine's lock camera (HUD scroll-lock button) follows the position the creature is shown at, so the creature stays still on screen and the world glides. 0 = the lock camera jumps once per tick.~
 @ini.smooth.key_scroll = ~Keyboard camera scrolling at one speed in every direction, diagonals included, and smooth at any frame rate. Every scroll key you hold counts, so rolling between keys never loses one (with two opposite keys the last one pressed wins). 0 = vanilla (up/down is slower than left/right, diagonals slower still, and some key combinations get ignored).~
@@ -1783,7 +1762,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.dev.lua = ~Register PSTF_* probe functions in the engine's Lua state (in-game console, luaAuto.cfg). Read-only queries; results are also written to pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Load a save without input: press "Continue" on the start screen (the save Baldur.lua names in 'Game Options','Last Save PST'), then run `autorun` (a Lua file) once the world is up. tools\launch.ps1 sets these per launch through PSTF_AUTOLOAD / PSTF_RUN_LUA instead.~
 @ini.dev.starting_gear = ~Character maker: a new character starts with one of each weapon its class can use, for testing. 0 = with nothing. In multiplayer set it the same on every PC.~
-@ini.lighting.enabled = ~Dynamic lighting from the baked scene data in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Presentation only: the engine's LM tint (stealth) is untouched. Needs the lighting files from the mod's Nexus Mods page, unzipped into the game folder. Without them lighting turns itself off. 0 = vanilla: no hooks at all.~
+@ini.lighting.enabled = ~Dynamic lighting from the baked scene data in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Needs the lighting files from the mod's Nexus Mods page, unzipped into the game folder. Without them lighting turns itself off. 0 = vanilla: no hooks at all.~
 @ini.lighting.baked_lights = ~Baked lights (fires, magic, pools), flickering by kind. light_gain in percent.~
 @ini.lighting.ambient = ~How much darker than the original the unlit parts get: 0 = original brightness, 100 = default.~
 @ini.lighting.day_night = ~Day / night (areas with the engine's day/night cycle): the engine's time-of-day tint is taken back out of the scene and replaced by our own light: cool moonlight at night (night_level % of the day ambient), a warm cast at dusk and dawn (dusk_warmth %), dynamic lights stronger at night (night_light_gain %), and the area lightmap's painted light pools glowing at night (lightmap_night %). night_tint_luma = the luma (%) of the engine's full-night tint, where our night is complete. 0 = the engine's own tint.~
@@ -1825,7 +1804,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.atmosphere.haze = ~Haze: a thin veil of air over the scene, thicker toward the far (top) edge of the view. It lights up around lamps and spells, and smoke rises off flames. It drifts slowly and stops when the game is paused. Strength in percent.~
 @ini.atmosphere.ground_fog = ~Ground fog: low fog that drifts over the floor, so creatures stand in it up to the knees. It takes the light of torches and spells and gets thicker at night. Streets, crypts, caves and mazes have it, houses and shops do not. How much each area has of both: pst_forever\assets\lighting\fog.tsv. Strength in percent.~
 @ini.atmosphere.volumetric = ~Volumetric fog: the ground fog has depth. Every lamp and spell lights it from where it stands, and walls and creatures throw their shadows through it. Costs some graphics card time. 0 = the flat fog. The second key is how much lamps and spells light it, in percent.~
-@ini.atmosphere.rain = ~Rain in Sigil's streets, now and then: it falls in front of walls and creatures, splashes on open floor, wets the stone and lets it dry slowly afterwards. Floor under an arch stays dry. Only a picture and a sound: nothing in the rules changes. Which areas get it: the last column of pst_forever\assets\lighting\fog.tsv. In multiplayer the host's game decides when it rains. Strength in percent.~
+@ini.atmosphere.particles = ~Small things in the air: dust in the Mortuary and in old rooms, soot over the Lower Ward, ash and sparks in Baator and the Great Foundry, sand on the wind round Curst, spores in Ravel's maze, embers over torches and fires. They take the light of the place, go behind walls and creatures, and stand still when the game is paused. What each area has: pst_forever\assets\lighting\particles.tsv. Strength in percent.~
+@ini.atmosphere.rain = ~Rain in Sigil's streets, now and then: it falls in front of walls and creatures, splashes on open floor, wets the stone and lets it dry slowly afterwards. Floor under an arch stays dry. Which areas get it: the last column of pst_forever\assets\lighting\fog.tsv. In multiplayer the host's game decides when it rains. Strength in percent.~
 @ini.atmosphere.rain_chance = ~How often: percent of the three-hour stretches of the day that have a shower of 5 to 10 minutes. 35 = about a sixth of the time.~
 @ini.atmosphere.rain_sound = ~Volume of the rain in percent, 0 = silent.~
 @ini.gore.enabled = ~Material hit effects instead of the engine's blood animations: what a creature is made of (RESDATA.INI "armor", refined by pst_forever\assets\gore\hitmat.2da) decides blood (flesh, leather), blood and sparks (armour over a body), sparks (Vhailor, constructs), bone dust and chips (Morte, skeletons), grit (stone), wisps (spirits), smoke (shadows) or embers (Ignus). Blood and chips land as stains / debris under the actors. 0 = vanilla: no hooks at all.~
@@ -1833,7 +1813,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.gore.crits = ~Critical hits keep their own animation and get an exaggerated spray on top.~
 @ini.gore.linger = ~Seconds a stain or debris stays on the floor; particle size in percent; particle budget.~
 @ini.gore.drips = ~Hurt creatures that bleed drip blood on the floor below 75 % HP. The lower their HP, the faster it drips (half a drop to 5 drops a second). Bone, metal and spirits don't bleed.~
-@ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = a violet skull screaming over the head while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (taunt, ...) show for a moment and stop. Presentation only. 0 = vanilla.~
+@ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = a violet skull screaming over the head while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (taunt, ...) show for a moment and stop. 0 = vanilla.~
 @ini.statusfx.paralysis = ~Paralyzed creatures pulse with a yellow glow until they can move again.~
 @ini.statusfx.confusion = ~Confused creatures get yellow rings swirling over the head with violet stars riding them, as long as the confusion lasts, instead of the spell's pulsing colour glow.~
 @ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = ice shards bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~
@@ -1892,7 +1872,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.wait_instead = ~Wait instead of rest: when the game won't let you rest (too dangerous, or not allowed here) it still says why, and you can wait 1 to 4 hours instead. Time passes, but nobody rests: no new spells, and no healing except regeneration. Not in a fight. 0 = only the message.~
 @ini.menu.ingame_options = ~A Planescape: Torment Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.menu.start_choice = ~The start choice: the first time the game starts with Planescape: Torment Forever, a small window asks how you want to play (Vanilla with enhanced graphics, or Recommended) and whether you want the bigger party, before the game opens. It turns this off once you pick or close it. 1 = ask again at the next start. When an older pst_forever.ini is updated it gets 0, so players who already had the mod never see it.~
-@ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
+@ini.text.world_size = ~Text over the world (the "?" info points, script messages, the pause notice, floating combat text) is drawn at size 14 like the dialogues and the journal, so the game's Font Size slider fits both. 0 = the game's own size, 10.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
 @ini.mp.enabled = ~Multiplayer (alpha test, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~
 @ini.mp.character_maker = ~Character maker: a New character button on the game's options screen. Pick a class, roll the abilities, choose skills, spells, a look, a voice and a name, and the character joins the party at level 3. In multiplayer guests can make one too (the host's game adds it). Needs enabled=1. 0 = no button.~

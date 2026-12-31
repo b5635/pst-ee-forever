@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# What floats in the air of each area ([atmosphere] particles), deployed to pst_forever\assets\lighting\particles.tsv.
+# Ash and sand are dark flakes and brown grit, dust is pale and only seen in the light. All of it is meant to be very slight.
+# WED kind percent [kind percent ..]    kinds: dust, ash, sparks, sand, spores, wisps. 100 = plenty, 200 at most. "WED none" = clean air.
+#                                       '?' = any one character. The first row that fits an area counts.
+# fire WED x y width percent            a fire painted on the map: its middle and half its width in area px. Embers rise from it.
+# Animated flames (data/animlights.tsv, kind fire) and the torches of the night have embers by themselves: no row needed.
+# An area with no row (another mod's) goes by its type: much dust in a dungeon, spores in a forest, a little dust outdoors, some in a room.
+# tests/tools/test_particles.py: every area of the game has a row.
+
+# The Hive and Ragpicker's Square: soot from the Lower Ward and dirt.
+AR0100    ash 30  dust 30
+AR0101    ash 30  dust 30
+AR0200    ash 30  dust 25
+AR0300    ash 35  dust 25
+AR0301    ash 30  dust 30
+AR0400    ash 30  dust 25
+AR0401    ash 30  dust 25
+AR0405    ash 45  dust 30
+# Rooms and huts of the Hive.
+AR0102    dust 50
+AR0103    dust 60
+AR0104    dust 50
+AR0205    dust 60
+AR0302    dust 50
+AR0303    dust 80
+AR0304    dust 50
+AR0305    dust 60
+AR0306    dust 60
+AR0403    dust 60
+AR0404    dust 60
+AR3001    dust 60
+AR3002    dust 60
+AR3003    dust 60
+AR3004    dust 60
+AR3005    dust 60
+AR3006    dust 60
+AR3007    dust 60
+AR3008    dust 60
+AR3009    dust 90
+AR3010    dust 60
+AR3011    dust 60
+AR3012    ash 70  dust 50
+AR3013    dust 60
+AR3014    dust 60
+# The Smoldering Corpse: fire under the grates.
+AR0402    ash 30  dust 30  sparks 15
+# The Mortuary, the mausoleum, the tombs.
+AR0201    dust 100
+AR0202    dust 100
+AR0203    dust 90
+AR0206    dust 100
+AR0207    dust 100
+AR0208    dust 80
+AR0209    dust 110
+# Under the Hive: Pharod's court, the warrens, the crypts.
+AR0105    dust 80
+AR0106    dust 90
+AR0107    dust 70
+AR0108    dust 80
+AR0109    dust 80
+AR0110    dust 70
+AR1400    dust 100
+AR1401    dust 90
+AR1402    dust 100
+AR1403    dust 90
+AR1404    dust 80
+AR1405    dust 70  wisps 20
+AR1500    dust 80  wisps 25
+AR1501    dust 60  wisps 15
+AR1600    dust 70  spores 15
+AR1601    dust 50  spores 45
+AR1700    dust 90
+AR1800    dust 60  wisps 45
+AR2000    dust 80
+# The Lower Ward and the Great Foundry.
+AR0500    ash 80  dust 20  sparks 8
+AR0501    ash 90  sparks 70
+AR0502    ash 60  sparks 45
+AR0503    ash 25  dust 50
+AR0504    dust 60
+AR0505    dust 50
+AR0506    dust 60
+AR0507    dust 40  wisps 80
+AR0508    dust 80
+AR0509    dust 40
+AR0510    dust 60
+AR0511    dust 50
+AR0512    ash 40  dust 40
+AR0513    ash 40  dust 40
+# The Clerk's Ward: clean streets, clean houses.
+AR0600    dust 25  ash 10
+AR0601    dust 30
+AR0602    dust 30
+AR0603    dust 30
+AR0604    dust 25  spores 20
+AR0605    dust 30
+AR0606    dust 20  spores 35
+AR0607    dust 25
+AR0608    dust 25
+AR0609    dust 35
+AR0611    dust 45
+AR0612    dust 45
+AR0613    dust 40
+# Ravel's maze and the Lady's maze.
+AR0610    spores 110
+AR1900    spores 50  dust 40
+# Curst and the Outlands: brown grit and burnt flakes on the wind, no pale dust (the user's call). Its houses. Under Curst.
+AR0700    sand 60  ash 20
+AR0701    sand 60  ash 20
+AR0800    sand 70  ash 20
+AR1100    sand 70  ash 20
+AR0702    dust 50
+AR0703    dust 50
+AR0704    dust 45
+AR0705    dust 50
+AR0706    dust 50
+AR0707    dust 45  spores 15
+AR0708    dust 50
+AR1101    dust 50
+# Curst after its fall: Carceri's grey air.
+AR0900    ash 90
+AR0901    ash 50  dust 25
+AR0902    ash 40  dust 30
+AR0903    ash 40  dust 25
+AR0904    ash 40  dust 25
+AR3015    ash 50  dust 20
+AR3016    ash 50  dust 20
+# Baator, and the memory of it (AR3017 also holds a room and a piece of Ravel's maze: little of each).
+AR1000    ash 100 sparks 25
+AR1001    ash 100 sparks 40
+AR3017    ash 40  dust 30
+# The Fortress of Regrets: what is left of the shadows.
+AR1200    wisps 60 ash 40
+AR1201    wisps 40 dust 50
+AR1202    wisps 100
+AR1203    wisps 70 ash 30
+AR1204    wisps 60 dust 30
+# The modron maze: a machine, hardly any dirt in it. The evil wizard's lair.
+AR13EN    dust 25  wisps 20
+AR13FD    dust 20  spores 15
+AR13FY    dust 30
+AR13G?    dust 25
+AR13WZ    dust 50  wisps 40
+# Planescape Torment: Encounters, its corners of the Hive.
+AR95??    ash 30  dust 30
+
+# The Smoldering Corpse's grates.
+fire AR0402  1272 1128  92  80
+fire AR0402  1080 1080  36  70
+fire AR0402  1045 1190  36  70
+fire AR0402  1560 1320  36  70
+fire AR0402   792 1512  36  70
+fire AR0402  1224 1604  62  60
+fire AR0402  1616 1564  24  60
+# The Foundry: the furnace, the pots of molten metal and the great one in the middle.
+fire AR0501   600  890 105  140
+fire AR0502  1235 1840  92  110
+fire AR0502  1325 1992  44  80
+fire AR0502  1032 1800  44  80
+fire AR0502  1372 1745  40  80
+fire AR0502  1205 2018  44  80
+fire AR0502  1420 1890  40  80
+# The lamp fire on the scaffold in the Buried Village's cavern, the hot stove in Curst.
+fire AR0105  1893  728  38  50
+fire AR0706   425  475  18  50
+# Baator's glowing pool.
+fire AR1001  1130  770 210  120
+fire AR1001   860 1190 170  110
+fire AR1001  1650 1010 140  100
+fire AR1001  1180 1080 200  60
+fire AR3017  3190  880 220  100

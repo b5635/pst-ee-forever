@@ -88,5 +88,5 @@ TEST_CASE("gl caps: every shader is #version 130 and names nothing with a word G
       }
     }
   }
-  CHECK(shaders >= 47);  // 42 raw + 5 wall-mask shaders on 2026-12-25: fewer = the scan lost some
+  CHECK(shaders >= 49);  // 42 raw + 5 wall-mask shaders on 2026-12-25: fewer = the scan lost some
 }

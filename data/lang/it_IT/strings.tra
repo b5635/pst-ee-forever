@@ -684,7 +684,7 @@ Requisito primario: Saggezza~
 @cat.light.title = ~Illuminazione~
 @cat.light.blurb = ~Luci e ombre vere sopra le aree dipinte.~
 @cat.atmosphere.title = ~Atmosfera~
-@cat.atmosphere.blurb = ~Nebbia, foschia e pioggia.~
+@cat.atmosphere.blurb = ~Nebbia, foschia, pioggia, polvere e braci.~
 @cat.fx.title = ~Effetti e sangue~
 @cat.fx.blurb = ~Sangue, effetti di stato e le grandi scene degli incantesimi.~
 @cat.motion.title = ~Movimento fluido~
@@ -717,8 +717,7 @@ Non ogni scontro ha bisogno dei turni. Il pulsante Combattimento a turni / in te
 - Compi un'azione: attacca, lancia, usa un oggetto o una manovra. Un personaggio con più di un attacco per round li sferra tutti con quell'azione. Anche una pozione dall'inventario è quell'azione, e solo il personaggio di turno può berne una.
 - Premi Fine (o il pulsante Fine turno) quando hai finito.
 
-# Cosa resta uguale
-Tiri per colpire, danni, tiri salvezza, effetti degli incantesimi e script sono quelli del motore. Un beneficio che dura 5 round dura 5 dei tuoi turni. Quando l'ultimo nemico è a terra o se n'è andato, il gioco torna al tempo reale.
+Un beneficio che dura 5 round dura 5 dei tuoi turni. Quando l'ultimo nemico è a terra o se n'è andato, il gioco torna al tempo reale.
 
 # I cursori
 Le distanze sono in pixel di gioco. Un membro del gruppo vede circa 450 px. Alza la distanza d'inizio se gli scontri cominciano troppo tardi, abbassala se iniziano prima ancora che tu abbia visto il nemico.
@@ -819,21 +818,17 @@ Ognuno ha comunque il proprio movimento, azione e tiri per colpire, e ognuno pu�
 @opt.tbc.swarm.tune.tbc.swarm_max = ~Insieme, al massimo~
 @opt.tbc.swarm.tune.tbc.swarm_hp = ~Debole: PF fino a questa parte della media del gruppo~
 @opt.tbc.dice_panel.title = ~Dadi di attacco~
-@opt.tbc.dice_panel.blurb = ~Un d20 gira sopra la barra mentre qualcuno colpisce, poi si ferma sul tiro vero. Oro su un critico, rosso su un 1 naturale. È solo un'indicazione, niente lo aspetta.~
+@opt.tbc.dice_panel.blurb = ~Un d20 gira sopra la barra mentre qualcuno colpisce, poi si ferma sul tiro vero. Oro su un critico, rosso su un 1 naturale.~
 @opt.tbc.dice_panel.details = ~Il dado mostra il tiro per colpire del motore come "[d20] + modificatore = totale", con colpito o mancato sotto.
 
-- Oro su un colpo critico, rosso su un 1 naturale.
 - Vale anche per gli attacchi di opportunità.
-- Un bersaglio indifeso (addormentato, bloccato) viene colpito senza tiro. Il dado resta fermo e dice perché.
-
-Gli attacchi non aspettano mai il dado.~
+- Un bersaglio indifeso (addormentato, bloccato) viene colpito senza tiro. Il dado resta fermo e dice perché.~
 @opt.tbc.initiative_dice.title = ~Dadi di iniziativa~
-@opt.tbc.initiative_dice.blurb = ~Quando inizia uno scontro, il d10 di iniziativa di ognuno viene lanciato sullo schermo. È solo scena, l'ordine dei turni è lo stesso. Spento di base perché è parecchio.~
+@opt.tbc.initiative_dice.blurb = ~Quando inizia uno scontro, il d10 di iniziativa di ognuno viene lanciato sullo schermo. Spento di base perché è parecchio.~
 @opt.tbc.initiative_dice.details = ~I dadi entrano dal bordo dello schermo, rimbalzano, a volte si urtano, e si fermano sul numero che ogni creatura ha tirato, con il suo nome sotto.
 
 - I nemici tirano dadi rossi. Ogni compagno ha un dado tutto suo.
-- I ritratti dell'ordine dei turni compaiono quando i dadi sono spariti.
-- I tiri e l'ordine non cambiano. Spegnilo se ti stanca.~
+- I ritratti dell'ordine dei turni compaiono quando i dadi sono spariti.~
 @opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Suoni dei dadi~
 @opt.tbc.combat_text.title = ~Testo di combattimento~
 @opt.tbc.combat_text.blurb = ~Numeri dei danni nel colore del loro tipo, cure, mancati, critici e nomi degli stati. Restano dove era la testa della creatura invece di salire.~
@@ -946,7 +941,7 @@ Incantesimi, oggetti e attacchi per una sola creatura mostrano un anello sotto q
 # Creature senza armi
 - Squarcio per gli artigli, Morso feroce per i denti e Schianto brutale per i corpi pesanti, che funziona come Colpo possente. Più punti ferita ha una creatura, più spesso può farlo: fino a 3 volte.
 
-Degli anelli sotto i nemici mostrano chi colpiranno Fendente ampio e Tiro perforante. Nei combattimenti in tempo reale non cambia nulla.~
+Degli anelli sotto i nemici mostrano chi colpiranno Fendente ampio e Tiro perforante.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
 @opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
 @opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, animali e costrutti mai. I ratti mannari hanno solo Talismani della Triplice Cecità.
@@ -959,8 +954,8 @@ Degli anelli sotto i nemici mostrano chi colpiranno Fendente ampio e Tiro perfor
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Oggetti non usati da prendere~
 @opt.hires.areas.title = ~Aree HD~
-@opt.hires.areas.blurb = ~Ogni area ridisegnata a quattro volte la risoluzione. Mappe e muri restano gli stessi, solo più nitidi.~
-@opt.hires.areas.details = ~Tutte le 123 aree sono state ingrandite 4x. Il gioco disegna le nuove tessere al posto delle vecchie, quindi muri, porte, punti di viaggio e tutto il resto funzionano esattamente come prima.
+@opt.hires.areas.blurb = ~Ogni area ridisegnata a quattro volte la risoluzione.~
+@opt.hires.areas.details = ~Tutte le 123 aree sono state ingrandite 4x.
 
 Le aree senza versione HD restano com'erano. Serve il download delle aree HD.~
 @opt.hires.sprites.title = ~Creature HD~
@@ -976,15 +971,13 @@ Le creature senza restano come sono. Serve il download delle creature HD.~
 @opt.hires.animations.details = ~Anche le parti in movimento delle aree (fiamme, fumo, portali, macchine, acqua) hanno versioni HD, così non sembrano sfocate accanto agli sfondi HD. Serve il download delle animazioni delle aree HD.~
 @opt.hires.portraits.title = ~Ritratti HD~
 @opt.hires.portraits.blurb = ~Manichini, ritratti della scheda del personaggio e i volti nella barra in basso.~
-@opt.hires.portraits.details = ~I manichini dell'inventario, i ritratti della scheda del personaggio e i volti animati della barra in basso hanno versioni più nitide. Se i file non sono installati vedi gli originali. Serve il download dei ritratti HD.~
+@opt.hires.portraits.details = ~I manichini dell'inventario, i ritratti della scheda del personaggio e i volti animati della barra in basso hanno versioni più nitide. Serve il download dei ritratti HD.~
 @opt.lighting.enabled.title = ~Illuminazione dinamica~
 @opt.lighting.enabled.blurb = ~Torce, incantesimi e il cielo illuminano davvero la scena. Le creature hanno ombre, i muri bloccano la luce e la notte sembra notte. Serve il download dell'illuminazione.~
 @opt.lighting.enabled.details = ~Ogni area ha una mappa di altezza, le normali delle superfici e le posizioni delle sue luci. Da questi la scena viene illuminata a ogni fotogramma:
 - Le luci salgono sui muri e si fermano dietro di essi.
 - Le creature sono illuminate da ciò che hanno vicino e proiettano ombre.
 - La notte ha una fredda luce lunare e il tramonto un tono caldo, invece di una tinta blu piatta.
-
-È solo immagine: la furtività e tutto ciò che il gioco controlla usano ancora la luce originale.
 
 # I cursori
 - Forza della luce: quanto sono luminose torce e altre luci.
@@ -1031,11 +1024,15 @@ Costa un po' di lavoro alla scheda grafica. Se il gioco rallenta nei posti nebbi
 @opt.atmosphere.haze.title = ~Foschia~
 @opt.atmosphere.haze.blurb = ~Una foschia sottile resta nell'aria, un po' più fitta in lontananza, e brilla piano intorno a lampade e incantesimi.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Intensità~
+@opt.atmosphere.particles.title = ~Polvere e braci~
+@opt.atmosphere.particles.blurb = ~Nelle vecchie stanze aleggia la polvere, a Baator cade cenere e da torce e fuochi salgono braci.~
+@opt.atmosphere.particles.details = ~Ogni area ha la sua miscela. C'è fuliggine sopra il Distretto Inferiore, scintille nella Fonderia, sabbia nel vento intorno a Esecrata e spore nel Labirinto di Ravel.
+
+Sono piccole e facili da non notare, e la polvere si vede meglio vicino a una luce.~
+@opt.atmosphere.particles.tune.atmosphere.particles_strength = ~Quantità~
 @opt.atmosphere.rain.title = ~Pioggia a Sigil~
 @opt.atmosphere.rain.blurb = ~Ogni tanto piove per le strade. Le gocce schizzano sulla pietra, si formano pozzanghere che riflettono chi passa, e poi tutto si asciuga piano piano.~
 @opt.atmosphere.rain.details = ~Un acquazzone dura da 5 a 10 minuti. Di norma piove circa un sesto del tempo. Sotto muri e archi il terreno resta asciutto, e piove solo nelle strade di Sigil, mai al chiuso.
-
-È solo scena. Nessuno combatte, vede o lancia incantesimi peggio sotto la pioggia.
 
 In multigiocatore è la partita dell'host a decidere quando piove, e tutti hanno lo stesso tempo.~
 @opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Intensità~
@@ -1049,9 +1046,7 @@ In multigiocatore è la partita dell'host a decidere quando piove, e tutti hanno
 @opt.gore.enabled.details = ~Ciò che esce dipende da ciò di cui è fatta la creatura:
 - Carne e cuoio sanguinano. Un'armatura su un corpo dà sangue e scintille.
 - Vhailor e i costrutti fanno scintille. Morte e gli scheletri spargono polvere e schegge d'osso.
-- La pietra dà ghiaia, gli spiriti filamenti, le ombre fumo e Ignus braci.
-
-Sangue e schegge cadono sul pavimento sotto le creature e restano per un po' (il cursore).~
+- La pietra dà ghiaia, gli spiriti filamenti, le ombre fumo e Ignus braci.~
 @opt.gore.enabled.tune.gore.linger = ~Durata delle macchie~
 @opt.gore.enabled.tune.gore.particle_scale = ~Quantità~
 @opt.gore.enabled.sub.gore.crits = ~Spruzzo più grande sui colpi critici~
@@ -1113,10 +1108,8 @@ Anche gli abbagliamenti bianchi della Runa del Tormento, della Tempesta di Meteo
 
 Dardo Mortale, Tempesta di Ghiaccio Stigia, Cannone di Mechanus, Ospite Celestiale e Furia Abissale usano lo zoom comunque: le loro immagini sono dipinte per la vista ravvicinata e senza sembrano tagliate.~
 @opt.smooth.interpolation.title = ~Movimento fluido~
-@opt.smooth.interpolation.blurb = ~Creature e proiettili scivolano tra i passi invece di saltellare. Sotto, il gioco gira alla sua velocità normale.~
-@opt.smooth.interpolation.details = ~Il gioco muove chi cammina di un passo ogni due tick, circa 15 volte al secondo. Con questo, i fotogrammi intermedi sono disegnati alla frequenza del tuo schermo, così tutto scivola invece di saltellare.
-
-Logica del gioco, script, salvataggi e tempi di combattimento restano esattamente gli stessi. Ciò che vedi è circa un passo indietro rispetto allo stato del gioco, troppo poco per notarlo.~
+@opt.smooth.interpolation.blurb = ~Creature e proiettili scivolano tra i passi invece di saltellare.~
+@opt.smooth.interpolation.details = ~Il gioco muove chi cammina di un passo ogni due tick, circa 15 volte al secondo. Con questo, i fotogrammi intermedi sono disegnati alla frequenza del tuo schermo, così tutto scivola invece di saltellare.~
 @opt.smooth.interpolation.tune.smooth.frame_rate = ~Frame rate (0 = il tuo schermo)~
 @opt.smooth.key_scroll.title = ~Scorrimento da tastiera uniforme~
 @opt.smooth.key_scroll.blurb = ~La visuale scorre a una sola velocità in ogni direzione, anche in diagonale, a qualunque frame rate.~
@@ -1148,10 +1141,7 @@ Le risposte nascoste per altri motivi (una missione non finita, una scelta che h
 @opt.dialogue.one_per_stat.blurb = ~Il gioco ha spesso la stessa risposta due volte, per una caratteristica bassa e una alta. Così compare una sola riga. Se il tiro fallisce, torna la risposta normale. Se disattivato compaiono entrambe.~
 @opt.dialogue.show_locked.title = ~Mostra le risposte bloccate senza tiri~
 @opt.dialogue.show_locked.blurb = ~Con i tiri nei dialoghi disattivati, le risposte per cui ti manca una caratteristica compaiono comunque in grigio, ma non puoi sceglierle. Se disattivato restano nascoste, come nel gioco originale.~
-@opt.dialogue.show_locked.details = ~Conta solo quando i Tiri di caratteristica nei dialoghi sono disattivati. Con i tiri attivi queste risposte compaiono sempre e puoi tirare il dado.
-
-- Attivato: la risposta è elencata in grigio con la caratteristica che richiede. Non puoi sceglierla né tirare il dado.
-- Disattivato: la risposta resta nascosta e non saprai mai che c'era.~
+@opt.dialogue.show_locked.details = ~Conta solo quando i Tiri di caratteristica nei dialoghi sono disattivati. Con i tiri attivi queste risposte compaiono sempre e puoi tirare il dado.~
 @opt.locks.rolls.title = ~Tiri per le serrature~
 @opt.locks.rolls.blurb = ~Scassinare o sfondare una serratura apre il pannello del tiro. Un 20 naturale la apre sempre, un 1 fallisce sempre.~
 @opt.locks.rolls.details = ~Quando un membro del gruppo raggiunge una porta o un forziere chiuso per scassinarlo o sfondarlo, il gioco si mette in pausa e compare il pannello del tiro.
@@ -1296,7 +1286,6 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.sound.footsteps.blurb = ~Si sente la gente camminare e correre, e il suono cambia su pietra, legno, terra, erba e acqua. Il gioco originale lì è muto.~
 @opt.sound.footsteps.details = ~Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni. Questi vengono da Icewind Dale.
 
-- Pietra, legno, terra, erba, tombe e acqua suonano tutti diversi.
 - Le armature di maglia e di piastre tintinnano a ogni passo.
 - Chi fluttua, vola o striscia non ne fa, come Morte e Ignus.
 - Ha effetto al prossimo avvio del gioco.~
@@ -1329,7 +1318,6 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.sound.same_sound_once.blurb = ~Solo poche copie dello stesso suono si sentono insieme, 3 se non cambi nulla. Quando ne parte un'altra, la più vecchia viene tagliata. Una benedizione su tutto il gruppo o un incantesimo di fuoco sulla folla non ripete più lo stesso suono dieci volte su se stesso.~
 @opt.sound.same_sound_once.details = ~Riguarda solo lo stesso identico file sonoro.
 
-- "Copie di un suono" lascia suonare insieme fino a 3 copie dello stesso suono. La più vecchia viene tagliata quando ne parte un'altra. 1 ne tiene una sola.
 - Suoni diversi suonano ancora insieme, fino al limite dei suoni contemporanei.
 - I suoni di sottofondo ripetuti, come due fuochi in una stanza, non vengono toccati.~
 @opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Copie di un suono~
@@ -1344,7 +1332,6 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.lua_game_options_allow_spacebar_in_dialog.details = ~Una delle opzioni del motore che la schermata opzioni del gioco non mostra. Viene salvata in Baldur.lua.
 
 - Lo spazio fa avanzare la conversazione quando c'è solo Continua da cliccare.
-- Fuori dalle conversazioni lo spazio fa quello che ha sempre fatto.
 - Cambiarla qui ha effetto subito. Nella finestra opzioni, chiudi prima il gioco: riscrive Baldur.lua quando esce.~
 @opt.menu.reveal_button.title = ~Pulsante Mostra dettagli~
 @opt.menu.reveal_button.blurb = ~Una piccola lente sopra l'estremità destra della barra in basso. Cliccala e contenitori, porte e oggetti restano evidenziati come se tenessi premuto Tab. Clicca di nuovo per spegnerla.~
@@ -1358,7 +1345,6 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.menu.level_up_corner.title = ~Icona del livello superiore sul ritratto~
 @opt.menu.level_up_corner.blurb = ~La piccola icona che appare quando qualcuno può salire di livello passa dalla barra della salute all'angolo in alto a destra del ritratto, dove si nota meglio.~
 @opt.menu.level_up_corner.details = ~- Funziona con i ritratti a sinistra e con la barra in basso, per ogni membro del gruppo.
-- Un clic sull'icona apre la schermata del livello superiore, come prima.
 - Se usi Level-Up Icon Tweaks di Argent77, l'icona resta dove la mette quella mod e questa opzione non ti serve.~
 @opt.menu.save_search.title = ~Cerca e ordina i salvataggi~
 @opt.menu.save_search.blurb = ~Una casella sopra l'elenco delle schermate Carica e Salva trova un salvataggio dal suo nome o dalla sua zona mentre scrivi, maiuscole o no. Un interruttore accanto mostra i salvataggi nell'ordine del gioco, dalla A alla Z o prima i più recenti.~
@@ -1390,12 +1376,8 @@ La maggior parte delle modifiche ha effetto subito. Quelle segnate con * richied
 
 Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa finestra. Le righe Avanzate sono solo qui, in questa finestra.~
 @opt.text.world_size.title = ~Testo del mondo grande come quello dell'interfaccia~
-@opt.text.world_size.blurb = ~I testi sopra il mondo (cliccare un punto informativo "?" e gli altri testi fluttuanti) mantengono la dimensione del testo del mondo del motore, più piccola dei dialoghi, del diario e dei menu in ogni posizione del cursore Dimensione carattere, quindi non coincidono mai. Con questo acceso vengono disegnati alla dimensione dei testi dell'interfaccia, e un solo cursore va bene per tutto.~
-@opt.text.world_size.details = ~Era così nel gioco prima della mod: il testo del mondo ha una sua dimensione (10), quello dell'interfaccia un'altra (14), e il cursore Dimensione carattere le scala entrambe, così i testi dei punti interrogativi restano più piccoli dei dialoghi e del diario in ogni impostazione.
-
-- Con questo acceso, i testi dei punti interrogativi sono grandi come i dialoghi e il diario, e il cursore li muove insieme.
-- Anche gli altri testi fluttuanti del mondo (i messaggi DisplayText degli script, l'avviso di pausa, i testi di combattimento fluttuanti) prendono la dimensione dell'interfaccia.
-- Spegnerlo qui riporta il testo del mondo alla dimensione che gli dà il gioco, comprese le impostazioni dei caratteri del gioco stesso, per i testi mostrati da quel momento.~
+@opt.text.world_size.blurb = ~Il testo che appare quando clicchi su un punto "?" è più piccolo di quello dei dialoghi e del diario. Così ha la stessa grandezza e il cursore della dimensione del carattere va bene per entrambi.~
+@opt.text.world_size.details = ~Vale anche per i messaggi degli script, l'avviso di pausa e gli altri testi sopra il mondo.~
 
 // ---- unit
 @unit.px = ~px~
@@ -1429,7 +1411,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.tbc.attack_ends_turn.label = ~Agire termina il turno~
 @row.tbc.attack_ends_turn.text = ~Quando il tuo attacco, incantesimo, abilità o oggetto è finito, il turno termina da solo se allontanarti provocherebbe un attacco di opportunità. Se nessun nemico può colpirti per questo, magari perché hai appena ucciso l'unico vicino, conservi il movimento e termini tu il turno. Se disattivato, è sempre così. Corsa e Ritirata non lo terminano mai.~
 @row.tbc.quick_attacks.label = ~Gli attacchi partono subito~
-@row.tbc.quick_attacks.text = ~In tempo reale un'arma lenta aspetta di più prima di ogni colpo. A turni è solo attesa, quindi ognuno colpisce appena è a portata. Probabilità di colpire, danni e attacchi per round restano uguali. Gli scontri in tempo reale non cambiano.~
+@row.tbc.quick_attacks.text = ~In tempo reale un'arma lenta aspetta di più prima di ogni colpo. A turni è solo attesa, quindi ognuno colpisce appena è a portata. Probabilità di colpire, danni e attacchi per round restano uguali.~
 @row.tbc.select_voice.label = ~Battuta all'inizio del turno~
 @row.tbc.select_voice.text = ~Un membro del gruppo dice la sua battuta di selezione quando inizia il suo turno, come quando clicchi il ritratto.~
 @row.tbc.no_bored.label = ~Niente battute di noia negli scontri~
@@ -1707,8 +1689,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.card_grey = ~Le schede dell'ordine dei turni diventano grigie quando quella creatura ha già avuto il suo turno in questo round, o mentre non può agire (addormentata, stordita, bloccata, a terra). Riprendono colore al suo turno successivo.~
 @ini.tbc.card_statuses = ~Benefici e penalità come piccole icone sotto ogni scheda dell'ordine dei turni.~
 @ini.tbc.hide_journal = ~Le finestre di diario e bestiario coprono l'interfaccia di combattimento: durante un combattimento a turni si fanno da parte (tutto ciò che era aperto torna dopo). Se disattivato restano aperte, come nel gioco stesso.~
-@ini.tbc.dice_panel = ~d20 3D per i tiri per colpire sopra l'estremità sinistra della barra in basso: gira mentre l'attaccante colpisce e si ferma sul tiro del motore come "[d20] + modificatore = totale" (oro su un colpo critico, rosso su un 1 naturale). Solo visivo: gli attacchi non vengono mai ritardati. Un bersaglio indifeso viene sempre colpito e non si tira nulla: il dado resta fermo e il riquadro lo dice.~
-@ini.tbc.initiative_dice = ~Spento di base. Quando inizia uno scontro, il d10 di iniziativa di ognuno viene lanciato dal bordo dello schermo. I dadi rotolano, rimbalzano, a volte si urtano e si fermano sullo schermo sul numero tirato, con il nome del proprietario sotto ciascuno. "Tira l'iniziativa!" compare mentre rotolano, e i ritratti dell'ordine dei turni appaiono quando i dadi sono spariti. I nemici tirano dadi rossi e ogni compagno ha il suo. È solo scena: i tiri e l'ordine dei turni non cambiano.~
+@ini.tbc.dice_panel = ~d20 3D per i tiri per colpire sopra l'estremità sinistra della barra in basso: gira mentre l'attaccante colpisce e si ferma sul tiro del motore come "[d20] + modificatore = totale" (oro su un colpo critico, rosso su un 1 naturale). Un bersaglio indifeso viene sempre colpito e non si tira nulla: il dado resta fermo e il riquadro lo dice.~
+@ini.tbc.initiative_dice = ~Spento di base. Quando inizia uno scontro, il d10 di iniziativa di ognuno viene lanciato dal bordo dello schermo. I dadi rotolano, rimbalzano, a volte si urtano e si fermano sullo schermo sul numero tirato, con il nome del proprietario sotto ciascuno. "Tira l'iniziativa!" compare mentre rotolano, e i ritratti dell'ordine dei turni appaiono quando i dadi sono spariti. I nemici tirano dadi rossi e ogni compagno ha il suo.~
 @ini.tbc.initiative_dice_sounds = ~Suoni dei dadi per il lancio dell'iniziativa (registrazioni vere).~
 @ini.tbc.save_sounds = ~Suono di successo/fallimento (pst_forever\sounds\save_*.wav) quando compare il risultato di un tiro salvezza.~
 @ini.tbc.save_banner = ~Banner del tiro salvezza sopra la creatura per ogni tiro, riuscito o fallito: un d20 rotola in un esagono e diventa il verdetto, "Tiro salvezza riuscito: 18 (Morte)" / "Tiro salvezza fallito: 12 (Morte)", resta circa 3 s, poi svanisce. Sostituisce la riga del motore "Tiro salvezza contro la morte : 18" (mostrata solo per un tiro riuscito). Spento: la riga del motore.~
@@ -1767,7 +1749,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.swarm = ~Sciami: i nemici deboli dello stesso tipo che vengono uno dopo l'altro nell'ordine dei turni giocano il turno insieme. Chiunque altro tra di loro li separa. Nemici con incantesimi e nemici con molti PF o PE rispetto al tuo gruppo agiscono sempre da soli. 0 = uno alla volta.~
 @ini.tbc.swarm_max = ~Quanti di loro agiscono insieme al massimo (da 2 a 8).~
 @ini.tbc.swarm_hp = ~Debole significa PF massimi fino a questa parte (in percentuale) della media dei PF massimi del tuo gruppo. 10 PF o meno contano sempre come deboli.~
-@ini.smooth.interpolation = ~Interpolazione dei fotogrammi tra i tick: creature e proiettili degli incantesimi vengono disegnati mentre scivolano lungo l'ultimo passo invece di saltare una volta per passo (Torment fa avanzare di un passo chi cammina ogni due tick del mondo: 15 passi/s a 30 fps). Logica del gioco, script, salvataggi e tempi di combattimento restano esattamente originali (1 tick = 1000/fps ms); il movimento è mostrato un intervallo di passo dietro lo stato (2 tick per chi cammina). 0 = originale: nessun aggancio.~
+@ini.smooth.interpolation = ~Interpolazione dei fotogrammi tra i tick: creature e proiettili degli incantesimi vengono disegnati mentre scivolano lungo l'ultimo passo invece di saltare una volta per passo (Torment fa avanzare di un passo chi cammina ogni due tick del mondo: 15 passi/s a 30 fps). 0 = originale: nessun aggancio.~
 @ini.smooth.frame_rate = ~Fotogrammi disegnati al secondo. 0 = la frequenza di aggiornamento dello schermo. Il mondo mantiene l'esatta frequenza di tick di EE; le iterazioni extra disegnano soltanto. Mai sotto la frequenza di tick.~
 @ini.smooth.lock_camera = ~La visuale bloccata del motore (pulsante di blocco dello scorrimento dell'interfaccia) segue la posizione in cui viene mostrata la creatura, così la creatura resta ferma sullo schermo e il mondo scorre. 0 = la visuale bloccata salta una volta per tick.~
 @ini.smooth.key_scroll = ~Scorrimento della visuale da tastiera a una sola velocità in ogni direzione, diagonali comprese, e fluido a qualsiasi frame rate. Ogni tasto di scorrimento tenuto premuto conta, così passare da un tasto all'altro non ne perde mai uno (con due tasti opposti vince l'ultimo premuto). 0 = originale (su/giù è più lento di sinistra/destra, le diagonali ancora di più, e alcune combinazioni di tasti vengono ignorate).~
@@ -1778,7 +1760,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.dev.lua = ~Registra le funzioni sonda PSTF_* nello stato Lua del motore (console del gioco, luaAuto.cfg). Interrogazioni in sola lettura; i risultati vanno anche in pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Carica un salvataggio senza intervento: preme "Continua" nella schermata iniziale (il salvataggio che Baldur.lua indica in 'Game Options','Last Save PST'), poi esegue `autorun` (un file Lua) quando il mondo è pronto. tools\launch.ps1 li imposta per ogni avvio tramite PSTF_AUTOLOAD / PSTF_RUN_LUA.~
 @ini.dev.starting_gear = ~Creazione del personaggio: un nuovo personaggio comincia con un'arma di ogni tipo che la sua classe può usare, per le prove. 0 = senza nulla. In multigiocatore impostalo uguale su ogni PC.~
-@ini.lighting.enabled = ~Illuminazione dinamica dai dati di scena precalcolati in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Solo visiva: la tinta LM del motore (furtività) resta intatta. Servono i file di illuminazione dalla pagina della mod su Nexus Mods, estratti nella cartella del gioco. Senza di essi l'illuminazione si spegne da sola. 0 = originale: nessun aggancio.~
+@ini.lighting.enabled = ~Illuminazione dinamica dai dati di scena precalcolati in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Servono i file di illuminazione dalla pagina della mod su Nexus Mods, estratti nella cartella del gioco. Senza di essi l'illuminazione si spegne da sola. 0 = originale: nessun aggancio.~
 @ini.lighting.baked_lights = ~Luci precalcolate (fuochi, magia, pozze), tremolanti secondo il tipo. light_gain in percentuale.~
 @ini.lighting.ambient = ~Quanto diventano più scure dell'originale le parti non illuminate: 0 = luminosità originale, 100 = predefinito.~
 @ini.lighting.day_night = ~Giorno / notte (aree con il ciclo giorno/notte del motore): la tinta dell'ora del giorno del motore viene tolta dalla scena e sostituita dalla nostra luce: fredda luce lunare di notte (night_level % della luce ambiente diurna), un tono caldo al tramonto e all'alba (dusk_warmth %), luci dinamiche più forti di notte (night_light_gain %), e le pozze di luce dipinte nella mappa di luce dell'area che brillano di notte (lightmap_night %). night_tint_luma = la luminanza (%) della tinta di notte piena del motore, dove la nostra notte è completa. 0 = la tinta del motore stesso.~
@@ -1820,7 +1802,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.atmosphere.haze = ~Foschia: un velo d'aria sottile sulla scena, più fitto verso il bordo lontano (in alto) della vista. Si illumina intorno a lampade e incantesimi, e dalle fiamme sale del fumo. Si muove lentamente e si ferma quando il gioco è in pausa. Intensità in percentuale.~
 @ini.atmosphere.ground_fog = ~Nebbia al suolo: nebbia bassa che scivola sul pavimento, così le creature ci stanno dentro fino alle ginocchia. Prende la luce di torce e incantesimi e di notte si infittisce. Strade, cripte, grotte e labirinti ce l'hanno, case e negozi no. Quanto ha ogni area di entrambe: pst_forever\assets\lighting\fog.tsv. Intensità in percentuale.~
 @ini.atmosphere.volumetric = ~Nebbia volumetrica: la nebbia al suolo ha profondità. Ogni lampada e ogni incantesimo la illumina da dove si trova, e muri e creature vi proiettano le loro ombre. Costa un po' di lavoro alla scheda grafica. 0 = la nebbia piatta. La seconda chiave è quanto lampade e incantesimi la illuminano, in percentuale.~
-@ini.atmosphere.rain = ~Pioggia nelle strade di Sigil, ogni tanto: cade davanti a muri e creature, schizza sul terreno scoperto, bagna la pietra e poi la lascia asciugare lentamente. Il terreno sotto un arco resta asciutto. Solo immagine e suono: le regole non cambiano. Quali aree ce l'hanno: l'ultima colonna di pst_forever\assets\lighting\fog.tsv. In multigiocatore è la partita dell'host a decidere quando piove. Intensità in percentuale.~
+@ini.atmosphere.particles = ~Piccole cose nell'aria: polvere nel Mortuario e nelle vecchie stanze, fuliggine sopra il Distretto Inferiore, cenere e scintille a Baator e nella Fonderia, sabbia nel vento intorno a Esecrata, spore nel Labirinto di Ravel, braci sopra torce e fuochi. Prendono la luce del luogo, passano dietro muri e creature e si fermano quando il gioco è in pausa. Cosa ha ogni area: pst_forever\assets\lighting\particles.tsv. Intensità in percentuale.~
+@ini.atmosphere.rain = ~Pioggia nelle strade di Sigil, ogni tanto: cade davanti a muri e creature, schizza sul terreno scoperto, bagna la pietra e poi la lascia asciugare lentamente. Il terreno sotto un arco resta asciutto. Quali aree ce l'hanno: l'ultima colonna di pst_forever\assets\lighting\fog.tsv. In multigiocatore è la partita dell'host a decidere quando piove. Intensità in percentuale.~
 @ini.atmosphere.rain_chance = ~Quanto spesso: percentuale delle fasce di tre ore della giornata che hanno un acquazzone da 5 a 10 minuti. 35 = circa un sesto del tempo.~
 @ini.atmosphere.rain_sound = ~Volume della pioggia in percentuale, 0 = muto.~
 @ini.gore.enabled = ~Effetti di impatto per materiale invece delle animazioni di sangue del motore: ciò di cui è fatta una creatura (RESDATA.INI "armor", affinato da pst_forever\assets\gore\hitmat.2da) decide sangue (carne, cuoio), sangue e scintille (armatura su un corpo), scintille (Vhailor, costrutti), polvere e schegge d'osso (Morte, scheletri), ghiaia (pietra), filamenti (spiriti), fumo (ombre) o braci (Ignus). Sangue e schegge cadono come macchie / detriti sotto gli attori. 0 = originale: nessun aggancio.~
@@ -1828,7 +1811,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.gore.crits = ~I colpi critici mantengono la propria animazione e hanno in più uno spruzzo esagerato.~
 @ini.gore.linger = ~Secondi in cui una macchia o un detrito resta sul pavimento; dimensione delle particelle in percentuale; limite di particelle.~
 @ini.gore.drips = ~Le creature ferite che sanguinano gocciolano sangue sul pavimento sotto il 75 % dei PF. Meno PF hanno, più in fretta gocciolano (da mezza goccia a 5 gocce al secondo). Ossa, metallo e spiriti non sanguinano.~
-@ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = un teschio viola che urla sopra la testa finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. Solo visivo. 0 = originale.~
+@ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = un teschio viola che urla sopra la testa finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. 0 = originale.~
 @ini.statusfx.paralysis = ~Le creature paralizzate pulsano di un bagliore giallo finché non possono muoversi di nuovo.~
 @ini.statusfx.confusion = ~Le creature confuse hanno anelli gialli che ruotano sopra la testa con stelle viola, finché dura la confusione, al posto del bagliore pulsante dell'incantesimo.~
 @ini.statusfx.damage = ~Colpi di danno: fuoco = una vampata, fiamme sul corpo, braci e fumo; fuoco magico = lo stesso con una sfera incandescente, fiamme dorate e niente fumo; freddo = schegge di ghiaccio che schizzano, polvere di brina e nebbia; freddo magico = lo stesso con pezzi di ghiaccio rotti; elettricità = archi che strisciano sul corpo e scintille; acido = si attacca al petto, cola e gocciola; veleno = una nube verde; stordente = scintillii viola. Il danno da armi e la magia semplice non mostrano nulla. Crescono con il danno: sotto 5 è piccolo, 10 è medio, 20 o più è l'effetto completo.~
@@ -1887,7 +1870,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.menu.wait_instead = ~Aspettare invece di riposare: quando il gioco non ti lascia riposare (troppo pericoloso, o qui non è permesso) ti dice ancora perché, e puoi aspettare da 1 a 4 ore. Il tempo passa, ma nessuno riposa: niente nuovi incantesimi e nessuna guarigione tranne la rigenerazione. Non durante uno scontro. 0 = solo il messaggio.~
 @ini.menu.ingame_options = ~Un pulsante Planescape: Torment Forever nella schermata delle opzioni del gioco (in partita) e nella lista Opzioni del menu principale. Apre un pannello dove puoi accendere e spegnere le funzioni di questa mod e cambiarne i numeri senza uscire dal gioco. La maggior parte delle modifiche vale subito; quelle segnate con * valgono al prossimo avvio del gioco. 0 = nessun pulsante.~
 @ini.menu.start_choice = ~La scelta iniziale: al primo avvio del gioco con Planescape: Torment Forever, prima che il gioco si apra, una piccola finestra chiede come vuoi giocare (Originale con grafica migliorata, o Consigliato) e se vuoi il gruppo più grande. Quando scegli o la chiudi, questa opzione si spegne. 1 = chiedi di nuovo al prossimo avvio. Quando un pst_forever.ini più vecchio viene aggiornato riceve 0, così chi aveva già la mod non la vede mai.~
-@ini.text.world_size = ~I testi sopra il mondo (cliccare un punto informativo "?", gli altri testi fluttuanti del mondo: i messaggi DisplayText degli script, l'avviso di pausa, i testi di combattimento fluttuanti) mantengono la dimensione del testo del mondo del motore, che è più piccola dei dialoghi, del diario e dei menu in ogni posizione del cursore Dimensione carattere del gioco: il cursore scala entrambi, ma il testo del mondo usa la dimensione 10 mentre l'interfaccia usa la 14, quindi non coincidono mai. 1 = disegnarli alla dimensione dei testi dell'interfaccia, così un solo cursore va bene per tutto. 0 = spento: il testo del mondo mantiene la dimensione data dalle impostazioni dei caratteri del gioco.~
+@ini.text.world_size = ~Il testo sopra il mondo (i punti "?", i messaggi degli script, l'avviso di pausa, il testo di combattimento) è disegnato in grandezza 14 come i dialoghi e il diario, così il cursore della dimensione del carattere va bene per entrambi. 0 = la grandezza del gioco, 10.~
 @ini.text.language = ~La lingua dei testi propri di questa mod: entrambe le finestre delle opzioni, l'interfaccia a turni e i suoi messaggi, i pannelli del tiro e di lettura. auto = la lingua del gioco (il suo Baldur.lua) quando pst_forever\lang ha una traduzione per essa, l'inglese altrimenti. Un codice di lingua (de_DE, fr_FR, ru_RU, ...) ne sceglie una a mano. L'inglese è incluso. Vale al prossimo avvio del gioco o della finestra delle opzioni.~
 @ini.mp.enabled = ~Multigiocatore (test alfa, docs/MULTIPLAYER_PLAN.md): accende il codice multigiocatore che PST:EE si porta ancora dietro da Baldur's Gate EE. 1 = le correzioni del motore che servono a chi si unisce (crash al caricamento, cambio di area, il salvataggio dell'host, doppi clic nell'inventario, chat in combattimento; prese da PSTEE-PassCoop) e, se c'è pst_forever\mp\mp_ui.menu, le schermate multigiocatore. Combattimenti a turni e tiri di dado sono condivisi: tutti devono avere la stessa versione di questa mod, e decidono le impostazioni dell'host. 0 = originale.~
 @ini.mp.character_maker = ~Creazione del personaggio: un pulsante Nuovo personaggio nella schermata delle opzioni del gioco. Scegli una classe, tira le caratteristiche, scegli abilità, incantesimi, aspetto, voce e nome, e il personaggio si unisce al gruppo al livello 3. In multigiocatore anche gli ospiti possono crearne uno (lo aggiunge la partita dell'host). Richiede enabled=1. 0 = nessun pulsante.~

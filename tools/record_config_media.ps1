@@ -43,6 +43,9 @@ $rows = @(
     prefix = "pstfAir = {name = 'fog', spots = {{2286, 853}}}"; env = $tick; until = 'cfg_air: ok|TEST FAIL'}
   @{name = 'cfgair_haze'; shots = 'cfgair_haze_*'; save = '000700014'; lua = 'cfg_air.lua'
     prefix = "pstfAir = {name = 'haze', spots = {{755, 2618}}}"; env = $tick; until = 'cfg_air: ok|TEST FAIL'}
+  # embers over the furnace in the Foundry
+  @{name = 'dust_foundry'; shots = 'dust_foundry_*'; save = '000700104'; lua = 'particles.lua'
+    prefix = "pstfDust = {name = 'foundry', at = {600, 850}}"; env = $tick; until = 'particles: ok|TEST FAIL'}
   # flat against volumetric fog, with Ignus burning in it and the party round him
   @{name = 'cfgair_volumetric'; shots = 'cfgair_volumetric_*'; save = '000700070'; lua = 'cfg_air.lua'
     prefix = "pstfAir = {name = 'volumetric', volumetric = true, fire = 'IGNUS', spots = {{2526, 893}}}"; env = $tick

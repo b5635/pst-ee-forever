@@ -129,11 +129,13 @@ Without it, lighting just stays off. To use it:
 2. Download the lighting file from [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files).
 3. Unzip it into the same game folder, next to `Torment.exe`. Lighting turns on by itself next time you start the game.
 
-### Fog, haze and rain _(needs the lighting download)_
+### Fog, rain, dust and embers _(needs the lighting download)_
 
 Low fog lies in streets, crypts, caves and Ravel's maze, and picks up the colour of torches and spells. Now and then a light rain
-falls in Sigil's streets for 5 to 10 minutes, with puddles that reflect whoever stands by them. It never rains indoors. Each has its own
-switch and strength slider in the options.
+falls in Sigil's streets for 5 to 10 minutes, with puddles that reflect whoever stands by them. It never rains indoors.
+
+Faint dust hangs in the Mortuary and other old rooms, dark ash falls in Baator, and grit blows on the wind around Curst. Embers rise
+from torches, furnaces and other fires. Fog, haze, rain and dust each have their own switch and slider in the options.
 
 <p align="center"><img src="docs/media/atmosphere.webp" alt="Ravel's maze without fog, then with ground fog and haze, then the party walking through light rain in the Lower Ward" width="720"></p>
 

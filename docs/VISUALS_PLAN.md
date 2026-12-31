@@ -167,6 +167,11 @@ would be a tilt-shift gradient, not depth. What the data can support:
   through the height map for walls and round posts for creatures (8 nearest at most). Drawn at half size or less (520000 px at most), blurred and
   scaled up without crossing outlines, over the composite. Cost: 0.66 ms a frame at 2560x1440 with 3 to 12 lights, against about 0.57 ms for the
   flat fog it replaces (GPU time on the development PC).
+- Added 2026-12-31: small things in the air (`[atmosphere] particles`, `src/modules/atmosphere/particles*`): pale dust, dark ash, sparks, brown
+  sand, spores and wisps by area (`data/particles.tsv`), and embers over fires. Meant to be very slight (the user's call), and ash and sand are dark,
+  never white specks. The baked lights of kind "fire" are no use for finding fires: of 801 looked at, about 8 are real, the rest are orange
+  floorboards and rock. So embers come from the area animations that are flames, the night's torches and the painted fires listed in the table.
+  Cost: 0.07 to 0.15 ms a frame at 2560x1440.
 - Also 2026-12-25: rain in Sigil's streets (`[atmosphere] rain`, `src/modules/atmosphere/`). The engine turns its own weather off in this game, so
   this is ours: a shower schedule from the world clock, wet ground with mirror images found by marching the height map, falling drops and
   splashes, and a looping sound. In multiplayer the host sends the weather. Cost: about 0.6 ms a frame at 2560x1440.

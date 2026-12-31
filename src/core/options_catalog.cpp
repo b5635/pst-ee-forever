@@ -37,7 +37,7 @@ const std::vector<Category>& RawCategories() {
       {"gameplay", "Gameplay", "Changes to the game's rules, in real time and in turn-based fights."},
       {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
       {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
-      {"atmosphere", "Atmosphere", "Fog, haze and rain."},
+      {"atmosphere", "Atmosphere", "Fog, haze, rain, dust and embers."},
       {"fx", "Effects and gore", "Blood, status effects and the big spell scenes."},
       {"motion", "Smooth motion", "High frame rates and a camera that behaves."},
       {"rolls", "Rolls and dialogue", "Dice you can see for dialogue checks, locks and bashing."},
@@ -80,8 +80,7 @@ const std::vector<Feature>& RawFeatures() {
        "whose turn it is can drink one.\n"
        "- Press End (or the End Turn button) when you're done.\n"
        "\n"
-       "# What stays the same\n"
-       "Hit rolls, damage, saves, spell effects and scripts are the engine's own. A buff that lasts 5 rounds lasts 5 "
+       "A buff that lasts 5 rounds lasts 5 "
        "of your turns. When the last foe is down or gone, the game goes back to real time.\n"
        "\n"
        "# The sliders\n"
@@ -208,26 +207,20 @@ const std::vector<Feature>& RawFeatures() {
        "opportunity."},
       {"tbc.dice_panel", "combat", "Attack dice",
        "A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a "
-       "natural 1. It's only a display, nothing waits for it.",
+       "natural 1.",
        Preview::Video, "attack_die", Need::None, "", Rec::Default, {}, {},
        "The die shows the engine's own attack roll as \"[d20] + modifier = total\", with hit or miss under it.\n"
-       "\n"
-       "- Gold on a critical hit, red on a natural 1.\n"
        "- Attacks of opportunity get it too.\n"
-       "- A helpless target (asleep, held) is hit without a roll. The die stays still and says why.\n"
-       "\n"
-       "Attacks are never held up waiting for it."},
+       "- A helpless target (asleep, held) is hit without a roll. The die stays still and says why."},
       {"tbc.initiative_dice", "combat", "Initiative dice",
-       "When a fight starts, everyone's initiative d10 gets thrown across the screen. It's only for show, the turn "
-       "order is the same either way. Off by default because it's a lot.",
+       "When a fight starts, everyone's initiative d10 gets thrown across the screen. Off by default because it's a lot.",
        Preview::Video, "init_dice", Need::None, "", Rec::Default, {},
        {{"tbc.initiative_dice_sounds", "Dice sounds"}},
        "The dice come in from the edge of the screen, bounce, sometimes knock into each other, and stop on the "
        "number each creature rolled, with its name underneath.\n"
        "\n"
        "- Foes roll red dice. Each companion has a die of their own.\n"
-       "- The turn order portraits show up once the dice are gone.\n"
-       "- The rolls and the order don't change. Turn it off if it gets old."},
+       "- The turn order portraits show up once the dice are gone."},
       {"tbc.combat_text", "combat", "Floating combat text",
        "Damage numbers in the colour of their damage type, heals, misses, crits and status names. They stay where "
        "the creature's head was instead of floating up.",
@@ -365,7 +358,7 @@ const std::vector<Feature>& RawFeatures() {
        "- Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature "
        "has, the more often it can: up to 3 times.\n"
        "\n"
-       "Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights."},
+       "Rings under your enemies show who Cleave and Piercing Shot will hit."},
       // the card draws the table of core/foe_items.h
       {"gameplay.enemy_items", "gameplay", "Enemies use items",
        "The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on "
@@ -389,10 +382,9 @@ const std::vector<Feature>& RawFeatures() {
        "- Items already handed out stay in the savegame when you turn this off, but nobody uses them any more."},
       // ---- HD art
       {"hires.areas", "hd", "HD areas",
-       "Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.",
+       "Every area redrawn at four times the resolution.",
        Preview::Compare, "hd_areas", Need::HdAreas, "", Rec::Default, {}, {},
-       "All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, "
-       "travel spots and everything else work exactly as before.\n"
+       "All 123 areas were upscaled 4x.\n"
        "\n"
        "Areas without an HD version stay as they were. Needs the HD areas download."},
       {"hires.sprites", "hd", "HD creatures",
@@ -418,7 +410,7 @@ const std::vector<Feature>& RawFeatures() {
        "Paperdolls, character sheet portraits and the faces on the bottom bar.",
        Preview::Compare, "hd_portraits", Need::HdPortraits, "", Rec::Default, {}, {},
        "The inventory paperdolls, the portraits on the character sheet and the animated faces on the bottom bar get "
-       "sharper versions. If the files aren't installed you get the originals. Needs the HD portraits download."},
+       "sharper versions. Needs the HD portraits download."},
 
       // ---- lighting
       {"lighting.enabled", "light", "Dynamic lighting",
@@ -434,8 +426,6 @@ const std::vector<Feature>& RawFeatures() {
        "- Lights reach up walls and stop behind them.\n"
        "- Creatures are lit by what's near them and cast shadows.\n"
        "- Night gets cool moonlight and dusk gets a warm cast, instead of a flat blue tint.\n"
-       "\n"
-       "It's only a picture: stealth and everything else the game checks still uses the original light.\n"
        "\n"
        "# The sliders\n"
        "- Light strength: how bright torches and other lights are.\n"
@@ -490,6 +480,14 @@ const std::vector<Feature>& RawFeatures() {
        "A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.",
        Preview::Compare, "haze",
        Need::LightingData, "", Rec::Default, {{"atmosphere.haze_strength", "Strength", 0, 200, 5, "%"}}},
+      {"atmosphere.particles", "atmosphere", "Dust and embers",
+       "Dust hangs in old rooms, ash falls in Baator, and embers rise from torches and fires.",
+       Preview::Compare, "particles", Need::LightingData, "", Rec::Default,
+       {{"atmosphere.particles_strength", "Amount", 0, 200, 5, "%"}}, {},
+       "Every area has its own mix. There's soot over the Lower Ward, sparks in the Great Foundry, sand on the wind around Curst and "
+       "spores in Ravel's maze.\n"
+       "\n"
+       "They're small and easy to miss, and you'll see the dust best near a light."},
       {"atmosphere.rain", "atmosphere", "Rain in Sigil",
        "Now and then it rains in the streets. Drops splash on the stone, puddles form and mirror whoever walks past, and it dries up slowly.",
        Preview::Compare, "rain", Need::LightingData, "", Rec::Default,
@@ -498,8 +496,6 @@ const std::vector<Feature>& RawFeatures() {
         {"atmosphere.rain_sound", "Volume", 0, 100, 5, "%"}}, {},
        "A shower lasts 5 to 10 minutes. By default it rains about a sixth of the time. Walls and arches keep the floor under them dry, "
        "and it only rains in Sigil's streets, never indoors.\n"
-       "\n"
-       "It's only for show. Nobody fights, sees or casts any worse in the rain.\n"
        "\n"
        "In multiplayer the host's game decides when it rains, and everyone gets the same weather."},
       {"lighting.atmosphere", "atmosphere", "Distance fade",
@@ -517,9 +513,7 @@ const std::vector<Feature>& RawFeatures() {
        "What comes out depends on what the creature is made of:\n"
        "- Flesh and leather bleed. Armour over a body gives blood and sparks.\n"
        "- Vhailor and constructs spark. Morte and skeletons throw bone dust and chips.\n"
-       "- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers.\n"
-       "\n"
-       "Blood and chips land on the floor under the creatures and stay for a while (the slider)."},
+       "- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers."},
       {"gore.drips", "fx", "Bleeding",
        "Creatures below 75% health drip blood where they stand. The lower their health, the faster it drips.",
        Preview::Video, "bleeding", Need::None, "", Rec::Default, {}, {},
@@ -593,15 +587,11 @@ const std::vector<Feature>& RawFeatures() {
 
       // ---- motion
       {"smooth.interpolation", "motion", "Smooth movement",
-       "Creatures and projectiles glide between steps instead of hopping. The game runs at its normal speed "
-       "underneath.",
+       "Creatures and projectiles glide between steps instead of hopping.",
        Preview::Video, "smooth", Need::None, "", Rec::Default,
        {{"smooth.frame_rate", "Frame rate (0 = your display)", 0, 360, 10, "fps"}}, {},
        "The game moves a walker one step every other tick, about 15 times a second. With this, frames in between "
-       "are drawn at your display's rate, so everything slides instead of hopping.\n"
-       "\n"
-       "Game logic, scripts, saves and combat timing stay exactly the same. What you see is about one step behind "
-       "the game's own state, too little to notice."},
+       "are drawn at your display's rate, so everything slides instead of hopping."},
       {"smooth.key_scroll", "motion", "Even keyboard scrolling",
        "The camera scrolls at one speed in every direction, diagonals too, at any frame rate.", Preview::None, "",
        Need::None, "", Rec::Default, {}, {},
@@ -652,10 +642,7 @@ const std::vector<Feature>& RawFeatures() {
        "Off hides them, as in the original game.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
        "This only matters while Dialogue ability rolls is off. With rolls on, these replies always show, and you can "
-       "roll for them.\n"
-       "\n"
-       "- On: the reply is listed in grey with the ability it needs. You can't pick it or roll for it.\n"
-       "- Off: the reply stays hidden and you never know it was there."},
+       "roll for them."},
       {"locks.rolls", "rolls", "Lock rolls",
        "Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.",
        Preview::Image, "lock_roll", Need::None, "check_success.wav|check_failed.wav", Rec::Default,
@@ -852,8 +839,6 @@ const std::vector<Feature>& RawFeatures() {
        "is silent there.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
        "The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale.\n"
-       "\n"
-       "- Stone, wood, dirt, grass, tombs and water all sound different.\n"
        "- Chain and plate armor clink with every step.\n"
        "- Whoever floats, flies or crawls makes none, such as Morte and Ignus.\n"
        "- Takes effect the next time the game starts."},
@@ -896,9 +881,6 @@ const std::vector<Feature>& RawFeatures() {
        Preview::None, "", Need::None, "", Rec::Default,
        {{"sound.same_sound_copies", "Copies of one sound", 1, 3, 1, ""}}, {},
        "This only looks at the exact same sound file.\n"
-       "\n"
-       "- \"Copies of one sound\" lets up to 3 copies of the same sound play together. The oldest is cut when one more "
-       "starts. 1 keeps it to a single copy.\n"
        "- Different sounds still play together, up to the \"Sounds at once\" limit.\n"
        "- Looping background sounds, like two fires in one room, are left alone."},
 
@@ -921,7 +903,6 @@ const std::vector<Feature>& RawFeatures() {
        "One of the engine's own options that the game's options screen doesn't show. It's saved in Baldur.lua.\n"
        "\n"
        "- Space moves the conversation on when there's only Continue to click.\n"
-       "- Outside conversations Space does what it always did.\n"
        "- Changing it here takes effect at once. In the options window, close the game first: it rewrites "
        "Baldur.lua when it exits."},
       {"menu.reveal_button", "game", "Reveal details button",
@@ -942,7 +923,6 @@ const std::vector<Feature>& RawFeatures() {
        "portrait, where it's easier to spot.",
        Preview::None, "", Need::None, "", Rec::Optional, {}, {},
        "- Works with the portraits on the left and with the bottom bar, for every party member.\n"
-       "- A click on it opens the Level Up screen, as before.\n"
        "- If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this."},
       {"menu.save_search", "game", "Search and sort your saves",
        "A box above the list on the Load and Save screens finds a save by its name or its area as you type, capitals or "
@@ -987,20 +967,10 @@ const std::vector<Feature>& RawFeatures() {
        "Everything is saved to pst_forever.ini, the same file this window edits. The Advanced rows are only here, "
        "in this window."},
       {"text.world_size", "game", "World text the size of the interface text",
-       "The texts over the world (clicking a \"?\" info point and the other floating world texts) keep the "
-       "engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every "
-       "position of the Font Size slider, so the two never match. With this on they are drawn at the size the "
-       "interface texts use, and one slider fits all.",
+       "The text you get when you click a \"?\" spot is smaller than the dialogue and journal text. This makes it the same "
+       "size, so the Font Size slider works for both.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
-       "It was like this in the game before the mod: the world text has its own size (10), the interface text "
-       "has another (14), and the Font Size slider scales both, so the question-mark texts stay smaller than "
-       "the dialogues and the journal at every setting.\n"
-       "\n"
-       "- With this on, the question-mark texts are the size of the dialogues and the journal, and the slider "
-       "moves them together.\n"
-       "- The other floating world texts (the script DisplayText messages, the pause notice, the floating "
-       "combat texts) get the interface size too.\n"
-       "- Turning it off here puts the world text back to the size the game gives it, the game's own font settings included, for the texts shown from then on."},
+       "It also counts for script messages, the pause notice and other text floating over the world."},
   };
   return k;
 }
@@ -1041,7 +1011,7 @@ const std::vector<RowInfo>& RawRowInfos() {
        "and end the turn yourself. Turn it off to always do that. Run and Withdraw never end it."},
       {"tbc.quick_attacks", "Attacks start at once",
        "In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as "
-       "soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change."},
+       "soon as they're in reach. Hit chance, damage and attacks per round stay the same."},
       {"tbc.select_voice", "Voice line at turn start",
        "A party member says their selection line when their turn starts, like when you click their portrait."},
       {"tbc.no_bored", "No bored lines in fights",
@@ -1517,6 +1487,7 @@ const std::vector<Dependency>& Dependencies() {
       {"atmosphere.haze", {"lighting.enabled"}},
       {"atmosphere.rain", {"lighting.enabled"}},
       {"atmosphere.ground_fog", {"lighting.enabled"}},
+      {"atmosphere.particles", {"lighting.enabled"}},
       {"atmosphere.volumetric", {"atmosphere.ground_fog"}},
       {"lighting.debug", {"lighting.enabled"}},
       {"lighting.light_gain", {"lighting.baked_lights"}},
@@ -1569,6 +1540,7 @@ const std::vector<Dependency>& Dependencies() {
       {"atmosphere.haze_strength", {"atmosphere.haze"}},
       {"atmosphere.ground_fog_strength", {"atmosphere.ground_fog"}},
       {"atmosphere.volumetric_light", {"atmosphere.volumetric"}},
+      {"atmosphere.particles_strength", {"atmosphere.particles"}},
       {"gore.custom_blood", {"gore.enabled"}},
       {"gore.drips", {"gore.enabled"}},
       {"gore.linger", {"gore.enabled"}},

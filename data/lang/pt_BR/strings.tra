@@ -684,7 +684,7 @@ Requisito principal: Sabedoria~
 @cat.light.title = ~Iluminação~
 @cat.light.blurb = ~Luzes e sombras de verdade por cima das áreas pintadas.~
 @cat.atmosphere.title = ~Atmosfera~
-@cat.atmosphere.blurb = ~Neblina, névoa e chuva.~
+@cat.atmosphere.blurb = ~Neblina, névoa, chuva, poeira e brasas.~
 @cat.fx.title = ~Efeitos e sangue~
 @cat.fx.blurb = ~Sangue, efeitos de estado e as grandes cenas de magia.~
 @cat.motion.title = ~Movimento suave~
@@ -717,8 +717,7 @@ Nem toda luta precisa de turnos. O botão Combate por turnos / em tempo real aci
 - Faça uma ação: atacar, lançar magia, usar um item ou uma manobra. Um personagem com mais de um ataque por rodada desfere todos com essa ação. Uma poção do inventário também é essa ação, e só o personagem da vez pode bebê-la.
 - Aperte End (ou o botão Encerrar turno) quando terminar.
 
-# O que continua igual
-Jogadas de acerto, dano, testes de resistência, efeitos de magia e scripts são os do motor. Um benefício que dura 5 rodadas dura 5 dos seus turnos. Quando o último inimigo cai ou vai embora, o jogo volta ao tempo real.
+Um benefício que dura 5 rodadas dura 5 dos seus turnos. Quando o último inimigo cai ou vai embora, o jogo volta ao tempo real.
 
 # Os controles deslizantes
 As distâncias estão em pixels do jogo. Um membro do grupo enxerga cerca de 450 px. Aumente a distância de início se as lutas começam tarde demais, diminua se começam antes mesmo de você ver o inimigo.
@@ -819,21 +818,17 @@ Cada um continua com o próprio movimento, ação e jogadas de ataque, e cada um
 @opt.tbc.swarm.tune.tbc.swarm_max = ~De uma vez, no máximo~
 @opt.tbc.swarm.tune.tbc.swarm_hp = ~Fraco: PV até esta parte da média do seu grupo~
 @opt.tbc.dice_panel.title = ~Dado de ataque~
-@opt.tbc.dice_panel.blurb = ~Um d20 gira acima da barra enquanto alguém golpeia e então para na jogada de verdade. Dourado num crítico, vermelho num 1 natural. É só exibição, nada espera por ele.~
+@opt.tbc.dice_panel.blurb = ~Um d20 gira acima da barra enquanto alguém golpeia e então para na jogada de verdade. Dourado num crítico, vermelho num 1 natural.~
 @opt.tbc.dice_panel.details = ~O dado mostra a própria jogada de ataque do motor como "[d20] + modificador = total", com acerto ou erro embaixo.
 
-- Dourado num acerto crítico, vermelho num 1 natural.
 - Ataques de oportunidade também o têm.
-- Um alvo indefeso (dormindo, imobilizado) é atingido sem jogada. O dado fica parado e diz por quê.
-
-Os ataques nunca esperam por ele.~
+- Um alvo indefeso (dormindo, imobilizado) é atingido sem jogada. O dado fica parado e diz por quê.~
 @opt.tbc.initiative_dice.title = ~Dados de iniciativa~
-@opt.tbc.initiative_dice.blurb = ~Quando uma luta começa, o d10 de iniciativa de cada um é jogado pela tela. É só para mostrar, a ordem dos turnos é a mesma de qualquer jeito. Desligado por padrão porque é bastante coisa.~
+@opt.tbc.initiative_dice.blurb = ~Quando uma luta começa, o d10 de iniciativa de cada um é jogado pela tela. Desligado por padrão porque é bastante coisa.~
 @opt.tbc.initiative_dice.details = ~Os dados entram pela borda da tela, quicam, às vezes batem uns nos outros e param no número que cada criatura tirou, com o nome dela embaixo.
 
 - Os inimigos rolam dados vermelhos. Cada companheiro tem o próprio dado.
-- Os retratos da ordem dos turnos aparecem quando os dados somem.
-- As jogadas e a ordem não mudam. Desligue se cansar.~
+- Os retratos da ordem dos turnos aparecem quando os dados somem.~
 @opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Sons de dados~
 @opt.tbc.combat_text.title = ~Texto de combate flutuante~
 @opt.tbc.combat_text.blurb = ~Números de dano na cor do tipo de dano, curas, erros, críticos e nomes de estados. Ficam onde estava a cabeça da criatura em vez de subir.~
@@ -946,7 +941,7 @@ Magias, itens e ataques para uma única criatura mostram um anel sob quem você 
 # Criaturas sem armas
 - Dilacerar para garras, Abocanhar para dentes e Pancada brutal para corpos pesados, que funciona como Golpe poderoso. Quanto mais pontos de vida a criatura tem, mais vezes ela pode: até 3.
 
-Anéis sob os inimigos mostram quem Golpe amplo e Tiro perfurante vão atingir. Nada muda nos combates em tempo real.~
+Anéis sob os inimigos mostram quem Golpe amplo e Tiro perfurante vão atingir.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~
 @opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
 @opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, animais e constructos nunca. Homens-rato só levam Amuletos do Triplo Cegueira.
@@ -959,8 +954,8 @@ Anéis sob os inimigos mostram quem Golpe amplo e Tiro perfurante vão atingir. 
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Frequência com que têm itens~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Itens não usados que você pega~
 @opt.hires.areas.title = ~Áreas HD~
-@opt.hires.areas.blurb = ~Cada área redesenhada com quatro vezes a resolução. Os mapas e paredes continuam os mesmos, só mais nítidos.~
-@opt.hires.areas.details = ~Todas as 123 áreas foram ampliadas 4x. O jogo desenha os novos ladrilhos no lugar dos antigos, então paredes, portas, pontos de viagem e todo o resto funcionam exatamente como antes.
+@opt.hires.areas.blurb = ~Cada área redesenhada com quatro vezes a resolução.~
+@opt.hires.areas.details = ~Todas as 123 áreas foram ampliadas 4x.
 
 Áreas sem versão HD ficam como estavam. Precisa do download das áreas HD.~
 @opt.hires.sprites.title = ~Criaturas HD~
@@ -976,15 +971,13 @@ Criaturas sem versão HD ficam como estão. Precisa do download das criaturas HD
 @opt.hires.animations.details = ~As partes móveis das áreas (chamas, fumaça, portais, máquinas, água) também ganham versões HD, para não parecerem borradas ao lado dos fundos HD. Precisa do download das animações de área HD.~
 @opt.hires.portraits.title = ~Retratos HD~
 @opt.hires.portraits.blurb = ~Bonecos do inventário, retratos da ficha do personagem e os rostos da barra inferior.~
-@opt.hires.portraits.details = ~Os bonecos do inventário, os retratos da ficha do personagem e os rostos animados da barra inferior ganham versões mais nítidas. Se os arquivos não estiverem instalados, você vê os originais. Precisa do download dos retratos HD.~
+@opt.hires.portraits.details = ~Os bonecos do inventário, os retratos da ficha do personagem e os rostos animados da barra inferior ganham versões mais nítidas. Precisa do download dos retratos HD.~
 @opt.lighting.enabled.title = ~Iluminação dinâmica~
 @opt.lighting.enabled.blurb = ~Tochas, magias e o céu iluminam a cena de verdade. As criaturas ganham sombras, as paredes bloqueiam a luz e a noite parece noite. Precisa do download de iluminação.~
 @opt.lighting.enabled.details = ~Cada área vem com um mapa de altura, normais de superfície e a posição das suas luzes. Com isso a cena é iluminada a cada quadro:
 - A luz sobe pelas paredes e para atrás delas.
 - As criaturas são iluminadas pelo que está perto e projetam sombras.
 - A noite ganha luar frio e o crepúsculo um tom quente, em vez de um tom azul chapado.
-
-É só imagem: a furtividade e tudo o mais que o jogo verifica continuam usando a luz original.
 
 # Os controles deslizantes
 - Força da luz: o quanto tochas e outras luzes brilham.
@@ -1031,11 +1024,15 @@ Exige um pouco da placa de vídeo. Se o jogo ficar lento em lugares com neblina,
 @opt.atmosphere.haze.title = ~Névoa~
 @opt.atmosphere.haze.blurb = ~Uma névoa fina paira no ar, um pouco mais densa ao longe, e brilha de leve ao redor de lâmpadas e magias.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Força~
+@opt.atmosphere.particles.title = ~Poeira e brasas~
+@opt.atmosphere.particles.blurb = ~A poeira paira em salas antigas, cinzas caem em Baator e brasas sobem de tochas e fogueiras.~
+@opt.atmosphere.particles.details = ~Cada área tem a sua mistura. Há fuligem sobre o Bairro Baixo, faíscas na Fundição, areia no vento ao redor de Amaldiçoado e esporos no Labirinto de Ravel.
+
+São pequenas e fáceis de não notar, e a poeira aparece melhor perto de uma luz.~
+@opt.atmosphere.particles.tune.atmosphere.particles_strength = ~Quantidade~
 @opt.atmosphere.rain.title = ~Chuva em Sigil~
 @opt.atmosphere.rain.blurb = ~De vez em quando chove nas ruas. As gotas respingam na pedra, formam-se poças que refletem quem passa, e depois tudo seca devagar.~
 @opt.atmosphere.rain.details = ~Uma pancada de chuva dura de 5 a 10 minutos. Por padrão, chove cerca de um sexto do tempo. O chão sob muros e arcos fica seco, e só chove nas ruas de Sigil, nunca em lugares fechados.
-
-É só visual. Ninguém luta, enxerga ou conjura pior na chuva.
 
 No multijogador, o jogo do anfitrião decide quando chove, e todos têm o mesmo tempo.~
 @opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Força~
@@ -1049,9 +1046,7 @@ No multijogador, o jogo do anfitrião decide quando chove, e todos têm o mesmo 
 @opt.gore.enabled.details = ~O que sai depende do que a criatura é feita:
 - Carne e couro sangram. Armadura sobre um corpo dá sangue e faíscas.
 - Vhailor e constructos soltam faíscas. Morte e esqueletos soltam pó e lascas de osso.
-- Pedra dá cascalho, espíritos fiapos, sombras fumaça e Ignus brasas.
-
-Sangue e lascas caem no chão sob as criaturas e ficam um tempo (o controle deslizante).~
+- Pedra dá cascalho, espíritos fiapos, sombras fumaça e Ignus brasas.~
 @opt.gore.enabled.tune.gore.linger = ~Duração das manchas~
 @opt.gore.enabled.tune.gore.particle_scale = ~Quantidade~
 @opt.gore.enabled.sub.gore.crits = ~Espirro maior em acertos críticos~
@@ -1113,10 +1108,8 @@ Os brancos totais da Runa do Tormento, da Chuva de Meteoros e da Hoste Celestial
 
 Raio da Morte, Tempestade de Gelo Estígia, Canhão de Mechanus, Hoste Celestial e Fúria Abissal dão zoom de qualquer jeito: as imagens delas são pintadas para a vista aproximada e parecem cortadas sem ela.~
 @opt.smooth.interpolation.title = ~Movimento suave~
-@opt.smooth.interpolation.blurb = ~Criaturas e projéteis deslizam entre os passos em vez de pular. O jogo roda na velocidade normal por baixo.~
-@opt.smooth.interpolation.details = ~O jogo move quem anda um passo a cada dois ciclos, umas 15 vezes por segundo. Com isto, quadros intermediários são desenhados na taxa da sua tela, então tudo desliza em vez de pular.
-
-A lógica do jogo, os scripts, os saves e o ritmo do combate continuam exatamente iguais. O que você vê fica cerca de um passo atrás do estado real do jogo, pouco demais para notar.~
+@opt.smooth.interpolation.blurb = ~Criaturas e projéteis deslizam entre os passos em vez de pular.~
+@opt.smooth.interpolation.details = ~O jogo move quem anda um passo a cada dois ciclos, umas 15 vezes por segundo. Com isto, quadros intermediários são desenhados na taxa da sua tela, então tudo desliza em vez de pular.~
 @opt.smooth.interpolation.tune.smooth.frame_rate = ~Taxa de quadros (0 = sua tela)~
 @opt.smooth.key_scroll.title = ~Rolagem por teclado uniforme~
 @opt.smooth.key_scroll.blurb = ~A câmera rola na mesma velocidade em todas as direções, diagonais também, em qualquer taxa de quadros.~
@@ -1148,10 +1141,7 @@ Respostas escondidas por outros motivos (uma missão não feita, uma escolha sua
 @opt.dialogue.one_per_stat.blurb = ~O jogo muitas vezes tem a mesma resposta duas vezes, para um atributo baixo e um alto. Isto mostra uma linha só. Se a jogada falhar, a resposta comum volta. Desligado mostra as duas.~
 @opt.dialogue.show_locked.title = ~Mostrar respostas bloqueadas sem jogadas~
 @opt.dialogue.show_locked.blurb = ~Com as jogadas em diálogos desligadas, as respostas para as quais falta um atributo ainda aparecem em cinza, mas você não pode escolhê-las. Desligado, elas ficam escondidas, como no jogo original.~
-@opt.dialogue.show_locked.details = ~Só vale enquanto as Jogadas de atributo em diálogos estão desligadas. Com as jogadas ligadas, essas respostas sempre aparecem e você pode rolar por elas.
-
-- Ligado: a resposta aparece em cinza com o atributo que ela exige. Você não pode escolhê-la nem rolar por ela.
-- Desligado: a resposta continua escondida e você nunca fica sabendo que ela existia.~
+@opt.dialogue.show_locked.details = ~Só vale enquanto as Jogadas de atributo em diálogos estão desligadas. Com as jogadas ligadas, essas respostas sempre aparecem e você pode rolar por elas.~
 @opt.locks.rolls.title = ~Jogadas de fechadura~
 @opt.locks.rolls.blurb = ~Abrir ou arrombar uma fechadura traz o painel de jogada. Um 20 natural sempre abre, um 1 sempre falha.~
 @opt.locks.rolls.details = ~Quando um membro do grupo chega a uma porta ou baú trancado para abri-lo ou arrombá-lo, o jogo pausa e o painel de jogada aparece.
@@ -1296,7 +1286,6 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.sound.footsteps.blurb = ~Dá para ouvir as pessoas andando e correndo, e o som muda em pedra, madeira, terra, grama e água. O jogo original é mudo nisso.~
 @opt.sound.footsteps.details = ~O jogo sabe tocar passos sozinho, só foi lançado sem os sons. Estes são de Icewind Dale.
 
-- Pedra, madeira, terra, grama, tumbas e água soam cada uma de um jeito.
 - Cotas de malha e armaduras de placas tilintam a cada passo.
 - Quem flutua, voa ou rasteja não faz nenhum, como Morte e Ignus.
 - Vale a partir da próxima vez que o jogo iniciar.~
@@ -1329,7 +1318,6 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.sound.same_sound_once.blurb = ~Só algumas cópias do mesmo som tocam juntas, 3 se você não mudar. Quando outra começa, a mais antiga é cortada. Uma bênção no grupo todo ou uma magia de fogo numa multidão não toca mais o mesmo som dez vezes sobre si mesmo.~
 @opt.sound.same_sound_once.details = ~Isto só olha para exatamente o mesmo arquivo de som.
 
-- "Cópias de um som" deixa até 3 cópias do mesmo som tocarem juntas. A mais antiga é cortada quando outra começa. 1 mantém uma só.
 - Sons diferentes ainda tocam juntos, até o limite de sons simultâneos.
 - Sons de fundo repetidos, como duas fogueiras numa sala, não são tocados.~
 @opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Cópias de um som~
@@ -1344,7 +1332,6 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.lua_game_options_allow_spacebar_in_dialog.details = ~Uma das opções do próprio motor que a tela de opções do jogo não mostra. Ela é salva no Baldur.lua.
 
 - Espaço avança a conversa quando só há Continuar para clicar.
-- Fora das conversas, Espaço faz o que sempre fez.
 - Mudar aqui vale na hora. Na janela de opções, feche o jogo antes: ele reescreve o Baldur.lua ao sair.~
 @opt.menu.reveal_button.title = ~Botão Revelar detalhes~
 @opt.menu.reveal_button.blurb = ~Uma pequena lupa acima da ponta direita da barra inferior. Clique e recipientes, portas e itens ficam destacados como se você segurasse Tab. Clique de novo para desligar.~
@@ -1358,7 +1345,6 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.menu.level_up_corner.title = ~Ícone de subir de nível no retrato~
 @opt.menu.level_up_corner.blurb = ~O pequeno ícone que aparece quando alguém pode subir de nível sai da barra de vida e vai para o canto superior direito do retrato, onde é mais fácil de ver.~
 @opt.menu.level_up_corner.details = ~- Funciona com os retratos à esquerda e com a barra inferior, para todos os membros do grupo.
-- Um clique nele abre a tela de subir de nível, como antes.
 - Se você usa o Level-Up Icon Tweaks do Argent77, o ícone fica onde aquele mod o coloca e você não precisa disto.~
 @opt.menu.save_search.title = ~Buscar e ordenar seus jogos salvos~
 @opt.menu.save_search.blurb = ~Uma caixa acima da lista nas telas Carregar e Salvar encontra um jogo salvo pelo nome ou pela área enquanto você digita, com maiúsculas ou não. Um botão ao lado mostra os jogos salvos na ordem do jogo, de A a Z ou os mais recentes primeiro.~
@@ -1390,12 +1376,8 @@ A maioria das mudanças vale na hora. As marcadas com * precisam reiniciar o jog
 
 Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linhas avançadas só existem aqui, nesta janela.~
 @opt.text.world_size.title = ~Texto do mundo do tamanho do texto da interface~
-@opt.text.world_size.blurb = ~Os textos sobre o mundo (clicar num ponto de informação "?" e os outros textos flutuantes do mundo) usam o tamanho de texto do mundo do próprio motor, menor que os diálogos, o diário e os menus em qualquer posição do controle Tamanho da Fonte, então os dois nunca combinam. Com isto, eles são desenhados no tamanho dos textos da interface, e um controle serve para tudo.~
-@opt.text.world_size.details = ~Já era assim no jogo antes do mod: o texto do mundo tem tamanho próprio (10), o texto da interface outro (14), e o controle Tamanho da Fonte escala os dois, então os textos de ponto de interrogação ficam menores que os diálogos e o diário em qualquer ajuste.
-
-- Com isto, os textos de ponto de interrogação ficam do tamanho dos diálogos e do diário, e o controle os move juntos.
-- Os outros textos flutuantes do mundo (as mensagens DisplayText dos scripts, o aviso de pausa, os textos de combate flutuantes) também ganham o tamanho da interface.
-- Desligar aqui devolve ao texto do mundo o tamanho que o jogo dá, incluindo os ajustes de fonte do próprio jogo, para os textos mostrados dali em diante.~
+@opt.text.world_size.blurb = ~O texto que aparece quando você clica num ponto "?" é menor que o dos diálogos e do diário. Isto o deixa do mesmo tamanho, e o controle de tamanho da fonte serve para os dois.~
+@opt.text.world_size.details = ~Vale também para mensagens de script, o aviso de pausa e outros textos sobre o mundo.~
 
 // ---- unit
 @unit.px = ~px~
@@ -1429,7 +1411,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.tbc.attack_ends_turn.label = ~Agir encerra o turno~
 @row.tbc.attack_ends_turn.text = ~Quando o seu ataque, magia, habilidade ou item acaba, o turno termina sozinho se afastar-se provocaria um ataque de oportunidade. Se nenhum inimigo puder acertar você por isso, por exemplo porque você acabou de matar o único por perto, você mantém o movimento e encerra o turno por conta própria. Desligado, é sempre assim. Correr e Recuar nunca o encerram.~
 @row.tbc.quick_attacks.label = ~Ataques começam na hora~
-@row.tbc.quick_attacks.text = ~Em tempo real, uma arma lenta espera mais antes de cada golpe. Em turnos isso é só espera, então todos golpeiam assim que estão ao alcance. Chance de acerto, dano e ataques por rodada continuam iguais. As lutas em tempo real não mudam.~
+@row.tbc.quick_attacks.text = ~Em tempo real, uma arma lenta espera mais antes de cada golpe. Em turnos isso é só espera, então todos golpeiam assim que estão ao alcance. Chance de acerto, dano e ataques por rodada continuam iguais.~
 @row.tbc.select_voice.label = ~Fala no início do turno~
 @row.tbc.select_voice.text = ~Um membro do grupo diz a fala de seleção quando o turno dele começa, como quando você clica no retrato.~
 @row.tbc.no_bored.label = ~Sem falas de tédio nas lutas~
@@ -1707,8 +1689,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.card_grey = ~Os cartões da ordem de turnos ficam cinza quando a criatura já teve o turno nesta rodada, ou enquanto não pode agir (dormindo, atordoada, imobilizada, derrubada). Voltam a ter cor no próximo turno dela.~
 @ini.tbc.card_statuses = ~Benefícios e penalidades como pequenos ícones sob cada cartão da ordem de turnos.~
 @ini.tbc.hide_journal = ~As janelas do diário e do bestiário cobrem a interface de combate: durante um combate por turnos elas saem do caminho (tudo o que estava aberto volta depois). Desligado, ficam abertas em combate, como no próprio jogo.~
-@ini.tbc.dice_panel = ~d20 3D para jogadas de ataque acima da ponta esquerda da barra inferior: ele gira enquanto o atacante golpeia e para na jogada do motor como "[d20] + modificador = total" (dourado num acerto crítico, vermelho num 1 natural). Só visual: os ataques nunca esperam por ele. Um alvo indefeso é sempre atingido e nada é jogado: o dado fica parado e a caixa diz isso.~
-@ini.tbc.initiative_dice = ~Desligado por padrão. Quando uma luta começa, o d10 de iniciativa de cada um é jogado da borda da tela. Os dados rolam, quicam, às vezes batem uns nos outros e param pela tela no número tirado, com o nome do dono embaixo de cada um. "Role a iniciativa!" aparece enquanto rolam, e os retratos da ordem de turnos aparecem quando os dados somem. Os inimigos jogam dados vermelhos e cada companheiro tem o seu. É só para enfeite: as jogadas e a ordem de turnos não mudam.~
+@ini.tbc.dice_panel = ~d20 3D para jogadas de ataque acima da ponta esquerda da barra inferior: ele gira enquanto o atacante golpeia e para na jogada do motor como "[d20] + modificador = total" (dourado num acerto crítico, vermelho num 1 natural). Um alvo indefeso é sempre atingido e nada é jogado: o dado fica parado e a caixa diz isso.~
+@ini.tbc.initiative_dice = ~Desligado por padrão. Quando uma luta começa, o d10 de iniciativa de cada um é jogado da borda da tela. Os dados rolam, quicam, às vezes batem uns nos outros e param pela tela no número tirado, com o nome do dono embaixo de cada um. "Role a iniciativa!" aparece enquanto rolam, e os retratos da ordem de turnos aparecem quando os dados somem. Os inimigos jogam dados vermelhos e cada companheiro tem o seu.~
 @ini.tbc.initiative_dice_sounds = ~Sons de dados para o lançamento de iniciativa (gravações reais).~
 @ini.tbc.save_sounds = ~Som de sucesso/falha (pst_forever\sounds\save_*.wav) quando o resultado de um teste de resistência aparece.~
 @ini.tbc.save_banner = ~Faixa de teste de resistência sobre a criatura em cada teste, bem-sucedido ou não: um d20 rola num hexágono e vira o veredito, "Teste bem-sucedido: 18 (Morte)" / "Teste falhou: 12 (Morte)", fica uns 3 s e some. Substitui a linha "Resistência contra morte : 18" do motor (mostrada só num teste bem-sucedido). Desligado: a linha do motor.~
@@ -1767,7 +1749,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.swarm = ~Enxames: inimigos fracos do mesmo tipo que vêm logo um depois do outro na ordem de turnos jogam ao mesmo tempo. Qualquer outro entre eles os separa. Inimigos com magias e inimigos com muitos PV ou XP ao lado do seu grupo sempre agem sozinhos. 0 = um de cada vez.~
 @ini.tbc.swarm_max = ~Quantos deles agem ao mesmo tempo no máximo (2 a 8).~
 @ini.tbc.swarm_hp = ~Fraco quer dizer PV máximos até esta parte (em porcentagem) da média de PV máximos do seu grupo. 10 PV ou menos sempre conta como fraco.~
-@ini.smooth.interpolation = ~Interpolação de quadros entre ticks: criaturas e projéteis de magia são desenhados deslizando pelo último passo em vez de saltar uma vez por passo (Torment conclui um passo a cada dois ticks do mundo: 15 passos/s a 30 qps). Lógica do jogo, scripts, saves e tempo de combate continuam exatamente como no original (1 tick = 1000/qps ms); o movimento é mostrado um intervalo de passo atrás do estado (2 ticks para quem anda). 0 = original: nenhum gancho.~
+@ini.smooth.interpolation = ~Interpolação de quadros entre ticks: criaturas e projéteis de magia são desenhados deslizando pelo último passo em vez de saltar uma vez por passo (Torment conclui um passo a cada dois ticks do mundo: 15 passos/s a 30 qps). 0 = original: nenhum gancho.~
 @ini.smooth.frame_rate = ~Quadros desenhados por segundo. 0 = a taxa de atualização da tela. O mundo mantém a taxa exata de ticks do EE; as iterações extras só desenham. Nunca abaixo da taxa de ticks.~
 @ini.smooth.lock_camera = ~A câmera travada do motor (botão de travar rolagem da interface) segue a posição onde a criatura é mostrada, então a criatura fica parada na tela e o mundo desliza. 0 = a câmera travada salta uma vez por tick.~
 @ini.smooth.key_scroll = ~Rolagem da câmera pelo teclado com uma velocidade em todas as direções, diagonais incluídas, e suave a qualquer taxa de quadros. Cada tecla de rolagem que você segura conta, então passar de uma tecla para outra nunca perde nenhuma (com duas teclas opostas, vale a última apertada). 0 = original (cima/baixo é mais lento que esquerda/direita, diagonais mais ainda, e algumas combinações de teclas são ignoradas).~
@@ -1778,7 +1760,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.dev.lua = ~Registra funções de sonda PSTF_* no estado Lua do motor (console do jogo, luaAuto.cfg). Consultas só de leitura; os resultados também vão para pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Carrega um save sem interação: aperta "Continuar" na tela inicial (o save que Baldur.lua nomeia em 'Game Options','Last Save PST') e depois executa `autorun` (um arquivo Lua) quando o mundo estiver pronto. tools\launch.ps1 define isso a cada execução por PSTF_AUTOLOAD / PSTF_RUN_LUA.~
 @ini.dev.starting_gear = ~Criação de personagem: um novo personagem começa com uma arma de cada tipo que sua classe pode usar, para testes. 0 = sem nada. No multijogador, ajuste igual em todos os PCs.~
-@ini.lighting.enabled = ~Iluminação dinâmica a partir dos dados de cena pré-calculados em pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Só visual: o tom LM do motor (furtividade) fica intocado. Precisa dos arquivos de iluminação da página do mod no Nexus Mods, descompactados na pasta do jogo. Sem eles a iluminação se desliga sozinha. 0 = original: nenhum gancho.~
+@ini.lighting.enabled = ~Iluminação dinâmica a partir dos dados de cena pré-calculados em pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Precisa dos arquivos de iluminação da página do mod no Nexus Mods, descompactados na pasta do jogo. Sem eles a iluminação se desliga sozinha. 0 = original: nenhum gancho.~
 @ini.lighting.baked_lights = ~Luzes pré-calculadas (fogueiras, magia, poças), tremulando conforme o tipo. light_gain em porcentagem.~
 @ini.lighting.ambient = ~Quanto mais escuras que o original ficam as partes sem luz: 0 = brilho original, 100 = padrão.~
 @ini.lighting.day_night = ~Dia / noite (áreas com o ciclo de dia e noite do motor): o tom de hora do dia do motor é retirado da cena e substituído pela nossa luz: luar frio à noite (night_level % da luz ambiente do dia), um tom quente no crepúsculo e na alvorada (dusk_warmth %), luzes dinâmicas mais fortes à noite (night_light_gain %), e as poças de luz pintadas no mapa de luz da área brilhando à noite (lightmap_night %). night_tint_luma = a luminância (%) do tom de noite total do motor, onde a nossa noite está completa. 0 = o tom do próprio motor.~
@@ -1820,7 +1802,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.atmosphere.haze = ~Névoa: um véu fino de ar sobre a cena, mais denso perto da borda distante (de cima) da vista. Ela se ilumina ao redor de lâmpadas e magias, e sobe fumaça das chamas. Move-se devagar e para quando o jogo está pausado. Força em porcentagem.~
 @ini.atmosphere.ground_fog = ~Neblina no chão: neblina baixa que corre pelo chão, então as criaturas ficam nela até os joelhos. Ela pega a luz de tochas e magias e fica mais densa à noite. Ruas, criptas, cavernas e labirintos têm, casas e lojas não. Quanto cada área tem das duas: pst_forever\assets\lighting\fog.tsv. Força em porcentagem.~
 @ini.atmosphere.volumetric = ~Neblina volumétrica: a neblina no chão tem profundidade. Cada lâmpada e cada magia a ilumina de onde está, e paredes e criaturas projetam sombras através dela. Exige um pouco da placa de vídeo. 0 = a neblina plana. A segunda chave é o quanto lâmpadas e magias a iluminam, em porcentagem.~
-@ini.atmosphere.rain = ~Chuva nas ruas de Sigil, de vez em quando: cai na frente de paredes e criaturas, respinga no chão aberto, molha a pedra e depois a deixa secar devagar. O chão sob um arco fica seco. É só imagem e som: nada muda nas regras. Quais áreas têm chuva: a última coluna de pst_forever\assets\lighting\fog.tsv. No multijogador, o jogo do anfitrião decide quando chove. Força em porcentagem.~
+@ini.atmosphere.particles = ~Coisas pequenas no ar: poeira no Necrotério e em salas antigas, fuligem sobre o Bairro Baixo, cinzas e faíscas em Baator e na Fundição, areia no vento ao redor de Amaldiçoado, esporos no Labirinto de Ravel, brasas sobre tochas e fogueiras. Elas recebem a luz do lugar, passam atrás de paredes e criaturas e ficam paradas quando o jogo está em pausa. O que cada área tem: pst_forever\assets\lighting\particles.tsv. Força em porcentagem.~
+@ini.atmosphere.rain = ~Chuva nas ruas de Sigil, de vez em quando: cai na frente de paredes e criaturas, respinga no chão aberto, molha a pedra e depois a deixa secar devagar. O chão sob um arco fica seco. Quais áreas têm chuva: a última coluna de pst_forever\assets\lighting\fog.tsv. No multijogador, o jogo do anfitrião decide quando chove. Força em porcentagem.~
 @ini.atmosphere.rain_chance = ~Com que frequência: porcentagem dos períodos de três horas do dia que têm uma chuva de 5 a 10 minutos. 35 = cerca de um sexto do tempo.~
 @ini.atmosphere.rain_sound = ~Volume da chuva em porcentagem, 0 = mudo.~
 @ini.gore.enabled = ~Efeitos de impacto por material em vez das animações de sangue do motor: do que a criatura é feita (RESDATA.INI "armor", refinado por pst_forever\assets\gore\hitmat.2da) decide sangue (carne, couro), sangue e faíscas (armadura sobre um corpo), faíscas (Vhailor, constructos), pó e lascas de osso (Morte, esqueletos), cascalho (pedra), fiapos (espíritos), fumaça (sombras) ou brasas (Ignus). Sangue e lascas caem como manchas / detritos sob os atores. 0 = original: nenhum gancho.~
@@ -1828,7 +1811,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.gore.crits = ~Acertos críticos mantêm a própria animação e ganham um jorro exagerado por cima.~
 @ini.gore.linger = ~Segundos que uma mancha ou detrito fica no chão; tamanho das partículas em porcentagem; limite de partículas.~
 @ini.gore.drips = ~Criaturas feridas que sangram pingam sangue no chão abaixo de 75 % dos PV. Quanto menos PV, mais rápido pinga (de meia gota a 5 gotas por segundo). Osso, metal e espíritos não sangram.~
-@ini.statusfx.enabled = ~Efeitos de estado desenhados como visuais próprios em vez dos pulsos coloridos do motor: medo / horror = um crânio violeta gritando sobre a cabeça enquanto dura, atordoamento = estrelas girando em volta da cabeça depois de uma explosão de raio, cegueira = cintilações crescendo em volta da cabeça, veneno = peçonha pingando do peito, silêncio = faíscas brancas em espiral até uma explosão, e um manto de painéis azuis em volta de uma criatura cuja resistência à magia detém uma magia. Outros brilhos coloridos de magias temporárias (confusão, provocação, ...) aparecem por um instante e param. Só visual. 0 = original.~
+@ini.statusfx.enabled = ~Efeitos de estado desenhados como visuais próprios em vez dos pulsos coloridos do motor: medo / horror = um crânio violeta gritando sobre a cabeça enquanto dura, atordoamento = estrelas girando em volta da cabeça depois de uma explosão de raio, cegueira = cintilações crescendo em volta da cabeça, veneno = peçonha pingando do peito, silêncio = faíscas brancas em espiral até uma explosão, e um manto de painéis azuis em volta de uma criatura cuja resistência à magia detém uma magia. Outros brilhos coloridos de magias temporárias (confusão, provocação, ...) aparecem por um instante e param. 0 = original.~
 @ini.statusfx.paralysis = ~Criaturas paralisadas pulsam com um brilho amarelo até poderem se mover de novo.~
 @ini.statusfx.confusion = ~Criaturas confusas ganham anéis amarelos girando sobre a cabeça com estrelas violeta, enquanto durar a confusão, em vez do brilho pulsante da magia.~
 @ini.statusfx.damage = ~Golpes de dano: fogo = uma explosão de fogo, chamas sobre o corpo, brasas e fumaça; fogo mágico = o mesmo com uma bola incandescente, chamas douradas e sem fumaça; frio = lascas de gelo saltando, pó de geada e névoa; frio mágico = o mesmo com pedaços quebrados de gelo; eletricidade = arcos rastejando pelo corpo e faíscas; ácido = gruda no peito, escorre e pinga; veneno = uma nuvem verde; atordoante = cintilações violetas. Dano de armas e magia comum não mostra nada. Crescem com o dano: menos de 5 é pequeno, 10 é médio, 20 ou mais é o efeito inteiro.~
@@ -1887,7 +1870,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.menu.wait_instead = ~Esperar em vez de descansar: quando o jogo não deixa descansar (perigoso demais, ou não permitido aqui), ele ainda diz por quê, e você pode esperar de 1 a 4 horas. O tempo passa, mas ninguém descansa: sem magias novas e sem cura além da regeneração. Não durante uma luta. 0 = só a mensagem.~
 @ini.menu.ingame_options = ~Um botão Planescape: Torment Forever na tela de opções do jogo (durante uma partida) e na lista de Opções do menu principal. Ele abre um painel onde você pode ligar e desligar os recursos deste mod e mudar os números deles sem sair do jogo. A maioria das mudanças vale na hora; as marcadas com * valem na próxima vez que você iniciar o jogo. 0 = sem botão.~
 @ini.menu.start_choice = ~A escolha inicial: na primeira vez que o jogo inicia com Planescape: Torment Forever, antes de o jogo abrir, uma janela pequena pergunta como você quer jogar (Original com gráficos melhorados, ou Recomendado) e se quer o grupo maior. Ela desliga isto assim que você escolhe ou a fecha. 1 = perguntar de novo no próximo início. Quando um pst_forever.ini antigo é atualizado, recebe 0, então quem já tinha o mod nunca a vê.~
-@ini.text.world_size = ~Os textos sobre o mundo (clicar num ponto de informação "?", os outros textos flutuantes no mundo: mensagens DisplayText de scripts, o aviso de pausa, os textos de combate flutuantes) mantêm o tamanho de texto de mundo do próprio motor, que é menor que os diálogos, o diário e os menus em qualquer posição do controle de Tamanho da Fonte do jogo: o controle escala os dois, mas o texto do mundo usa tamanho 10 enquanto a interface usa 14, então nunca combinam. 1 = desenhá-los no tamanho dos textos da interface, para um controle servir para tudo. 0 = desligado: o texto do mundo mantém o tamanho que as configurações de fonte do próprio jogo dão.~
+@ini.text.world_size = ~O texto sobre o mundo (os pontos "?", mensagens de script, o aviso de pausa, o texto de combate) é desenhado no tamanho 14, como os diálogos e o diário, para que o controle de tamanho da fonte sirva para os dois. 0 = o tamanho do próprio jogo, 10.~
 @ini.text.language = ~O idioma dos textos próprios deste mod: as duas janelas de opções, a interface do combate por turnos e suas mensagens, os painéis de jogada e de leitura em voz alta. auto = o idioma do próprio jogo (seu Baldur.lua) quando pst_forever\lang tem uma tradução para ele, inglês quando não. Um código de idioma (de_DE, fr_FR, ru_RU, ...) escolhe um à mão. O inglês vem embutido. Vale na próxima vez que o jogo ou a janela de opções iniciar.~
 @ini.mp.enabled = ~Multijogador (teste alfa, docs/MULTIPLAYER_PLAN.md): liga o código multijogador que o PST:EE ainda traz do Baldur's Gate EE. 1 = as correções do motor de que um jogador que entra precisa (falhas ao carregar, troca de área, o jogo salvo do anfitrião, cliques duplos no inventário, conversa em combate; trazidas do PSTEE-PassCoop) e, com pst_forever\mp\mp_ui.menu presente, as telas multijogador. Combates por turnos e rolagens de dados são compartilhados: todos precisam da mesma versão deste mod, e as opções do anfitrião decidem. 0 = original.~
 @ini.mp.character_maker = ~Criação de personagem: um botão Novo personagem na tela de opções do jogo. Escolha uma classe, role os atributos, escolha perícias, magias, aparência, voz e nome, e o personagem entra no grupo no nível 3. No multijogador os convidados também podem criar um (o jogo do anfitrião o adiciona). Precisa de enabled=1. 0 = sem botão.~

@@ -684,7 +684,7 @@ Główny atrybut: Mądrość~
 @cat.light.title = ~Oświetlenie~
 @cat.light.blurb = ~Prawdziwe światła i cienie na malowanych lokacjach.~
 @cat.atmosphere.title = ~Atmosfera~
-@cat.atmosphere.blurb = ~Mgła, mgiełka i deszcz.~
+@cat.atmosphere.blurb = ~Mgła, mgiełka, deszcz, kurz i iskry.~
 @cat.fx.title = ~Efekty i krew~
 @cat.fx.blurb = ~Krew, efekty stanów i wielkie sceny zaklęć.~
 @cat.motion.title = ~Płynny ruch~
@@ -717,8 +717,7 @@ Nie każda walka potrzebuje tur. Przycisk Walka turowa / w czasie rzeczywistym n
 - Wykonaj jedną akcję: atak, zaklęcie, użycie przedmiotu albo manewr. Postać z więcej niż jednym atakiem na rundę zadaje je wszystkie tą akcją. Mikstura z ekwipunku też jest tą akcją i może ją wypić tylko postać, której jest tura.
 - Naciśnij End (albo przycisk Zakończ turę), gdy skończysz.
 
-# Co się nie zmienia
-Rzuty na trafienie, obrażenia, rzuty obronne, efekty zaklęć i skrypty należą do silnika. Wzmocnienie na 5 rund trwa 5 twoich tur. Gdy ostatni wróg padnie lub odejdzie, gra wraca do czasu rzeczywistego.
+Wzmocnienie na 5 rund trwa 5 twoich tur. Gdy ostatni wróg padnie lub odejdzie, gra wraca do czasu rzeczywistego.
 
 # Suwaki
 Odległości są w pikselach gry. Członek drużyny widzi na około 450 px. Zwiększ odległość startu, jeśli walki zaczynają się za późno, zmniejsz, jeśli zaczynają się, zanim w ogóle zobaczysz wroga.
@@ -819,21 +818,17 @@ Każdy nadal ma własny ruch, akcję i rzuty na atak i każdy może sprowokować
 @opt.tbc.swarm.tune.tbc.swarm_max = ~Naraz najwyżej~
 @opt.tbc.swarm.tune.tbc.swarm_hp = ~Słaby: PŻ do tej części średniej twojej drużyny~
 @opt.tbc.dice_panel.title = ~Kości ataku~
-@opt.tbc.dice_panel.blurb = ~K20 kręci się nad paskiem, gdy ktoś zadaje cios, a potem ląduje na prawdziwym rzucie. Złota przy krytyku, czerwona przy naturalnej 1. To tylko wyświetlanie, nic na nią nie czeka.~
+@opt.tbc.dice_panel.blurb = ~K20 kręci się nad paskiem, gdy ktoś zadaje cios, a potem ląduje na prawdziwym rzucie. Złota przy krytyku, czerwona przy naturalnej 1.~
 @opt.tbc.dice_panel.details = ~Kość pokazuje własny rzut na atak silnika jako „[k20] + modyfikator = suma”, z trafieniem lub pudłem pod spodem.
 
-- Złota przy trafieniu krytycznym, czerwona przy naturalnej 1.
 - Ataki okazyjne też ją dostają.
-- Bezbronny cel (śpiący, unieruchomiony) zostaje trafiony bez rzutu. Kość stoi w miejscu i mówi dlaczego.
-
-Ataki nigdy na nią nie czekają.~
+- Bezbronny cel (śpiący, unieruchomiony) zostaje trafiony bez rzutu. Kość stoi w miejscu i mówi dlaczego.~
 @opt.tbc.initiative_dice.title = ~Kości inicjatywy~
-@opt.tbc.initiative_dice.blurb = ~Gdy zaczyna się walka, k10 inicjatywy każdego zostaje rzucona przez ekran. To tylko pokaz, kolejność tur i tak jest ta sama. Domyślnie wyłączone, bo to sporo.~
+@opt.tbc.initiative_dice.blurb = ~Gdy zaczyna się walka, k10 inicjatywy każdego zostaje rzucona przez ekran. Domyślnie wyłączone, bo to sporo.~
 @opt.tbc.initiative_dice.details = ~Kości wpadają z krawędzi ekranu, odbijają się, czasem zderzają i zatrzymują na liczbie, którą wyrzuciło każde stworzenie, z jego imieniem pod spodem.
 
 - Wrogowie rzucają czerwonymi kośćmi. Każdy towarzysz ma własną kość.
-- Portrety kolejności tur pojawiają się, gdy kości znikną.
-- Rzuty i kolejność się nie zmieniają. Wyłącz to, jeśli ci się znudzi.~
+- Portrety kolejności tur pojawiają się, gdy kości znikną.~
 @opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Dźwięki kości~
 @opt.tbc.combat_text.title = ~Unoszący się tekst walki~
 @opt.tbc.combat_text.blurb = ~Obrażenia w kolorze ich rodzaju, leczenie, pudła, krytyki i nazwy stanów. Zostają tam, gdzie była głowa stworzenia, zamiast unosić się w górę.~
@@ -946,7 +941,7 @@ Czary, przedmioty i ataki na jedną istotę pokazują pierścień pod tym, na ko
 # Stworzenia bez broni
 - Rozdarcie dla pazurów, Kłapnięcie dla zębów i Brutalne uderzenie dla ciężkich ciał, które działa jak Potężny cios. Im więcej punktów życia ma stworzenie, tym częściej: do 3 razy.
 
-Pierścienie pod wrogami pokazują, kogo trafią Zamaszyste cięcie i Przebijający strzał. W walce w czasie rzeczywistym nic się nie zmienia.~
+Pierścienie pod wrogami pokazują, kogo trafią Zamaszyste cięcie i Przebijający strzał.~
 @opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~
 @opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany, bandaże i sztuczki, i używają ich. To, co noszą, zależy od ich poziomu, klasy i od tego, kim są.~
 @opt.gameplay.enemy_items.details = ~- Przedmioty noszą tylko ludzie i im podobni: ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury i Thokola. Ghule i inni nieumarli, czarty, zwierzęta i konstrukty nigdy. Szczurołaki mają tylko Amulety po trzykroć ślepego.
@@ -959,8 +954,8 @@ Pierścienie pod wrogami pokazują, kogo trafią Zamaszyste cięcie i Przebijaj�
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Jak często mają przedmioty~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Nieużyte przedmioty dla ciebie~
 @opt.hires.areas.title = ~Lokacje HD~
-@opt.hires.areas.blurb = ~Każda lokacja narysowana w czterokrotnej rozdzielczości. Mapy i ściany są te same, tylko ostrzejsze.~
-@opt.hires.areas.details = ~Wszystkie 123 lokacje zostały powiększone 4x. Gra rysuje nowe kafelki zamiast starych, więc ściany, drzwi, miejsca podróży i cała reszta działają dokładnie jak wcześniej.
+@opt.hires.areas.blurb = ~Każda lokacja narysowana w czterokrotnej rozdzielczości.~
+@opt.hires.areas.details = ~Wszystkie 123 lokacje zostały powiększone 4x.
 
 Lokacje bez wersji HD zostają takie, jakie były. Wymaga pakietu lokacji HD.~
 @opt.hires.sprites.title = ~Stworzenia HD~
@@ -976,15 +971,13 @@ Stworzenia bez niej zostają takie, jakie są. Wymaga pakietu stworzeń HD.~
 @opt.hires.animations.details = ~Ruchome części lokacji (płomienie, dym, portale, maszyny, woda) też dostają wersje HD, żeby nie wyglądały na rozmyte obok teł HD. Wymaga pakietu animacji lokacji HD.~
 @opt.hires.portraits.title = ~Portrety HD~
 @opt.hires.portraits.blurb = ~Sylwetki w ekwipunku, portrety na karcie postaci i twarze na dolnym pasku.~
-@opt.hires.portraits.details = ~Sylwetki w ekwipunku, portrety na karcie postaci i animowane twarze na dolnym pasku dostają ostrzejsze wersje. Jeśli pliki nie są zainstalowane, dostajesz oryginały. Wymaga pakietu portretów HD.~
+@opt.hires.portraits.details = ~Sylwetki w ekwipunku, portrety na karcie postaci i animowane twarze na dolnym pasku dostają ostrzejsze wersje. Wymaga pakietu portretów HD.~
 @opt.lighting.enabled.title = ~Dynamiczne oświetlenie~
 @opt.lighting.enabled.blurb = ~Pochodnie, zaklęcia i niebo naprawdę oświetlają scenę. Stworzenia rzucają cienie, ściany zatrzymują światło, a noc wygląda jak noc. Wymaga pakietu oświetlenia.~
 @opt.lighting.enabled.details = ~Każda lokacja ma mapę wysokości, normalne powierzchni i położenie swoich świateł. Na tej podstawie scena jest oświetlana w każdej klatce:
 - Światło wspina się po ścianach i kończy za nimi.
 - Stworzenia są oświetlane przez to, co jest blisko, i rzucają cienie.
 - Noc dostaje chłodne światło księżyca, a zmierzch ciepły odcień, zamiast płaskiego niebieskiego zabarwienia.
-
-To tylko obraz: skradanie i wszystko inne, co sprawdza gra, nadal korzysta z oryginalnego światła.
 
 # Suwaki
 - Siła światła: jak jasne są pochodnie i inne światła.
@@ -1031,11 +1024,15 @@ Trochę obciąża kartę graficzną. Jeśli gra zwalnia w mglistych miejscach, w
 @opt.atmosphere.haze.title = ~Mgiełka~
 @opt.atmosphere.haze.blurb = ~W powietrzu wisi lekka mgiełka, w oddali trochę gęstsza, i miękko świeci wokół lamp i zaklęć.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Siła~
+@opt.atmosphere.particles.title = ~Kurz i żar~
+@opt.atmosphere.particles.blurb = ~W starych izbach unosi się kurz, w Baatorze pada popiół, a z pochodni i ognisk lecą drobiny żaru.~
+@opt.atmosphere.particles.details = ~Każdy obszar ma własną mieszankę. Nad Niższą dzielnicą unosi się sadza, w Kuźni lecą iskry, wokół Klątwy wiatr niesie piasek, a w Labiryncie Raveli unoszą się zarodniki.
+
+Są małe i łatwo je przeoczyć, a kurz najlepiej widać blisko światła.~
+@opt.atmosphere.particles.tune.atmosphere.particles_strength = ~Ilość~
 @opt.atmosphere.rain.title = ~Deszcz w Sigil~
 @opt.atmosphere.rain.blurb = ~Od czasu do czasu na ulicach pada. Krople rozpryskują się na kamieniu, tworzą się kałuże, w których odbijają się przechodnie, a potem wszystko powoli schnie.~
 @opt.atmosphere.rain.details = ~Ulewa trwa od 5 do 10 minut. Domyślnie pada przez mniej więcej jedną szóstą czasu. Pod murami i łukami ziemia zostaje sucha, a pada tylko na ulicach Sigil, nigdy we wnętrzach.
-
-To tylko oprawa. Nikt w deszczu nie walczy, nie widzi ani nie czaruje gorzej.
 
 W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza i wszyscy mają tę samą pogodę.~
 @opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Siła~
@@ -1049,9 +1046,7 @@ W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza i wszyscy mają 
 @opt.gore.enabled.details = ~To, co wylatuje, zależy od tego, z czego zrobione jest stworzenie:
 - Ciało i skóra krwawią. Pancerz na ciele daje krew i iskry.
 - Vhailor i konstrukty sypią iskrami. Morte i szkielety sypią pyłem i odłamkami kości.
-- Kamień daje żwir, duchy smugi, cienie dym, a Ignus żar.
-
-Krew i odłamki spadają na ziemię pod stworzeniami i zostają na chwilę (suwak).~
+- Kamień daje żwir, duchy smugi, cienie dym, a Ignus żar.~
 @opt.gore.enabled.tune.gore.linger = ~Plamy znikają po~
 @opt.gore.enabled.tune.gore.particle_scale = ~Ilość~
 @opt.gore.enabled.sub.gore.crits = ~Większy rozprysk przy trafieniach krytycznych~
@@ -1113,10 +1108,8 @@ Białe rozbłyski Runy Udręki, Deszczu meteorów i Niebiańskiego zastępu też
 
 Pocisk śmierci, Stygijska burza lodowa, Działo Mechanusa, Niebiański zastęp i Otchłanna furia przybliżają w każdym przypadku: ich obrazy są namalowane pod przybliżony widok i bez niego wyglądają na ucięte.~
 @opt.smooth.interpolation.title = ~Płynny ruch~
-@opt.smooth.interpolation.blurb = ~Stworzenia i pociski płyną między krokami zamiast podskakiwać. Gra pod spodem działa z normalną prędkością.~
-@opt.smooth.interpolation.details = ~Gra przesuwa idącego o krok co drugi takt, około 15 razy na sekundę. Z tą opcją klatki pośrednie są rysowane z częstotliwością twojego ekranu, więc wszystko płynie zamiast podskakiwać.
-
-Logika gry, skrypty, zapisy i tempo walki zostają dokładnie takie same. To, co widzisz, jest o około krok za rzeczywistym stanem gry, za mało, by to zauważyć.~
+@opt.smooth.interpolation.blurb = ~Stworzenia i pociski płyną między krokami zamiast podskakiwać.~
+@opt.smooth.interpolation.details = ~Gra przesuwa idącego o krok co drugi takt, około 15 razy na sekundę. Z tą opcją klatki pośrednie są rysowane z częstotliwością twojego ekranu, więc wszystko płynie zamiast podskakiwać.~
 @opt.smooth.interpolation.tune.smooth.frame_rate = ~Liczba klatek (0 = twój ekran)~
 @opt.smooth.key_scroll.title = ~Równe przewijanie klawiaturą~
 @opt.smooth.key_scroll.blurb = ~Kamera przewija się z tą samą prędkością w każdym kierunku, także po skosie, przy każdej liczbie klatek.~
@@ -1148,10 +1141,7 @@ Odpowiedzi ukryte z innych powodów (niewykonane zadanie, twój wybór) zostają
 @opt.dialogue.one_per_stat.blurb = ~Gra często ma tę samą odpowiedź dwa razy, dla niskiego i wysokiego atrybutu. Ta opcja pokazuje jeden wiersz. Po nieudanym rzucie wraca zwykła odpowiedź. Wyłączenie pokazuje obie.~
 @opt.dialogue.show_locked.title = ~Pokazuj zablokowane odpowiedzi bez rzutów~
 @opt.dialogue.show_locked.blurb = ~Gdy rzuty w dialogach są wyłączone, odpowiedzi, do których brakuje ci atrybutu, nadal pojawiają się wyszarzone, ale nie można ich wybrać. Wyłączenie ukrywa je jak w oryginalnej grze.~
-@opt.dialogue.show_locked.details = ~Ma znaczenie tylko wtedy, gdy Rzuty na atrybuty w dialogach są wyłączone. Przy włączonych rzutach te odpowiedzi widać zawsze i można na nie rzucać.
-
-- Włączone: odpowiedź jest na liście na szaro, z atrybutem, którego wymaga. Nie można jej wybrać ani na nią rzucić.
-- Wyłączone: odpowiedź pozostaje ukryta i nie dowiesz się, że tam była.~
+@opt.dialogue.show_locked.details = ~Ma znaczenie tylko wtedy, gdy Rzuty na atrybuty w dialogach są wyłączone. Przy włączonych rzutach te odpowiedzi widać zawsze i można na nie rzucać.~
 @opt.locks.rolls.title = ~Rzuty przy zamkach~
 @opt.locks.rolls.blurb = ~Otwieranie lub rozbijanie zamka otwiera panel rzutu. Naturalna 20 zawsze go otwiera, 1 zawsze zawodzi.~
 @opt.locks.rolls.details = ~Gdy członek drużyny dojdzie do zamkniętych drzwi lub skrzyni, by je otworzyć lub wyważyć, gra się zatrzymuje i pojawia się panel rzutu.
@@ -1296,7 +1286,6 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.sound.footsteps.blurb = ~Słychać, jak postacie chodzą i biegają, inaczej na kamieniu, drewnie, ziemi, trawie i w wodzie. W oryginale jest cicho.~
 @opt.sound.footsteps.details = ~Gra sama potrafi odtwarzać kroki, tylko wyszła bez dźwięków. Te pochodzą z Icewind Dale.
 
-- Kamień, drewno, ziemia, trawa, grobowce i woda brzmią inaczej.
 - Kolczugi i zbroje płytowe brzęczą przy każdym kroku.
 - Kto unosi się, lata albo pełza, nie robi żadnych, na przykład Morte i Ignus.
 - Działa od następnego uruchomienia gry.~
@@ -1329,7 +1318,6 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.sound.same_sound_once.blurb = ~Tylko kilka kopii tego samego dźwięku gra razem, 3, jeśli tego nie zmienisz. Gdy zaczyna się kolejna, najstarsza jest ucinana. Błogosławieństwo całej drużyny albo czar ognia na tłum nie odtwarza już tego samego dźwięku dziesięć razy naraz.~
 @opt.sound.same_sound_once.details = ~Dotyczy to tylko dokładnie tego samego pliku dźwiękowego.
 
-- "Kopie jednego dźwięku" pozwalają grać razem do 3 kopiom tego samego dźwięku. Najstarsza jest ucinana, gdy zaczyna się kolejna. 1 zostawia tylko jedną.
 - Różne dźwięki nadal grają razem, do limitu dźwięków naraz.
 - Zapętlone dźwięki tła, jak dwa ogniska w jednym pomieszczeniu, pozostają bez zmian.~
 @opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Kopie jednego dźwięku~
@@ -1344,7 +1332,6 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.lua_game_options_allow_spacebar_in_dialog.details = ~Jedna z własnych opcji silnika, której nie pokazuje ekran opcji gry. Jest zapisywana w Baldur.lua.
 
 - Spacja posuwa rozmowę dalej, gdy jest tylko Dalej do kliknięcia.
-- Poza rozmowami Spacja robi to, co zawsze.
 - Zmiana tutaj działa od razu. W oknie opcji najpierw zamknij grę: przy wyjściu nadpisuje Baldur.lua.~
 @opt.menu.reveal_button.title = ~Przycisk Pokaż szczegóły~
 @opt.menu.reveal_button.blurb = ~Mała lupa nad prawym końcem dolnego paska. Kliknij ją, a pojemniki, drzwi i przedmioty pozostaną podświetlone, jakbyś trzymał Tab. Kliknij ponownie, aby wyłączyć.~
@@ -1358,7 +1345,6 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.menu.level_up_corner.title = ~Ikona awansu na portrecie~
 @opt.menu.level_up_corner.blurb = ~Mała ikona, która pokazuje, że ktoś może awansować na następny poziom, przenosi się z paska zdrowia do prawego górnego rogu portretu, gdzie łatwiej ją zauważyć.~
 @opt.menu.level_up_corner.details = ~- Działa z portretami po lewej i z dolnym paskiem, dla każdego członka drużyny.
-- Kliknięcie jej otwiera ekran awansu, tak jak dotąd.
 - Jeśli używasz Level-Up Icon Tweaks autorstwa Argent77, ikona zostaje tam, gdzie umieszcza ją tamten mod, i ta opcja nie jest potrzebna.~
 @opt.menu.save_search.title = ~Szukanie i sortowanie zapisów~
 @opt.menu.save_search.blurb = ~Pole nad listą na ekranach Wczytaj i Zapisz znajduje zapis po jego nazwie lub obszarze w trakcie pisania, wielkimi literami czy nie. Przełącznik obok pokazuje zapisy w kolejności gry, od A do Z albo najnowsze najpierw.~
@@ -1390,12 +1376,8 @@ Większość zmian działa od razu. Te oznaczone * wymagają ponownego uruchomie
 
 Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to okno. Zaawansowane wiersze są tylko tutaj, w tym oknie.~
 @opt.text.world_size.title = ~Tekst świata wielkości tekstu interfejsu~
-@opt.text.world_size.blurb = ~Teksty nad światem (kliknięcie punktu informacji „?” i inne unoszące się teksty świata) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki, więc nigdy do siebie nie pasują. Z tą opcją są rysowane w rozmiarze tekstów interfejsu, a jeden suwak pasuje do wszystkiego.~
-@opt.text.world_size.details = ~Tak było w grze już przed modem: tekst świata ma własny rozmiar (10), tekst interfejsu inny (14), a suwak Rozmiar czcionki skaluje oba, więc teksty ze znakiem zapytania przy każdym ustawieniu są mniejsze niż dialogi i dziennik.
-
-- Z tą opcją teksty ze znakiem zapytania mają rozmiar dialogów i dziennika, a suwak zmienia je razem.
-- Inne unoszące się teksty świata (komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) też dostają rozmiar interfejsu.
-- Wyłączenie tutaj przywraca tekstowi świata rozmiar, jaki daje mu gra, łącznie z ustawieniami czcionek gry, dla tekstów pokazywanych od tej chwili.~
+@opt.text.world_size.blurb = ~Tekst, który pojawia się po kliknięciu miejsca z „?”, jest mniejszy niż w dialogach i dzienniku. To daje mu ten sam rozmiar, więc suwak rozmiaru czcionki pasuje do obu.~
+@opt.text.world_size.details = ~Dotyczy to też komunikatów skryptów, informacji o pauzie i innych tekstów nad światem.~
 
 // ---- unit
 @unit.px = ~px~
@@ -1429,7 +1411,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.tbc.attack_ends_turn.label = ~Działanie kończy turę~
 @row.tbc.attack_ends_turn.text = ~Gdy twój atak, czar, zdolność lub użycie przedmiotu dobiegnie końca, tura kończy się sama, jeśli odejście sprowokowałoby atak okazyjny. Jeśli żaden wróg nie może cię za to trafić, na przykład dlatego, że właśnie padł jedyny w pobliżu, zachowujesz ruch i sam kończysz turę. Po wyłączeniu jest tak zawsze. Bieg i Odwrót nigdy jej nie kończą.~
 @row.tbc.quick_attacks.label = ~Ataki zaczynają się od razu~
-@row.tbc.quick_attacks.text = ~W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem. W turach to tylko czekanie, więc każdy uderza, gdy tylko ma cel w zasięgu. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają. Walki w czasie rzeczywistym też nie.~
+@row.tbc.quick_attacks.text = ~W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem. W turach to tylko czekanie, więc każdy uderza, gdy tylko ma cel w zasięgu. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają.~
 @row.tbc.select_voice.label = ~Kwestia na początku tury~
 @row.tbc.select_voice.text = ~Członek drużyny mówi kwestię wyboru, gdy zaczyna się jego tura, jak po kliknięciu jego portretu.~
 @row.tbc.no_bored.label = ~Bez znudzonych kwestii w walce~
@@ -1707,8 +1689,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.card_grey = ~Karty kolejności tur szarzeją, gdy to stworzenie miało już turę w tej rundzie albo gdy nie może działać (śpi, ogłuszone, unieruchomione, powalone). Kolor wraca w jego następnej turze.~
 @ini.tbc.card_statuses = ~Wzmocnienia i osłabienia jako małe ikony pod każdą kartą kolejności tur.~
 @ini.tbc.hide_journal = ~Okna dziennika i bestiariusza zasłaniają interfejs walki: podczas walki turowej schodzą z drogi (wszystko, co było otwarte, wraca po niej). Po wyłączeniu zostają na ekranie, jak w samej grze.~
-@ini.tbc.dice_panel = ~K20 3D dla rzutów na atak nad lewym końcem dolnego paska: kręci się, gdy atakujący zadaje cios, i ląduje na rzucie silnika jako „[k20] + modyfikator = suma” (złota przy trafieniu krytycznym, czerwona przy naturalnej 1). Tylko wyświetlanie: ataki nigdy przez nią nie czekają. Bezbronny cel jest zawsze trafiany i nic nie jest rzucane: kość leży nieruchomo, a ramka to mówi.~
-@ini.tbc.initiative_dice = ~Domyślnie wyłączone. Gdy zaczyna się walka, k10 inicjatywy każdego zostaje wrzucona od krawędzi ekranu. Kości toczą się, odbijają, czasem zderzają i zatrzymują w różnych miejscach ekranu na wyrzuconej liczbie, z imieniem właściciela pod każdą. Podczas toczenia widać „Rzut na inicjatywę!”, a portrety kolejności tur pojawiają się, gdy kości znikną. Wrogowie rzucają czerwonymi kośćmi, a każdy towarzysz ma własną. To tylko pokaz: rzuty i kolejność tur się nie zmieniają.~
+@ini.tbc.dice_panel = ~K20 3D dla rzutów na atak nad lewym końcem dolnego paska: kręci się, gdy atakujący zadaje cios, i ląduje na rzucie silnika jako „[k20] + modyfikator = suma” (złota przy trafieniu krytycznym, czerwona przy naturalnej 1). Bezbronny cel jest zawsze trafiany i nic nie jest rzucane: kość leży nieruchomo, a ramka to mówi.~
+@ini.tbc.initiative_dice = ~Domyślnie wyłączone. Gdy zaczyna się walka, k10 inicjatywy każdego zostaje wrzucona od krawędzi ekranu. Kości toczą się, odbijają, czasem zderzają i zatrzymują w różnych miejscach ekranu na wyrzuconej liczbie, z imieniem właściciela pod każdą. Podczas toczenia widać „Rzut na inicjatywę!”, a portrety kolejności tur pojawiają się, gdy kości znikną. Wrogowie rzucają czerwonymi kośćmi, a każdy towarzysz ma własną.~
 @ini.tbc.initiative_dice_sounds = ~Dźwięki kości przy rzucie na inicjatywę (prawdziwe nagrania).~
 @ini.tbc.save_sounds = ~Dźwięk sukcesu/porażki (pst_forever\sounds\save_*.wav), gdy pojawia się wynik rzutu obronnego.~
 @ini.tbc.save_banner = ~Baner rzutu obronnego nad stworzeniem przy każdym rzucie, udanym czy nie: k20 toczy się w sześciokącie i zmienia w werdykt, „Rzut obronny udany: 18 (Śmierć)” / „Rzut obronny nieudany: 12 (Śmierć)”, widoczny około 3 s, potem znika. Zastępuje wiersz silnika „Rzut obronny przeciw śmierci : 18” (pokazywany tylko przy udanym rzucie). Wyłączone: wiersz silnika.~
@@ -1767,7 +1749,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.swarm = ~Roje: słabi wrogowie tego samego rodzaju, którzy następują po sobie w kolejności tur, wykonują tury jednocześnie. Każdy inny pomiędzy nimi ich rozdziela. Wrogowie z zaklęciami i wrogowie z dużą liczbą PŻ lub PD w porównaniu z drużyną zawsze działają sami. 0 = po jednym.~
 @ini.tbc.swarm_max = ~Ilu z nich najwyżej działa naraz (od 2 do 8).~
 @ini.tbc.swarm_hp = ~Słaby oznacza maksymalne PŻ do tej części (w procentach) średnich maksymalnych PŻ twojej drużyny. 10 PŻ lub mniej zawsze liczy się jako słaby.~
-@ini.smooth.interpolation = ~Interpolacja klatek między taktami: stworzenia i pociski zaklęć są rysowane, jak płyną wzdłuż ostatniego kroku, zamiast skakać raz na krok (Torment przesuwa idącego co drugi takt świata: 15 kroków/s przy 30 fps). Logika gry, skrypty, zapisy i tempo walki zostają dokładnie jak w oryginale (1 takt = 1000/fps ms); ruch jest wyświetlany z opóźnieniem jednego odstępu kroku (2 takty dla idącego). 0 = oryginał: bez zaczepów.~
+@ini.smooth.interpolation = ~Interpolacja klatek między taktami: stworzenia i pociski zaklęć są rysowane, jak płyną wzdłuż ostatniego kroku, zamiast skakać raz na krok (Torment przesuwa idącego co drugi takt świata: 15 kroków/s przy 30 fps). 0 = oryginał: bez zaczepów.~
 @ini.smooth.frame_rate = ~Rysowane klatki na sekundę. 0 = częstotliwość odświeżania ekranu. Świat zachowuje dokładne tempo taktów EE; dodatkowe przebiegi tylko rysują. Nigdy poniżej tempa taktów.~
 @ini.smooth.lock_camera = ~Kamera śledząca silnika (przycisk blokady przewijania w interfejsie) podąża za pozycją, w której stworzenie jest pokazywane, więc stworzenie stoi nieruchomo na ekranie, a świat płynie. 0 = kamera śledząca skacze raz na takt.~
 @ini.smooth.key_scroll = ~Przewijanie kamery klawiaturą z tą samą prędkością w każdym kierunku, łącznie ze skosami, i płynne przy każdej liczbie klatek. Liczy się każdy przytrzymany klawisz przewijania, więc przy przechodzeniu między klawiszami żaden nie przepada (przy dwóch przeciwnych wygrywa ostatnio naciśnięty). 0 = oryginał (góra/dół wolniej niż lewo/prawo, skosy jeszcze wolniej, a niektóre kombinacje klawiszy są ignorowane).~
@@ -1778,7 +1760,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.dev.lua = ~Rejestruje funkcje sond PSTF_* w stanie Lua silnika (konsola w grze, luaAuto.cfg). Zapytania tylko do odczytu; wyniki trafiają też do pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Wczytaj zapis bez udziału gracza: naciśnij „Kontynuuj” na ekranie startowym (zapis, który Baldur.lua wskazuje w 'Game Options','Last Save PST'), potem uruchom `autorun` (plik Lua), gdy świat jest gotowy. tools\launch.ps1 ustawia to przy każdym uruchomieniu przez PSTF_AUTOLOAD / PSTF_RUN_LUA.~
 @ini.dev.starting_gear = ~Kreator postaci: nowa postać zaczyna z jedną bronią każdego rodzaju, którego może używać jej klasa, do testów. 0 = bez niczego. W trybie wieloosobowym ustaw to samo na każdym komputerze.~
-@ini.lighting.enabled = ~Dynamiczne oświetlenie z wypieczonych danych sceny w pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Tylko wygląd: zabarwienie LM silnika (skradanie) zostaje nietknięte. Wymaga plików oświetlenia ze strony moda na Nexus Mods, rozpakowanych do folderu gry. Bez nich oświetlenie samo się wyłącza. 0 = oryginał: żadnych zaczepów.~
+@ini.lighting.enabled = ~Dynamiczne oświetlenie z wypieczonych danych sceny w pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Wymaga plików oświetlenia ze strony moda na Nexus Mods, rozpakowanych do folderu gry. Bez nich oświetlenie samo się wyłącza. 0 = oryginał: żadnych zaczepów.~
 @ini.lighting.baked_lights = ~Wypieczone światła (ogniska, magia, plamy), migoczące zależnie od rodzaju. light_gain w procentach.~
 @ini.lighting.ambient = ~O ile ciemniejsze od oryginału stają się nieoświetlone miejsca: 0 = oryginalna jasność, 100 = domyślnie.~
 @ini.lighting.day_night = ~Dzień / noc (lokacje z cyklem dnia i nocy silnika): zabarwienie pory dnia silnika jest usuwane ze sceny i zastępowane naszym światłem: chłodne światło księżyca w nocy (night_level % dziennego otoczenia), ciepły odcień o zmierzchu i świcie (dusk_warmth %), dynamiczne światła mocniejsze w nocy (night_light_gain %) i malowane plamy światła z lightmapy lokacji świecące w nocy (lightmap_night %). night_tint_luma = jasność (%) zabarwienia pełnej nocy silnika, przy której nasza noc jest pełna. 0 = własne zabarwienie silnika.~
@@ -1820,7 +1802,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.atmosphere.haze = ~Mgiełka: cienka zasłona powietrza nad sceną, gęstsza ku dalekiej (górnej) krawędzi widoku. Rozświetla się wokół lamp i zaklęć, a z płomieni unosi się dym. Powoli płynie i zatrzymuje się, gdy gra jest wstrzymana. Siła w procentach.~
 @ini.atmosphere.ground_fog = ~Mgła przy ziemi: niska mgła, która snuje się po podłożu, więc istoty stoją w niej po kolana. Łapie światło pochodni i zaklęć, a nocą gęstnieje. Mają ją ulice, krypty, jaskinie i labirynty, domy i sklepy nie. Ile obu ma każda lokacja: pst_forever\assets\lighting\fog.tsv. Siła w procentach.~
 @ini.atmosphere.volumetric = ~Mgła wolumetryczna: mgła przy ziemi ma głębię. Każda lampa i każde zaklęcie oświetla ją z miejsca, w którym jest, a ściany i istoty rzucają przez nią cienie. Trochę obciąża kartę graficzną. 0 = płaska mgła. Drugi klucz mówi, jak mocno lampy i zaklęcia ją oświetlają, w procentach.~
-@ini.atmosphere.rain = ~Deszcz na ulicach Sigil, od czasu do czasu: pada przed ścianami i istotami, rozpryskuje się na odkrytej ziemi, moczy kamień, który potem powoli schnie. Ziemia pod łukiem zostaje sucha. To tylko obraz i dźwięk: w zasadach nic się nie zmienia. Które lokacje go mają: ostatnia kolumna w pst_forever\assets\lighting\fog.tsv. W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza. Siła w procentach.~
+@ini.atmosphere.particles = ~Drobiny w powietrzu: kurz w Kostnicy i w starych izbach, sadza nad Niższą dzielnicą, popiół i iskry w Baatorze i Kuźni, piasek na wietrze wokół Klątwy, zarodniki w Labiryncie Raveli, żar nad pochodniami i ogniskami. Przyjmują światło miejsca, znikają za ścianami i stworzeniami i stoją w miejscu, gdy gra jest wstrzymana. Co ma każdy obszar: pst_forever\assets\lighting\particles.tsv. Siła w procentach.~
+@ini.atmosphere.rain = ~Deszcz na ulicach Sigil, od czasu do czasu: pada przed ścianami i istotami, rozpryskuje się na odkrytej ziemi, moczy kamień, który potem powoli schnie. Ziemia pod łukiem zostaje sucha. Które lokacje go mają: ostatnia kolumna w pst_forever\assets\lighting\fog.tsv. W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza. Siła w procentach.~
 @ini.atmosphere.rain_chance = ~Jak często: procent trzygodzinnych odcinków doby, w których jest ulewa trwająca od 5 do 10 minut. 35 = mniej więcej jedna szósta czasu.~
 @ini.atmosphere.rain_sound = ~Głośność deszczu w procentach, 0 = cisza.~
 @ini.gore.enabled = ~Efekty trafień zależne od materiału zamiast animacji krwi silnika: to, z czego zrobione jest stworzenie (RESDATA.INI „armor”, doprecyzowane przez pst_forever\assets\gore\hitmat.2da), decyduje o krwi (ciało, skóra), krwi i iskrach (pancerz na ciele), iskrach (Vhailor, konstrukty), pyle i odłamkach kości (Morte, szkielety), żwirze (kamień), smugach (duchy), dymie (cienie) albo żarze (Ignus). Krew i odłamki lądują jako plamy / szczątki pod postaciami. 0 = oryginał: żadnych zaczepów.~
@@ -1828,7 +1811,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.gore.crits = ~Trafienia krytyczne zachowują własną animację i dostają na dokładkę przesadny rozprysk.~
 @ini.gore.linger = ~Sekundy, przez które plama lub szczątki zostają na ziemi; rozmiar cząsteczek w procentach; budżet cząsteczek.~
 @ini.gore.drips = ~Ranne stworzenia, które krwawią, kapią krwią na ziemię poniżej 75% PŻ. Im mniej PŻ, tym szybciej kapie (od pół kropli do 5 kropli na sekundę). Kości, metal i duchy nie krwawią.~
-@ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = fioletowa czaszka krzycząca nad głową, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. Tylko wygląd. 0 = oryginał.~
+@ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = fioletowa czaszka krzycząca nad głową, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. 0 = oryginał.~
 @ini.statusfx.paralysis = ~Sparaliżowane stworzenia pulsują żółtym blaskiem, dopóki nie mogą się znowu ruszać.~
 @ini.statusfx.confusion = ~Istoty w zamęcie mają nad głową wirujące żółte pierścienie z fioletowymi gwiazdami, dopóki zamęt trwa, zamiast pulsującej barwnej poświaty czaru.~
 @ini.statusfx.damage = ~Trafienia obrażeniami: ogień = wybuch ognia, płomienie stojące na ciele, żar i dym; magiczny ogień = to samo z rozgrzaną do białości kulą, złotymi płomieniami i bez dymu; zimno = odpryskujące odłamki lodu, szronowy pył i mgła; magiczne zimno = to samo z połamanymi bryłami lodu; elektryczność = łuki pełzające po ciele i iskry; kwas = przykleja się do piersi, spływa i kapie; trucizna = zielona chmura; ogłuszające = fioletowe błyski. Obrażenia od broni i zwykłe magiczne nie pokazują nic. Rosną razem z obrażeniami: poniżej 5 to mały efekt, 10 średni, 20 lub więcej pełny.~
@@ -1887,7 +1870,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.wait_instead = ~Czekanie zamiast odpoczynku: gdy gra nie pozwala odpocząć (zbyt niebezpiecznie albo tu nie wolno), nadal mówi dlaczego, a ty możesz poczekać od 1 do 4 godzin. Czas mija, ale nikt nie odpoczywa: bez nowych czarów i bez leczenia poza regeneracją. Nie w walce. 0 = tylko komunikat.~
 @ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.menu.start_choice = ~Wybór na start: przy pierwszym uruchomieniu gry z Planescape: Torment Forever, zanim gra się otworzy, małe okno pyta, jak chcesz grać (Oryginał z ulepszoną grafiką albo Zalecane) i czy chcesz większą drużynę. Gdy wybierzesz albo je zamkniesz, wyłącza to. 1 = zapytaj znowu przy następnym uruchomieniu. Starszy pst_forever.ini dostaje przy aktualizacji 0, więc gracze, którzy mieli już moda, nigdy go nie zobaczą.~
-@ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~
+@ini.text.world_size = ~Tekst nad światem (punkty „?”, komunikaty skryptów, informacja o pauzie, tekst walki) ma rozmiar 14 jak dialogi i dziennik, więc suwak rozmiaru czcionki pasuje do obu. 0 = własny rozmiar gry, 10.~
 @ini.text.language = ~Język tekstów tego moda: oba okna opcji, interfejs walki turowej i jego komunikaty, panele rzutu i czytania. auto = język gry (z jej Baldur.lua), gdy pst_forever\lang ma dla niego tłumaczenie, w przeciwnym razie angielski. Kod języka (de_DE, fr_FR, ru_RU, ...) wybiera go ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub okna opcji.~
 @ini.mp.enabled = ~Tryb wieloosobowy (test alfa, docs/MULTIPLAYER_PLAN.md): włącza kod gry wieloosobowej, który PST:EE wciąż ma po Baldur's Gate EE. 1 = poprawki silnika potrzebne dołączającym graczom (awarie przy wczytywaniu, zmiana obszaru, zapis gospodarza, podwójne kliknięcia w ekwipunku, czat w walce; przeniesione z PSTEE-PassCoop) oraz, jeśli jest pst_forever\mp\mp_ui.menu, ekrany trybu wieloosobowego. Walka turowa i rzuty kośćmi są wspólne: każdy potrzebuje tej samej wersji moda, a decydują ustawienia gospodarza. 0 = oryginał.~
 @ini.mp.character_maker = ~Kreator postaci: przycisk Nowa postać na ekranie opcji gry. Wybierz klasę, wylosuj cechy, wybierz umiejętności, czary, wygląd, głos i imię, a postać dołączy do drużyny na poziomie 3. W trybie wieloosobowym goście też mogą ją stworzyć (dodaje ją gra gospodarza). Wymaga enabled=1. 0 = brak przycisku.~

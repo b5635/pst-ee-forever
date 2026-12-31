@@ -21,6 +21,7 @@
 #include "engine/symbols.h"
 #include "engine/walls.h"
 #include "engine/world.h"
+#include "modules/atmosphere/particles.h"
 #include "modules/atmosphere/rain_glsl.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
@@ -41,8 +42,8 @@ constexpr const char* kRainSound = "PFRAIN";
 constexpr int kRainChannel = 17;  // AMBIENTN, not positional (the PlaySound action's channel: lin ExecuteAction 197460 L1317)
 
 struct Settings {
-  bool haze = true, ground_fog = true, rain = true, volumetric = true;
-  float haze_strength = 1, ground_fog_strength = 1, rain_strength = 1, rain_sound = 0.7f, volumetric_light = 1;
+  bool haze = true, ground_fog = true, rain = true, volumetric = true, particles = true;
+  float haze_strength = 1, ground_fog_strength = 1, rain_strength = 1, rain_sound = 0.7f, volumetric_light = 1, particles_strength = 1;
   int rain_chance = 35;
 } g_set;
 
@@ -58,6 +59,7 @@ Weather g_target, g_shown, g_heard;
 uint64_t g_heard_ms = 0, g_said_ms = 0, g_moved_ms = 0;
 float g_forced = -1, g_forced_wet = -1;
 bool g_test = false;  // a scripted test runs: clear skies unless it asks, so its pictures and pixel counts stay the same
+bool g_particles_asked = false;  // the same for the particles: a test gets them once it sets their switch
 uint32_t g_sent = 0, g_got = 0;
 int g_was = -1;  // log: 0 dry, 1 rain
 
@@ -373,6 +375,7 @@ Air Frame(float night, bool has_day, const Rgb& hour) {
   a.volumetric = g_set.volumetric;
   a.volume_light = g_set.volumetric_light;
   a.time = g_seconds;
+  a.particles = g_set.particles && (!g_test || g_particles_asked) ? g_set.particles_strength : 0.0f;
   return a;
 }
 
@@ -384,6 +387,8 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "ground_fog_strength") g_set.ground_fog_strength = share;
   else if (k == "volumetric") g_set.volumetric = v != 0;
   else if (k == "volumetric_light") g_set.volumetric_light = share;
+  else if (k == "particles") g_set.particles = v != 0, g_particles_asked = true;
+  else if (k == "particles_strength") g_set.particles_strength = share;
   else if (k == "rain") g_set.rain = v != 0;
   else if (k == "rain_strength") g_set.rain_strength = share;
   else if (k == "rain_chance") g_set.rain_chance = int(v);
@@ -467,21 +472,24 @@ void DrawRain(const engine::Gl& gl, const RainScene& s) {
 }
 
 void InstallAtmosphere(const IniMap& ini) {
-  const char* const kKeys[] = {"haze", "haze_strength", "ground_fog", "ground_fog_strength", "volumetric", "volumetric_light", "rain", "rain_strength", "rain_chance", "rain_sound"};
+  const char* const kKeys[] = {"haze", "haze_strength", "ground_fog", "ground_fog_strength", "volumetric", "volumetric_light", "particles", "particles_strength", "rain", "rain_strength", "rain_chance", "rain_sound"};
   g_set.haze = IniBool(ini, "atmosphere.haze", true);
   g_set.ground_fog = IniBool(ini, "atmosphere.ground_fog", true);
   g_set.volumetric = IniBool(ini, "atmosphere.volumetric", true);
   g_set.rain = IniBool(ini, "atmosphere.rain", true);
+  g_set.particles = IniBool(ini, "atmosphere.particles", true);
   auto share = [&](const char* key, int fallback, int most) { return float(std::max(0, std::min(most, IniInt(ini, key, fallback)))) / 100.0f; };
   g_set.haze_strength = share("atmosphere.haze_strength", 100, 200);
   g_set.ground_fog_strength = share("atmosphere.ground_fog_strength", 100, 200);
   g_set.volumetric_light = share("atmosphere.volumetric_light", 100, 200);
+  g_set.particles_strength = share("atmosphere.particles_strength", 100, 200);
   g_set.rain_strength = share("atmosphere.rain_strength", 100, 150);
   g_set.rain_sound = share("atmosphere.rain_sound", 70, 100);
   g_set.rain_chance = std::max(0, std::min(100, IniInt(ini, "atmosphere.rain_chance", 35)));
   g_test = Env("PSTF_TEST_TICK") || Env("PSTF_DLG_TEST");
   std::ifstream f(plat::Local(std::string(DataDir()) + "\\assets\\lighting\\fog.tsv"), std::ios::binary);
   if (f) g_table = ParseAreaAir(std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()));
+  InstallParticles();
   net::On(net::NetMsg::Weather, &Heard);
   net::OnRole(&RoleChanged);
   dev::AddLuaFunction("PSTF_Weather", &LuaWeather);
