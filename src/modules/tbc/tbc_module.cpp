@@ -20,7 +20,6 @@
 #include "modules/gameplay/foe_items_module.h"
 #include "modules/gameplay/gameplay_module.h"
 #include "modules/gameplay/rogue_stealth.h"
-#include "modules/gameplay/rogue_stealth.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/net/net_bus.h"
 #include "modules/tbc/turn_sync.h"
@@ -40,8 +39,11 @@
 #include <string>
 #include <vector>
 
+#include "core/bleeding.h"
 #include "core/config.h"
+#include "core/flash_lights.h"
 #include "core/foe_items.h"
+#include "core/hit_fx.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -70,6 +72,7 @@
 #include "engine/ui_point.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/spellarea/foot_rings.h"
 #include "modules/tbc/camera_logic.h"
 #include "modules/tbc/card_fx.h"
 #include "modules/tbc/census.h"
@@ -81,6 +84,7 @@
 #include "modules/tbc/hover.h"
 #include "modules/tbc/attack_die.h"
 #include "modules/tbc/block_fx.h"
+#include "modules/tbc/strike_fx.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
@@ -102,6 +106,7 @@
 #include "modules/tbc/walk_log.h"
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
+#include "modules/tbc/weapon_actions.h"
 #include "modules/tbc/turn_clock.h"
 #include "modules/tbc/turn_control.h"
 #include "modules/tbc/ui_layout.h"
@@ -205,11 +210,13 @@ struct Turn {
   bool aoo_walk_checked = false;  // this walk (its destination) was checked as it started
   std::pair<int, int> aoo_walk_dest{-1, -1};
   std::map<int32_t, bool> aoo_was_in;  // this turn: it stood in this foe's reach last tick
-  bool takedown_swung = false;    // the armed takedown's first swing came
+  int swing_from = kSwingUnseen;  // where its attack round stood as the turn began (SwingBegan)
+  bool takedown_swung = false;    // the armed takedown's or weapon action's swing came: the first of the round
+  bool flurry = false;            // Flurry of Blows: every swing of this round is part of it
   bool ai_moved = false;          // the directed AI chose its maneuver this turn
   bool ai_path_late = false;      // it chose before its walk's path was known: looks at that path once more
   uint32_t dust_t = 0;            // last dust/smoke puff under it as a runner or withdrawer
-  TripPace trip_pace;             // the armed takedown swing: slow wind-up, quick follow-through
+  SwingPace trip_pace;            // the armed swing (takedown or weapon action): slow wind-up, quick follow-through
   SmartWalkState smart_walk;
   ActionShot shot;                // [tbc] camera_action: what the camera was last asked to show
   WalkWatch walk_watch;
@@ -553,8 +560,9 @@ struct State : Turn {
   std::map<int32_t, GuardPose> guards; // blocking and swung at: its own swing held half way (SpriteUpdate)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
   // Maneuver visuals in the world overlay (Ticks32 ms): dust and smoke puffs (ground_fx.h), the block's shell
-  // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped).
-  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks };
+  // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped), a weapon action's hit
+  // (strike_fx.h: Strike + the WeaponAct).
+  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, Strike = 32, Bolt = 64 };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
     FxKind kind;
@@ -562,7 +570,9 @@ struct State : Turn {
     int x, y;
     uint32_t t0;
     uint32_t seed;
-    int ax = 0, ay = 0;  // Sparks: where the blow came from (its attacker's feet; 0,0 = not known)
+    int ax = 0, ay = 0;  // Sparks, Strike: where the blow came from (its attacker's feet; 0,0 = not known)
+    int height = 0;      // Strike: the creature's, px on screen
+    bool elsewhere = false;  // Strike: the gore or the statusfx module shows it
   };
   std::vector<Fx> fx;
   uint32_t rng = 0x2545F491u;
@@ -1823,6 +1833,7 @@ void BeginRemoteTurn(int32_t next) {
   if (g.dir->Acting().size() < 2) Say(Txf(T::tbc_turn_of, {std::to_string(g.dir->Round()), WhoShown(next)}));
 }
 
+void ActTurnStart(int32_t id);
 // A creature's turn begins: `g` becomes its turn.
 void BeginTurn(int32_t next) {
   static_cast<Turn&>(g) = Turn{};
@@ -1928,6 +1939,7 @@ void BeginTurn(int32_t next) {
   // In a group only the one who gets the orders (GiveFocus).
   if (commands && g.select_voice && !g.unsettled && g.dir->Acting().size() < 2) SelectForTurn(next, true);
   ManeuverTurnStart(next);  // stances of its own turn go; a prone creature stands up (its action)
+  ActTurnStart(next);
   g.bar_t0 = 0;  // the hotbar is collected again for whoever acts now
   {
     engine::SpriteInfo s0;
@@ -2363,13 +2375,49 @@ void QueueSound(const char* res) {
   g.sounds.push_back(res);
   SendSound(res);
 }
+// Did the maneuvers' and weapon actions' sounds really play? Each one asked for is looked for in the mixer: started since, and heard
+// (combat.log SOUND, probe PSTF_ActSounds). Not looked for when the mixer isn't watched.
+struct SoundCheck {
+  std::string res;
+  uint32_t starts = 0;
+  int ticks = 0;
+};
+std::vector<SoundCheck> g_sound_checks;
+std::map<std::string, std::pair<int, int>> g_sound_count;  // asked for, heard
+constexpr int kSoundCheckTicks = 8;
+void CheckSounds() {
+  for (auto it = g_sound_checks.begin(); it != g_sound_checks.end();) {
+    const bool heard = engine::SoundStarts(it->res.c_str()) > it->starts && engine::CopiesPlaying(it->res.c_str()) > 0;
+    if (!heard && ++it->ticks < kSoundCheckTicks) {
+      ++it;
+      continue;
+    }
+    g_sound_count[it->res].second += heard;
+    CLog("SOUND", it->res + (heard ? " plays" : " did not play"));
+    it = g_sound_checks.erase(it);
+  }
+}
 void FlushSounds() {
+  CheckSounds();
   if (g.sounds.empty()) return;
   std::string code;
-  for (const auto& s : g.sounds) code += "Infinity_PlaySound('" + s + "') ";
+  for (const auto& s : g.sounds) {
+    if (EndsWindup(s.c_str()) && engine::StopCopies(kSoundWindup)) CLog("SOUND", std::string(kSoundWindup) + " cut off by " + s);
+    code += "Infinity_PlaySound('" + s + "') ";
+    ++g_sound_count[s].first;
+    if (engine::CopiesPlaying(s.c_str()) >= 0) g_sound_checks.push_back({s, engine::SoundStarts(s.c_str()), 0});
+  }
   g.sounds.clear();
   const std::string err = engine::LuaDoString(code.c_str());
   if (!err.empty()) Log("tbc: maneuver sound failed: %s", err.c_str());
+  CheckSounds();
+}
+// PSTF_ActSounds() -> "PFSNDCLV:2:2;.." = each of these sounds: asked for, heard.
+int __cdecl LuaActSounds(engine::LuaState* L) {
+  std::string out;
+  for (const auto& [res, n] : g_sound_count) out += res + ":" + std::to_string(n.first) + ":" + std::to_string(n.second) + ";";
+  engine::LuaPushString(L, out.c_str());
+  return 1;
 }
 // A combat text line over a creature (combat_text.h): at its head as drawn now, then fixed there.
 const CtLine* CtAdd(int32_t id, CtKind kind, CtSeg seg) {
@@ -2479,14 +2527,57 @@ void PlayInitSounds(double t) {
 }
 double IniMs() { return NowMs() - g.ini_t0; }
 
-// id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks: the attacker).
+State::FxKind StrikeKind(WeaponAct a) { return static_cast<State::FxKind>(static_cast<int>(State::FxKind::Strike) + static_cast<int>(a)); }
+const StrikeLook* StrikeOf(State::FxKind k) {
+  const int n = static_cast<int>(k) - static_cast<int>(State::FxKind::Strike);
+  return n > 0 ? StrikeLookOf(static_cast<WeaponAct>(n)) : nullptr;
+}
+const BoltLook* BoltOf(State::FxKind k) {  // Nordom's shot in flight
+  const int n = static_cast<int>(k) - static_cast<int>(State::FxKind::Bolt);
+  return n > 0 ? BoltLookOf(static_cast<WeaponAct>(n)) : nullptr;
+}
+bool KnownFx(uint32_t k) {
+  return k <= static_cast<uint32_t>(State::FxKind::Sparks) ||
+         (k < 256 && (StrikeOf(static_cast<State::FxKind>(k)) || BoltOf(static_cast<State::FxKind>(k))));
+}
+// A weapon action's hit begins to show: the blood or the fire of the modules that have it, else our burst and the light it casts.
+void StartStrike(State::Fx* f, const StrikeLook& l) {
+  f->height = engine::SpriteTextHeight(f->id);
+  if (f->height <= 0) f->height = 70;
+  if (l.by == StrikeBy::Blood) f->elsewhere = g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay), StrikeCuts(l));
+  if (l.by == StrikeBy::Fire) f->elsewhere = g_show_fire && g_show_fire(f->id, l.act == WeaponAct::FireBlast);
+  if (f->elsewhere) return;
+  const StrikeTone& tone = *l.tone;
+  FlashLight light;
+  light.x = static_cast<float>(f->x), light.y = static_cast<float>(f->y), light.z = StrikeLift(f->height);
+  light.radius = 2.4f * l.radius * StrikeScale(f->height);
+  light.r = tone.glow[0] * 0.8f, light.g = tone.glow[1] * 0.8f, light.b = tone.glow[2] * 0.8f;
+  light.t0 = static_cast<double>(plat::TickMs()) / 1000.0;
+  light.attack = 0.03f, light.decay = l.ms / 1000.0f * 0.8f;
+  PushFlash(light);
+}
+// id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks, Strike: the attacker).
 void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   SendFx(kind, id, x, y);
   engine::SpriteInfo o;
   const int ax = x, ay = y;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
   g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
+  if (const StrikeLook* l = id == -1 ? nullptr : StrikeOf(kind)) StartStrike(&g.fx.back(), *l);
+  else if (id != -1 && BoltOf(kind)) g.fx.back().height = std::max(engine::SpriteTextHeight(id), 1);
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
+}
+// The hit of a weapon action on `target`, seen on every PC.
+void ShowStrike(int32_t attacker, int32_t target, WeaponAct a) {
+  engine::SpriteInfo at;
+  if (engine::GetSprite(attacker, &at)) AddFx(StrikeKind(a), target, at.x, at.y);
+  else AddFx(StrikeKind(a), target);
+}
+// Nordom's shot leaves for `target`, hit or miss.
+void ShowBolt(int32_t attacker, int32_t target, WeaponAct a) {
+  engine::SpriteInfo at;
+  if (BoltLookOf(a) && engine::GetSprite(attacker, &at))
+    AddFx(static_cast<State::FxKind>(static_cast<int>(State::FxKind::Bolt) + static_cast<int>(a)), target, at.x, at.y);
 }
 // An effect left on the ground where the creature is now drawn (it does not follow it).
 void AddFxAtFeet(State::FxKind kind, int32_t id, int dx = 0, int dy = 0) {
@@ -2536,10 +2627,18 @@ void OnsetSync(const int32_t* left, const int* opcode, const uint64_t* source, i
   for (int i = 0; i < n; ++i) kinds[i] = v[i].kind;
 }
 
+// It is this creature's turn and it takes orders (ours or the player's).
+bool MayManeuver(int32_t id) {
+  if (!g.running || !g.maneuvers || id != g.current || g.remote || g.handed || AooHolds(id)) return false;
+  return PartySlot(id) < 0 || OrdersOk();
+}
+bool FloorPoint();
+
+#include "modules/tbc/weapon_actions.inl"
+
 // The current creature takes a maneuver (button, Lua or the directed AI). False = not allowed now.
 bool UseManeuver(int32_t id, AiMove m) {
-  if (!g.running || !g.maneuvers || id != g.current || g.remote || g.handed || AooHolds(id)) return false;
-  if (PartySlot(id) >= 0 && !OrdersOk()) return false;
+  if (!MayManeuver(id)) return false;
   Stance& st = g.stance[id];
   bool ok = false;
   const char* what = "";
@@ -2599,17 +2698,22 @@ bool UseManeuver(int32_t id, AiMove m) {
   return true;
 }
 
-// Swing.hit1 (melee) filters, inside the engine's Swing: no Lua here, only our state.
-int __cdecl MeleeThac0(int32_t attacker, int32_t /*target*/) {
+// The filters of Swing's attack rolls, inside the engine's Swing: no Lua here, only our state. What the first roll of an armed
+// swing gets on its THAC0 (the hover's chance asks here too, engine::HitNeeds).
+int HitThac0(int32_t attacker, int32_t /*target*/) {
   const ActAs as(attacker);
-  if (!g.running || attacker != g.current || g.takedown_swung) return 0;
+  if (!g.running || attacker != g.current) return 0;
   const auto it = g.stance.find(attacker);
-  return it == g.stance.end() ? 0 : TakedownThac0(it->second.takedown);
+  const int trip = it == g.stance.end() || g.takedown_swung || it->second.takedown == Takedown::None || IsShooter(attacker)
+                       ? 0 : TakedownThac0(it->second.takedown);
+  return trip + ActToHit(attacker);
 }
-uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int roll) {
+bool TryBlock(int32_t attacker, int32_t target, int roll);
+uint8_t HitOutcome(int32_t attacker, int32_t target, const engine::HitRoll& r) {
   const ActAs as(attacker);
   if (!g.running || !Contains(g.in, target)) return 0;
-  if (attacker == g.current && !g.takedown_swung) {
+  const bool hit = r.hit, own = attacker == g.current && !r.extra;
+  if (own && !g.takedown_swung && !r.ranged) {
     Stance& a = g.stance[attacker];
     if (a.takedown != Takedown::None) {
       const Takedown k = a.takedown;
@@ -2628,9 +2732,15 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
       return 2;  // a hit with no damage: the target saves or falls
     }
   }
-  if (!hit) return 0;
+  const bool blocked = hit && !r.ranged && TryBlock(attacker, target, r.roll);
+  if (own && !g.takedown_swung && g.stance[attacker].act != WeaponAct::None) SettleAct(attacker, target, r, hit && !blocked);
+  else if (own && g.flurry && hit && !blocked) QueueSound(kSoundMighty), ShowStrike(attacker, target, WeaponAct::Flurry);
+  return blocked ? 1 : 0;
+}
+// The target spends one of its blocks on a blow that would hit. True: the blow is stopped.
+bool TryBlock(int32_t attacker, int32_t target, int roll) {
   auto it = g.stance.find(target);
-  if (it == g.stance.end() || it->second.block_stacks <= 0) return 0;
+  if (it == g.stance.end() || it->second.block_stacks <= 0) return false;
   --it->second.block_stacks;
   ++g.ms.block_tries;
   engine::CombatStats d;
@@ -2642,24 +2752,19 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
                 thac0, roll, stopped ? "BLOCKED" : "not blocked", it->second.block_stacks);
   CLog("MOVE", Name(target) + b);
   Log("tbc: %s%s", Who(target).c_str(), b);
-  if (!stopped) return 0;
+  if (!stopped) return false;
   ++g.ms.blocked;
   QueueSound("PFSNDPRY");
   engine::SpriteInfo at;
   if (engine::GetSprite(attacker, &at)) AddFx(State::FxKind::Sparks, target, at.x, at.y);
   else AddFx(State::FxKind::Sparks, target);
   SayOver(target, Tx(T::die_blocked));
-  return 1;
+  return true;
 }
 
 // Knocked down: a save vs death against opcode 0 (AC -4 for kProneSeconds of its own round clock: +4 to hit
 // it), from the attacker, the engine's own roll. A hit, saved or not, plays the armour hit sound and the
 // target's pain (its damage sequence, with its own sound); a failed save knocks it down (die cycle, held).
-int RunningAcEffects(int32_t id) {
-  int n = 0;
-  for (const auto& e : engine::TimedEffects(id)) n += e.opcode == 0 && e.type == 4096 && e.left > 0;
-  return n;
-}
 void ApplyTrips() {
   for (auto tr : g.trips) {
     if (!net::Mine(tr.target)) {  // its own PC rolls the save and knocks it down
@@ -2675,7 +2780,7 @@ void ApplyTrips() {
     e.timing = 0;  // duration in seconds
     e.duration = kProneSeconds;
     e.save_type = 4;  // save vs death
-    tr.before = RunningAcEffects(tr.target);
+    tr.before = RunningEffects(tr.target, e.opcode, -kProneAcPenalty);
     const bool ok = engine::ApplyEffect(tr.target, tr.attacker, e);
     CLog("MOVE", Name(tr.attacker) + " " + TakedownName(tr.kind) + " hits " + Name(tr.target) +
                      (ok ? ": save vs death or knocked down" : ": effect could not be applied"));
@@ -2688,7 +2793,7 @@ void ApplyTrips() {
       ++it;
       continue;
     }
-    const bool down = RunningAcEffects(it->target) > it->before;
+    const bool down = RunningEffects(it->target, kOpAc, -kProneAcPenalty) > it->before;
     g.stance[it->target].prone = down;
     if (down) {
       ++g.ms.prone;
@@ -2865,7 +2970,7 @@ void QuickAttack(int32_t id) {
                                          std::to_string(pos) + " -> " + std::to_string(to) + " of its attack round)"));
 }
 
-// Every sprite's per-tick update (CGameSprite::AIUpdate): the trip swing's pace and the prone poses.
+// Every sprite's per-tick update (CGameSprite::AIUpdate): the armed swing's pace and the prone poses.
 void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
   const ActAs as(id);
   QuickAttack(id);
@@ -2931,6 +3036,7 @@ void ManeuverTurnStart(int32_t id) {
   g.aoo_queue.clear();
   g.aoo_walk_checked = false;
   g.takedown_swung = false;
+  g.swing_from = kSwingUnseen;
   g.trip_pace.Stop();
   g.ai_moved = g.ai_path_late = false;
   g.ai_path_wait = 0;
@@ -2957,6 +3063,7 @@ void ManeuverFightEnd() {
   g.stance.clear();
   g.trips.clear();
   g.trip_checks.clear();
+  ActFightEnd();
   g.trip_pace.Stop();
   if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);  // a reaction cut short
   g.aoo = Reaction{};
@@ -4074,6 +4181,7 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
   v.roll100 = static_cast<int>(Rand() % 100) + 1;
   const int ps_me = PersonalSpace(cur);
   int best = -1, fx = s.x, fy = s.y;
+  int32_t nearest = -1;
   for (int32_t id : g.in) {
     if (id == cur || !Foes(id, cur)) continue;
     engine::SpriteInfo o;
@@ -4081,7 +4189,7 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
     const int reach = ReachCells(kMeleeRangeField, ps_me, PersonalSpace(id));
     const int d2 = CellDist2(s.x, s.y, o.x, o.y);
     if (reach * reach >= d2) ++v.adjacent_foes;
-    if (best < 0 || d2 < best) best = d2, v.reach_cells = reach, fx = o.x, fy = o.y;
+    if (best < 0 || d2 < best) best = d2, nearest = id, v.reach_cells = reach, fx = o.x, fy = o.y;
   }
   if (best < 0) return;
   v.gap_cells = static_cast<int>(std::sqrt(static_cast<double>(best)));
@@ -4109,6 +4217,9 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
                  (v.path_ft > 0 ? pf : "") + (v.walked_ft > 0 ? wf : "") + ", reach " + std::to_string(v.reach_cells) + ", " + std::to_string(v.adjacent_foes) +
                  " foes in reach, d100 " + std::to_string(v.roll100) + ")");
   if (m != AiMove::None && UseManeuver(cur, m)) ++g.ms.ai_moves;
+  // An ordinary attack it gets to this turn: a weapon action first, if one is worth a use against that foe.
+  if (m == AiMove::None && attack && (v.gap_cells <= v.reach_cells || (v.path_ft > 0 && v.path_ft <= v.move_ft)))
+    ArmBestAct(cur, s.target != -1 && Foes(s.target, cur) ? s.target : nearest);
 }
 
 // [gameplay] enemy_items: an enemy who carries something worth using now uses it as its turn's action. Asked once, before its
@@ -4251,11 +4362,31 @@ void DrawGlows(const std::vector<Glow>& glows, const std::vector<GlowOwner>& own
       engine::DrawWorldLine(static_cast<int>(q.x1), static_cast<int>(q.y1), static_cast<int>(q.x2), static_cast<int>(q.y2),
                             Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
 }
+// A weapon action's hit at x,y (the creature's feet now): its burst, and its sparks among the glows.
+void StrikeFx(const State::Fx& f, const StrikeLook& l, double ms, int x, int y, std::vector<engine::Burst>* bursts, std::vector<Glow>* glows) {
+  const float scale = StrikeScale(f.height), angle = StrikeAngle(f.x, f.y, f.ax, f.ay);
+  const StrikeTone& tone = *l.tone;
+  float dx, dy;
+  StrikeOffset(l.act, f.seed, scale, &dx, &dy);
+  const float cx = static_cast<float>(x) + dx, cy = static_cast<float>(y) - StrikeLift(f.height) + dy;
+  if (const double at = BurstMs(l, ms); at >= 0 && at < l.ms) {
+    const StrikeBurst s = BurstOf(l, at, f.seed, angle);
+    engine::Burst b{};
+    b.x = cx, b.y = cy, b.radius = l.radius * scale;
+    std::copy(s.a, s.a + 4, b.a), std::copy(s.b, s.b + 4, b.b), std::copy(s.c, s.c + 4, b.c), std::copy(s.t, s.t + 4, b.t);
+    std::copy(tone.hot, tone.hot + 3, b.hot), std::copy(tone.glow, tone.glow + 3, b.glow), std::copy(tone.deep, tone.deep + 3, b.deep);
+    b.slot = engine::CreatureDrawSlot(f.id);
+    b.feet_x = static_cast<float>(x), b.feet_y = static_cast<float>(y);
+    bursts->push_back(b);
+  }
+  StrikeSparks(l, tone, f.seed, ms, cx, cy, angle, scale, glows);
+}
 void DrawManeuverFx() {
   const uint32_t now = plat::Ticks32();
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 2000; }), g.fx.end());
   std::vector<Glow> glows;
   std::vector<GlowOwner> owners;
+  std::vector<engine::Burst> bursts;
   for (auto& f : g.fx) {
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
@@ -4280,18 +4411,36 @@ void DrawManeuverFx() {
       default:
         break;
     }
+    if (const BoltLook* l = BoltOf(f.kind)) BoltFlight(*l, ms, f.ax, f.ay - StrikeLift(70), x, y - StrikeLift(f.height > 1 ? f.height : 70), &glows);
+    if (const StrikeLook* l = f.elsewhere ? nullptr : StrikeOf(f.kind)) StrikeFx(f, *l, ms, x, y, &bursts, &glows);
     owners.push_back({f.id, x, y, glows.size()});
+  }
+  if (!bursts.empty()) {
+    engine::OcclusionWant();
+    engine::DrawBursts(bursts.data(), static_cast<int>(bursts.size()));
   }
   DrawGlows(glows, owners);
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
+// Whose maneuvers the hotbar lists: the party member whose turn it is; out of a fight the one selected (-1: nobody, or several).
+int32_t BarOwner() {
+  if (g.running) return PartySlot(g.current) >= 0 ? g.current : -1;
+  int32_t one = -1;
+  for (int32_t id : engine::PartyIds()) {
+    if (id == -1 || !engine::IsSelected(id)) continue;
+    if (one != -1) return -1;
+    one = id;
+  }
+  return one;
+}
 std::string ManeuverLua() {
+  const int32_t who = BarOwner();
   const bool on = g.running && g.maneuvers && PartyTurn() && !g.aoo.Active() && OrdersOk();
   Stance none;
   const Stance& st = on ? g.stance[g.current] : none;
   const auto b = [](bool v) { return v ? "true" : "false"; };
   std::string s = "pstfMv = {on=";
-  s += b(g.maneuvers);
+  s += b(g.maneuvers && (g.running || g.turn_based));  // out of a fight they show greyed out, in real time mode not at all
   s += ",run=";
   s += b(on && CanRun(g.econ));
   s += ",withdraw=";
@@ -4303,15 +4452,24 @@ std::string ManeuverLua() {
   s += ",armed=";
   s += b(on && st.takedown == Takedown::Trip);
   s += ",stacks=" + std::to_string(st.block_stacks);
-  // who may trip / block at all (the hotbar hides the button otherwise); known for a party member's turn
-  if (g.running && PartySlot(g.current) >= 0) {
+  s += ActsLua(on, who);
+  // who may trip / block at all (the hotbar hides the button otherwise)
+  if (who != -1) {
     s += ",mayTrip=";
-    s += b(MayTripId(g.current));
+    s += b(MayTripId(who));
     s += ",mayBlock=";
-    s += b(MayBlockId(g.current));
+    s += b(MayBlockId(who));
   }
   s += "}";
   return s;
+}
+// PSTF_MovesNow(): pstfMv out of a fight, as the hotbar is collected (in one UpdateHud sets it).
+int __cdecl LuaMovesNow(engine::LuaState*) {
+  if (g.running) return 0;
+  const std::string err = engine::LuaDoString(ManeuverLua().c_str());
+  static int told = 0;
+  if (!err.empty() && told++ < 3) Log("tbc: hotbar out of a fight: %s", err.c_str());
+  return 0;
 }
 
 
@@ -4604,7 +4762,7 @@ void ShowRoll(const engine::RollEvent& e, const std::string& who) {
   if (!g.running || !Contains(g.in, e.actor)) return;
   CLog("ROLL", who + (e.kind == engine::RollEvent::Save ? " saving throw" : " attacks " + Name(e.target)) + ": d20 " + std::to_string(e.roll) +
                    ", total " + std::to_string(e.total) + " -> " + (e.success ? "success" : "failure"));
-  ShowAttackDie(e);
+  if (!e.extra) ShowAttackDie(e);
 }
 void SayOdd(int32_t cur, const std::vector<OddNote>& odd);
 // New rolls from the engine hooks: an attack roll of a combatant settles the attack die.
@@ -4624,11 +4782,12 @@ void TakeRolls() {
     if (e.kind == engine::RollEvent::Save)
       Log("tbc: %s: save vs %s: roll %d (arg %d) %+d = %d, %s", Who(e.actor).c_str(), SaveTypeName(e.save_type), e.roll,
           e.save_arg, e.total - e.roll, e.total, e.success ? "saved" : "failed");
+    if (e.kind == engine::RollEvent::Save) NoteActSave(e.actor, e.success);
     if (e.kind == engine::RollEvent::Save && g.save_banner) AddSaveBanner(e);
     else if (e.kind == engine::RollEvent::Save && g.save_sounds) sound = true, sound_good = e.success;
     if (e.kind == engine::RollEvent::Attack && g.ctext) AttackCombatText(e);
     if (!g.running || !Contains(g.in, e.actor)) continue;
-    if (e.kind == engine::RollEvent::Attack && IsActing(e.actor)) {
+    if (e.kind == engine::RollEvent::Attack && !e.extra && IsActing(e.actor)) {
       const ActAs as(e.actor);
       g.econ.Swing();
       engine::SpriteInfo a;
@@ -4661,7 +4820,7 @@ void TakeRolls() {
         CLog("HITCHK", Name(e.actor) + ": natural " + std::to_string(e.natural) + "+ foreseen, rolled " + std::to_string(e.roll));
       }
     }
-    ShowAttackDie(e);
+    if (!e.extra) ShowAttackDie(e);  // the die stays with the swing's own target
   }
   if (sound) PlayResultSound(sound_good);
   if (g.dice_panel) DieSwingTick();
@@ -4788,7 +4947,13 @@ std::vector<Condition> ConditionsOf(int32_t id, const std::vector<ConditionEffec
 // What the player sees on the hover card and next to the portraits: the conditions first, then the spells and items with
 // timed effects, without those whose condition is already there.
 std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons) {
-  if (!g.conditions || !g.res) return StatusIconsOf(id, box, max_icons);
+  if (!g.conditions || !g.res) {
+    std::vector<StatusIconView> plain;
+    AddActIcons(id, box, max_icons, &plain);
+    for (StatusIconView& v : StatusIconsOf(id, box, max_icons))
+      if (plain.size() < max_icons) plain.push_back(std::move(v));
+    return plain;
+  }
   std::vector<StatusIconView> out, spells = StatusIconsOf(id, box, max_icons + 8);  // first: it names the parentless effects
   std::set<std::string> covered;
   const int round = std::max(1, static_cast<int>(g.effect_round_ticks));
@@ -4823,6 +4988,7 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
     if (c.def->name_ref < 0) v.label = ConditionLabel(*c.def);
     if (out.size() < max_icons) out.push_back(std::move(v));
   }
+  AddActIcons(id, box, max_icons, &out);
   for (StatusIconView& v : spells)
     if (out.size() < max_icons && !covered.count(v.parent)) out.push_back(std::move(v));
   return out;
@@ -4936,17 +5102,19 @@ void FillHover(HoverView* v) {
   }
   engine::CombatStats a, t;
   if (v->foe && me != -1 && engine::GetCombatStats(me, &a) && engine::GetCombatStats(id, &t)) {
+    const int armed = HitThac0(me, id);  // Trip, or a weapon action: its first roll
+    a.thac0 += armed;
     v->ac = t.ac;
     v->needs = NeedsToHit(a.thac0, t.ac);
     v->chance = HitChancePercent(a.thac0, t.ac);
     // The engine's own answer (a dry run of its Hit), asked again when the pair changes or every quarter second.
     static int32_t hit_me = -1, hit_id = -1;
     static uint32_t hit_t0 = 0;
-    static int hit_natural = 0;
+    static int hit_natural = 0, hit_armed = 0;
     const uint32_t hit_now = plat::Ticks32();
-    if (g.hover_engine && (me != hit_me || id != hit_id || hit_now - hit_t0 >= 250)) {
+    if (g.hover_engine && (me != hit_me || id != hit_id || armed != hit_armed || hit_now - hit_t0 >= 250)) {
       hit_natural = engine::HitNeeds(me, id);
-      hit_me = me, hit_id = id, hit_t0 = hit_now;
+      hit_me = me, hit_id = id, hit_armed = armed, hit_t0 = hit_now;
     }
     const int natural = g.hover_engine ? hit_natural : 0;
     if (natural) v->chance = HitChanceNatural(natural);
@@ -4976,7 +5144,7 @@ void UpdateStatusHud(engine::Screen scr) {
   std::string code = std::string(g.turn_based ? "pstfTurnBased = true" : "pstfTurnBased = false") +
                      (g.round_title ? " pstfRoundTitle = true" : " pstfRoundTitle = false") +
                      " if pstfHudGuard then pstfHudGuard() end";
-  if (!g.running) code += g.maneuvers ? " if pstfMv then pstfMv.on = true end" : " if pstfMv then pstfMv.on = false end";
+  if (!g.running) code += g.maneuvers ? " if pstfMv then pstfMv.on = true pstfMv.acts = nil end" : " if pstfMv then pstfMv.on = false pstfMv.acts = nil end";
   const bool world = scr == engine::Screen::World;
   if (world || scr == engine::Screen::Other) {
     const uint32_t ms = plat::Ticks32();
@@ -5845,6 +6013,7 @@ void OnTick(uint64_t frame) {
   const uint32_t back = g.have_time && now < g.last_time && !ClockSaysLoaded(g.last_time, now, guest) ? g.last_time - now : 0;
   g.last_time = now;
   g.have_time = true;
+  ActClock(now);
   g.round_ticks = engine::RoundLengthTicks() ? engine::RoundLengthTicks() : kRoundTicksPst;
 
   if (net::Role() == NetRole::Guest) FollowHost(now);
@@ -5914,6 +6083,7 @@ void OnTick(uint64_t frame) {
   SyncTurns();
   if (g.current == -1) return NetTick();
   if (g.maneuvers) ApplyTrips();
+  if (g_act.on) ActsTick();
   {
     const uint32_t ms = plat::Ticks32();
     g.tick_ms = std::min<uint32_t>(ms - g.tick_at, 100);
@@ -6217,15 +6387,13 @@ void ActingTick(uint32_t dt, uint32_t now) {
     g.prev_action = g.clog_action;
     g.clog_action = s.action;
   }
+  if (g.swing_from == kSwingUnseen) g.swing_from = engine::AttackRoundPos(cur);
   if (g.maneuvers) {
-    // The armed takedown's swing begins: its sound now, a slow wind-up (SpriteUpdate).
     const auto sit = g.stance.find(cur);
-    if (sit != g.stance.end() && sit->second.takedown != Takedown::None && !g.takedown_swung && !g.trip_pace.Active() &&
-        engine::IsAttackSequence(engine::SpriteSequence(cur))) {
-      g.trip_pace.Start(cur);
-      QueueSound("PFSNDTRP");
-      CLog("MOVE", Name(cur) + " " + TakedownName(sit->second.takedown) + " swing starts (slow wind-up)");
-    }
+    if (sit != g.stance.end() && sit->second.Armed() && !g.takedown_swung && !g.trip_pace.Active() &&
+        engine::IsAttackSequence(engine::SpriteSequence(cur)) &&
+        SwingBegan(g.swing_from, engine::AttackRoundPos(cur), [&](int p) { return engine::AttackCell(cur, p); }))
+      ArmedSwingStarts(cur);
   }
   // An attack of opportunity: the mover waits at the edge of the reach, its turn does not run.
   if (g.aoo.Active() && g.aoo.mover == cur) {
@@ -7843,12 +8011,13 @@ int __cdecl LuaBarScroll(engine::LuaState* L) {
 }
 
 // PSTF_Maneuver(name) -> true if the current creature took it: 'run', 'withdraw', 'block', 'trip' (toggles),
-// 'knockdown'. The hotbar's maneuver buttons call it.
+// 'knockdown', or a weapon action by its name in weapon_actions.h ('cleave', toggles). The hotbar's buttons call it.
 int __cdecl LuaManeuver(engine::LuaState* L) {
   const std::string n = engine::LuaStringArg(L, 1);
   const AiMove m = n == "run" ? AiMove::Run : n == "withdraw" ? AiMove::Withdraw : n == "block" ? AiMove::Block
                    : n == "trip" ? AiMove::Trip : n == "knockdown" ? AiMove::Knockdown : AiMove::None;
-  const bool ok = UseManeuver(g.current, m);
+  const WeaponAct a = ActNamed(n);
+  const bool ok = a != WeaponAct::None ? UseAct(g.current, a) : UseManeuver(g.current, m);
   Log("lua: PSTF_Maneuver(%s) -> %d", n.c_str(), ok ? 1 : 0);
   engine::LuaPushBool(L, ok);
   return 1;
@@ -8537,6 +8706,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.rat_pass") ok = RatPart(on);
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   else if (id == "tbc.hide_journal") g.hide_journal = on;
+  else if (id == kKeyWeaponActions) ok = ActsPart(on);
   else if (id == "tbc.bar_moves_only") g.moves_only = on, g.bar_t0 = 0;  // the hotbar is collected again at once
   else if (id == "tbc.bar_keys") engine::LuaDoString(on ? "pstfBarKeyTags = true" : "pstfBarKeyTags = false");
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
@@ -8848,8 +9018,8 @@ bool InstallTbc(const IniMap& ini) {
     // Trip, knockdown and block live in the engine's melee swing; knocked down = opcode 0 AC -4 (+4 to hit it).
     if (!g.rolls) g.rolls = engine::InstallRollHooks();
     if (g.rolls && engine::EffectsAvailable()) {
-      engine::SetMeleeHitFilter(&MeleeThac0, &MeleeOutcome);
-      // The trip swing's pace and the knocked-down poses live in every sprite's per-tick update.
+      engine::SetHitFilter(&HitThac0, &HitOutcome);
+      // The armed swing's pace and the knocked-down poses live in every sprite's per-tick update.
       if (!engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; trip pacing and prone poses off");
     } else {
       Log("tbc: maneuver hooks differ from the manifest (rolls %d, effects %d); maneuvers off", g.rolls ? 1 : 0,
@@ -8857,12 +9027,23 @@ bool InstallTbc(const IniMap& ini) {
       g.maneuvers = false;
     }
   }
+  if (IniBool(ini, kKeyWeaponActions, false)) {
+    ActsPart(true);
+    Log("tbc: weapon actions %s", g_act.on ? "on" : "off: they need the maneuvers");
+  }
+  if (g.maneuvers) RegisterLive(kKeyWeaponActions, &LiveTbc);
   engine::InstallDeathHook(&OnProtagonistDeath);
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
   g.confusion_hook = engine::InstallConfusionDie(&WhenConfusionRolls, &ConfusionRolled);
   if (!g.confusion_hook) Log("tbc: confusion die call differs from the manifest; confused creatures keep the engine's clock");
   if (!RatPart(g_rat_pass)) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
+  dev::AddLuaFunction("PSTF_ActUses", &LuaActUses);
+  dev::AddLuaFunction("PSTF_WeaponActs", &LuaWeaponActs);
+  dev::AddLuaFunction("PSTF_MovesNow", &LuaMovesNow);
+  dev::AddLuaFunction("PSTF_ActTargets", &LuaActTargets);
+  dev::AddLuaFunction("PSTF_ActSounds", &LuaActSounds);
+  dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);

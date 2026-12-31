@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "core/bleeding.h"
+#include "core/hit_fx.h"
 #include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
@@ -135,7 +137,7 @@ void UpdateDrips(uint64_t area, float dt) {
   if (!g_set.drips || !area || !engine::HudAvailable()) return;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
     if (sp.area != area || sp.max_hp <= 0) continue;
-    const float rate = DripRate(sp.hp, sp.max_hp);
+    const float rate = WoundDripRate(sp.hp, sp.max_hp, HasOpenWound(sp.id));
     if (rate <= 0.0f) {
       g_drips.Forget(sp.id);
       g_drip_stage.erase(sp.id);
@@ -150,8 +152,8 @@ void UpdateDrips(uint64_t area, float dt) {
     const int stage = int(rate);
     auto it = g_drip_stage.find(sp.id);
     if (it == g_drip_stage.end() || it->second != stage) {
-      Log("gore: %X (%s) bleeds at %d/%d hp, drips %.2f/s", static_cast<unsigned>(sp.id), MaterialName(mat), sp.hp,
-          sp.max_hp, rate);
+      Log("gore: %X (%s) bleeds at %d/%d hp%s, drips %.2f/s", static_cast<unsigned>(sp.id), MaterialName(mat), sp.hp,
+          sp.max_hp, HasOpenWound(sp.id) ? " from an open wound" : "", rate);
       g_drip_stage[sp.id] = stage;
     }
     int th = engine::SpriteTextHeight(sp.id);
@@ -190,6 +192,23 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   if (crit) ++g_crits;
   if (Bleeds(e.mat)) g_drops += BloodDrops(severity, crit);
   g_last_material = MaterialName(e.mat);
+}
+
+// core/hit_fx.h: Lacerate and Rend tear a wound open.
+bool SprayBlood(int32_t id, float angle, int cuts) {
+  engine::SpriteInfo sp;
+  if (!g_on || !g_set.custom_blood || !engine::GetSprite(id, &sp)) return false;
+  HitEvent e;
+  e.mat = g_table.Of(std::max(0, engine::SpriteAnimId(id)));
+  if (!Bleeds(e.mat)) return false;
+  e.x = float(sp.x), e.y = float(sp.y);
+  e.height = Height(e.mat);
+  e.severity = 3;
+  e.dir = angle < 0 ? angle + 6.2831853f : angle;  // below 0 = any way
+  e.owner = id;
+  g_ps.Tear(e, cuts);
+  ++g_hits;
+  return true;
 }
 
 bool OnBlood(const engine::BloodEvent& e);
@@ -548,6 +567,7 @@ bool Install(const IniMap& ini) {
   Log("gore: %zu animation armor values, %zu ANIM rows, %zu ARMOR rows", g_table.armor_of_anim.size(),
       g_table.anim_rows.size(), g_table.armor_rows.size());
   net::On(net::NetMsg::Blood, &FarBlood);
+  g_spray_blood = &SprayBlood;
   if (!engine::InstallBloodHook(&OwnBlood)) {
     Log("gore: off, CGameSprite::AddBlood does not match");
     return false;

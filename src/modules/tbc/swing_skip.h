@@ -16,6 +16,17 @@ inline bool StartsSwing(int code) { return code >= 10 && code <= 14; }
 // ended in it) and would play on without its hit.
 inline bool MidSwing(int code, int next) { return !StartsSwing(code) && (next == 7 || next == 9); }
 
+constexpr int kSwingUnseen = -100;  // the position at the turn's start, not looked at yet
+// Is the attack animation that shows now a swing of this turn? Else it is what is left of one its last turn ended in: it plays
+// out without a hit, and an armed swing (Trip, the weapon actions) must not take it for its own. `from` = where the round stood as
+// the turn began: a swing's first cell must have come since then.
+template <class CodeFn>
+bool SwingBegan(int from, int pos, CodeFn code) {
+  for (int p = pos < from ? 0 : from + 1; p <= pos; ++p)
+    if (p >= 0 && StartsSwing(code(p))) return true;
+  return false;
+}
+
 constexpr int kNewAttackRound = -2;  // the engine's own mark: CGameSprite::Attack starts a new round, speed rolled again
 
 // For a creature that shows no attack animation. `pos` = ticks into the round now; the engine adds 1, then reads that cell. Returns the position to write: `pos` = leave it.

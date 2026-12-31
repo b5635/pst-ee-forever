@@ -221,8 +221,8 @@ TEST_CASE("tbc aoo lookahead: a running step past the reach edge still provokes,
   CHECK(!StepLeavesReach(rx, ry, 200, 126, later, reach, kAooLookAheadPx));
 }
 
-TEST_CASE("tbc trip pace: half-speed wind-up, 2x follow-through, ends with the attack sequence") {
-  TripPace p;
+TEST_CASE("tbc armed swing pace: half-speed wind-up, 2x follow-through, ends with the attack sequence") {
+  SwingPace p;
   CHECK(p.Updates(true) == 1);  // inactive: one update a tick
   p.Start(0x180018);
   int sum = 0;
@@ -236,7 +236,7 @@ TEST_CASE("tbc trip pace: half-speed wind-up, 2x follow-through, ends with the a
   CHECK(p.Updates(false) == 1);  // the attack sequence ended: normal pace
   CHECK(!p.Active());
   p.Start(1);
-  for (uint32_t i = 0; i <= TripPace::kCapTicks; ++i) p.Updates(true);
+  for (uint32_t i = 0; i <= SwingPace::kCapTicks; ++i) p.Updates(true);
   CHECK(!p.Active());  // capped
 }
 

@@ -7,6 +7,16 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Added
+- **Weapon actions.** In turn-based fights each kind of weapon has two special attacks, like in Baldur's Gate 3. Axes get Cleave and Lacerate,
+  hammers Mighty Strike and Concussive Blow, clubs and maces Sunder Armor and Concussive Blow, Dak'kon's blade and other swords Cleave and Mighty
+  Strike, daggers and punch daggers Precise Strike and Lacerate, fists and Fall-from-Grace Flurry of Blows and Concussive Blow. Ignus has Flare and
+  Fire Blast, Morte Chomp and Rend, Nordom Steady Shot and Piercing Shot. Pick one on the hotbar and attack: it counts for the first attack of the
+  round. Each has its own 2 uses until you rest. Rings show who Cleave and Piercing Shot will hit, and enemies use them too. Creatures without weapons have
+  one: Rend for claws, Chomp for teeth and Brutal Slam for heavy bodies, up to 3 times when they have many hit points. Every action's
+  hit has its own burst of light and sparks: blue when it leaves a penalty, gold when it doesn't. Lacerate and Rend spray blood, Ignus' two set
+  the target ablaze, Morte's Chomp snaps shut in two rows of sparks, and Nordom's shots fly as bolts of light. `[gameplay]
+  weapon_actions`, on by default, on the Gameplay page. The text over the target says how it went, as for Trip ("Cleave: Missed", "Failed" or "Success"), and whatever stays
+  on it (bleeding, worse THAC0 or AC) shows as a status icon with the rounds left.
 - **Rogues start fights hidden.** When a fight starts, every thief in your party tries to hide, as if it were dark and nobody had seen them
   yet. It's the game's own stealth roll with its best odds (a skill of 40 hides 60% of the time, 80 nearly always), so a skilled rogue can open
   with a backstab. Works for part-time thieves like Annah, in real time and in turn-based fights. `[gameplay] rogue_stealth`, on by default, on

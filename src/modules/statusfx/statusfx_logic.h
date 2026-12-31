@@ -59,6 +59,7 @@ enum class Fx : uint8_t {
   Fear, Stun, StunLoop, Blind, Acid, Sonic, Mantle,
   Confuse,  // a loop: swirling rings and stars over the head while the creature is confused
   Burn, Spectral, Frost, Rime, Shock, Corrode, Toxin, Daze,
+  Blast, Flare,  // Burn's fire for Ignus' weapon actions: a bursting fireball; flames that shoot up the body, blue at the heart
   Count
 };
 const char* FxName(Fx f);

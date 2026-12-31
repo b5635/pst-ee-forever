@@ -23,6 +23,7 @@
 #include "engine/sprites.h"
 #include "engine/ui_point.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/spellarea/foot_rings.h"
 #include "modules/spellarea/spell_area.h"
 #include "platform/platform.h"
 
@@ -271,21 +272,9 @@ void DrawFloor() {
   if (!engine::DrawAreaGlow(Ground(g_last.area), rgb, g_set.dim ? 0.35f : 1.0f, a, t)) return Failed();
   if (!g_set.marks) return;
   std::vector<engine::PathMarkDraw> marks;
-  for (const Taken& k : g_last.taken) {
-    const bool helps = Helps(g_last.area) && k.friendly;
-    engine::SpriteInfo s;
-    if (!engine::GetSprite(k.id, &s) || !s.renderable) continue;
-    if (!k.friendly && engine::PartyVisBits(k.id) == 0) continue;  // in the fog: the ring would give it away
-    int x = s.x, y = s.y;
-    engine::InterpDrawPos(k.id, &x, &y);
-    // a UI mark (gl_world UiMarkBegin): shown as drawn, not lit with the floor, so no night colours
-    const float c[3] = {helps ? 0.36f : 1.0f, helps ? 0.86f : k.friendly ? 0.20f : 0.72f, helps ? 0.66f : k.friendly ? 0.12f : 0.32f};
-    marks.push_back({engine::PathMark::Ring, float(x), float(y), 27.0f, {c[0], c[1], c[2]}, a});
-  }
-  if (marks.empty()) return;
-  const bool mark = engine::UiMarkBegin(nullptr);
-  engine::DrawPathMarks(marks.data(), static_cast<int>(marks.size()), t);
-  if (mark) engine::UiMarkEnd();
+  for (const Taken& k : g_last.taken)
+    AddFootRing(&marks, k.id, !k.friendly ? RingTone::Foe : Helps(g_last.area) ? RingTone::Helped : RingTone::Friend, a);
+  DrawFootRings(marks, t);
 }
 
 void DrawOver() {

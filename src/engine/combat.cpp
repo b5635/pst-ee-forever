@@ -768,6 +768,7 @@ std::vector<EffectView> TimedEffects(int32_t id) {
     EffectView v;
     v.opcode = R<int32_t>(eff + sym::kOffEffOpcode);
     v.type = R<uint32_t>(eff + sym::kOffEffType);
+    v.param1 = R<int32_t>(eff + sym::kOffEffParam1);
     if (ClockedType(v.type)) v.left = static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffTick) - now);
     out.push_back(v);
   });
@@ -1597,16 +1598,16 @@ uint8_t HookHit(uint8_t site, void* self, void* target, void* item, int ability,
   return r;
 }
 
-MeleeThac0Fn g_melee_thac0 = nullptr;
-MeleeOutcomeFn g_melee_outcome = nullptr;
-// Swing's melee Hit call (sym::kMeleeHitSites): a takedown's THAC0 for this one roll, then blocked or tripping
-// hits do no damage (Swing goes down its miss branch, lin 4EAC10 L560-561).
+HitThac0Fn g_hit_thac0 = nullptr;
+HitOutcomeFn g_hit_outcome = nullptr;
+bool g_extra_hit = false;  // inside ExtraHit
+// Swing's Hit calls: a maneuver's or weapon action's THAC0 for this one roll, then blocked or tripping hits do no damage
+// (Swing goes down its miss branch, lin 4EAC10 L560-561).
 uint8_t HookHitFiltered(uint8_t site, void* self, void* target, void* item, int ability, int* crit, int a6) {
-  const bool melee = (sym::kMeleeHitSites >> site) & 1;
-  if (!melee || (!g_melee_thac0 && !g_melee_outcome)) return HookHit(site, self, target, item, ability, crit, a6);
+  if (!g_hit_thac0 && !g_hit_outcome) return HookHit(site, self, target, item, ability, crit, a6);
   const int32_t a = IdOf(self), t = IdOf(target);
   const uint64_t p = reinterpret_cast<uint64_t>(self);
-  const int add = g_melee_thac0 && p ? g_melee_thac0(a, t) : 0;
+  const int add = g_hit_thac0 && p ? g_hit_thac0(a, t) : 0;
   uint64_t thac0 = 0;
   int16_t before = 0;
   if (add && PlausiblePtr(p)) {
@@ -1618,8 +1619,13 @@ uint8_t HookHitFiltered(uint8_t site, void* self, void* target, void* item, int 
   uint8_t r = HookHit(site, self, target, item, ability, crit, a6);
   if (thac0) W<int16_t>(thac0, before);
   RollEvent* e = g_rolls.size() > n0 ? &g_rolls.back() : nullptr;
-  const int roll = e && e->actor == a ? e->roll : 0;
-  const uint8_t out = g_melee_outcome ? g_melee_outcome(a, t, r != 0, roll) : 0;
+  HitRoll h;
+  h.hit = r != 0;
+  h.roll = e && e->actor == a ? e->roll : 0;
+  h.crit = r && crit && *crit;
+  h.ranged = !((sym::kMeleeHitSites >> site) & 1);
+  h.extra = g_extra_hit;
+  const uint8_t out = g_hit_outcome ? g_hit_outcome(a, t, h) : 0;
   if (out && r) {
     r = 0;
     if (crit) *crit = 0;
@@ -1778,15 +1784,57 @@ bool InstallHitDryRun() {
   return g_dry_ok;
 }
 
+namespace {
+// The weapon in hand (CItem*), 0 = none.
+uint64_t SelectedItem(uint64_t sprite) {
+  const uint64_t items = PlausiblePtr(sprite) ? R<uint64_t>(sprite + sym::kOffSpriteItems) : 0;
+  if (!PlausiblePtr(items)) return 0;
+  const uint64_t item = R<uint64_t>(items + 8ull * R<uint8_t>(sprite + sym::kOffSpriteWeaponSlot));
+  return PlausiblePtr(item) ? item : 0;
+}
+struct ExtraCall {
+  uint8_t site, hit;
+  void *self, *target, *item;
+  int ability, crit;
+};
+void RollExtra(uint64_t p) {
+  ExtraCall& c = *reinterpret_cast<ExtraCall*>(p);
+  c.hit = HookHitSite(c.site, c.self, c.target, c.item, c.ability, &c.crit, 0);
+}
+uint8_t MeleeSite() {
+  uint8_t n = 0;
+  while (!((sym::kMeleeHitSites >> n) & 1)) ++n;
+  return n;
+}
+}  // namespace
+
+bool ExtraHit(int32_t attacker, int32_t target, bool ranged, bool* hit, bool* crit) {
+  *hit = *crit = false;
+  // Hit's own symbols and the weapon's place in the sprite are checked with the dry run (InstallHitDryRun).
+  const uint64_t p = g_hit && g_dry_ok ? LookupSprite(attacker) : 0, t = g_hit && g_dry_ok ? LookupSprite(target) : 0;
+  const uint64_t item = SelectedItem(p);
+  if (!item || !PlausiblePtr(t)) return false;
+  ExtraCall c{ranged ? uint8_t{0} : MeleeSite(), 0, reinterpret_cast<void*>(p), reinterpret_cast<void*>(t),
+              reinterpret_cast<void*>(item), R<uint16_t>(p + sym::kOffSpriteWeaponAbility), 0};
+  const size_t n0 = g_rolls.size();
+  g_extra_hit = true;
+  const bool ok = GuardedCall(&RollExtra, reinterpret_cast<uint64_t>(&c));
+  g_extra_hit = false;
+  for (size_t i = n0; i < g_rolls.size(); ++i) g_rolls[i].extra = true;
+  if (!ok) {
+    Log("combat: an extra attack roll of %X faulted", static_cast<unsigned>(attacker));
+    return false;
+  }
+  *hit = c.hit != 0, *crit = c.crit != 0;
+  return true;
+}
+
 int HitNeeds(int32_t attacker, int32_t target) {
   const uint64_t p = g_dry_ok ? LookupSprite(attacker) : 0, t = g_dry_ok ? LookupSprite(target) : 0;
-  if (!PlausiblePtr(p) || !PlausiblePtr(t)) return 0;
-  const uint64_t items = R<uint64_t>(p + sym::kOffSpriteItems);
-  if (!PlausiblePtr(items)) return 0;
-  const uint64_t item = R<uint64_t>(items + 8ull * R<uint8_t>(p + sym::kOffSpriteWeaponSlot));
-  if (!PlausiblePtr(item)) return 0;
-  // An armed Trip swings at -2 (HookHitFiltered adds it for the real roll).
-  const int add = g_melee_thac0 ? g_melee_thac0(attacker, target) : 0;
+  const uint64_t item = SelectedItem(p);
+  if (!item || !PlausiblePtr(t)) return 0;
+  // An armed Trip swings at -2, a weapon action at its own (HookHitFiltered adds it for the real roll).
+  const int add = g_hit_thac0 ? g_hit_thac0(attacker, target) : 0;
   const uint64_t thac0 = Stats(p) + sym::kOffStatThac0;
   const int16_t before = R<int16_t>(thac0);
   if (add) W<int16_t>(thac0, static_cast<int16_t>(before + add));
@@ -1826,9 +1874,9 @@ bool SilenceSaveFeedback() {
   return g_save_silent;
 }
 
-void SetMeleeHitFilter(MeleeThac0Fn thac0_add, MeleeOutcomeFn outcome) {
-  g_melee_thac0 = thac0_add;
-  g_melee_outcome = outcome;
+void SetHitFilter(HitThac0Fn thac0_add, HitOutcomeFn outcome) {
+  g_hit_thac0 = thac0_add;
+  g_hit_outcome = outcome;
 }
 void SetMeleeHitListener(MeleeHitFn fn) { g_melee_hit = fn; }
 
@@ -2647,6 +2695,7 @@ AddFloaterFn g_add_floater = nullptr;
 DamageApplyFn g_damage_apply = nullptr;
 FloaterFn g_floater_fn = nullptr;
 DamageFn g_damage_fn = nullptr;
+WeaponDamageFn g_weapon_damage = nullptr;
 // The damage effect being applied (nested applies keep the outer one's after they return).
 struct DamageCtx {
   int32_t target = -1;
@@ -2676,6 +2725,10 @@ int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
     g_damage.sprite = PlausiblePtr(sp) ? sp : 0;
     g_damage.hp0 = g_damage.sprite ? R<int16_t>(sp + sym::kOffSpriteHp) : 0;
     g_damage.dice = R<uint32_t>(e + sym::kOffEffDiceNum) || R<uint32_t>(e + sym::kOffEffDiceSize);
+    if (const int n = R<int32_t>(e + sym::kOffEffParam1); g_weapon_damage && !g_damage.dice && g_damage.parent_type != 1 && n > 0 &&
+                                                          !(R<uint32_t>(e + sym::kOffEffParam2) & 0xFFFF))
+      if (const int to = g_weapon_damage(g_damage.target, R<int32_t>(e + sym::kOffEffSourceId), g_damage.bits, n); to != n && to > 0)
+        W<int32_t>(e + sym::kOffEffParam1, to);
   }
   const int64_t r = g_damage_apply(effect, sprite);
   const DamageCtx cur = g_damage;
@@ -2756,6 +2809,11 @@ bool EnsureDamageHook() {
 }  // namespace
 
 bool WatchDamage() { return EnsureDamageHook(); }
+bool SetWeaponDamageFilter(WeaponDamageFn fn) {
+  if (!EnsureDamageHook()) return false;
+  g_weapon_damage = fn;
+  return true;
+}
 
 bool CurrentDamage(int32_t target, DamageNow* out) {
   if (!g_damage.on || !g_damage.sprite || g_damage.target != target) return false;

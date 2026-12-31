@@ -172,6 +172,10 @@ void Particles::TrimDecals() {
 void Particles::Simulate(float dt) {
   if (dt <= 0.0f) return;
   for (Particle& q : p) {
+    if (q.wait > 0) {
+      q.wait -= dt;
+      continue;
+    }
     q.age += dt;
     switch (q.kind) {
       case Kind::Spark:
@@ -256,6 +260,11 @@ float DripRate(int hp, int max_hp) {
   const float r = float(hp) / float(max_hp);
   if (r >= 0.75f) return 0.0f;
   return 0.5f + 4.5f * (0.75f - r) / 0.75f;
+}
+
+float WoundDripRate(int hp, int max_hp, bool open_wound) {
+  const float rate = DripRate(hp, max_hp);
+  return open_wound && hp > 0 && max_hp > 0 ? std::max(3.0f, rate * 1.8f) : rate;
 }
 
 int DripClock::Step(int32_t id, float rate, float dt) {
@@ -454,8 +463,85 @@ void Particles::Hit(const HitEvent& e) {
   }
 }
 
+void Particles::Tear(const HitEvent& e, int cuts) {
+  if (!Bleeds(e.mat)) return;
+  const float dir = e.dir >= 0 ? e.dir : rng.Range(0.0f, 2.0f * kPi);
+  // A drop from `from` px along the cut and `up` px over its middle, thrown the way `ang` at `speed` along the floor.
+  const auto drop = [&](float from, float up, float ang, float speed, float vz, float size, float wait) {
+    if (!Room()) return;
+    Particle q;
+    q.kind = Kind::Blood;
+    q.x = e.x + std::cos(dir) * from + rng.Range(-1.0f, 1.0f);
+    q.y = e.y + std::sin(dir) * from * 0.6f + rng.Range(-1.0f, 1.0f);
+    q.z = std::max(4.0f, e.height + up);
+    q.vx = std::cos(ang) * speed;
+    q.vy = std::sin(ang) * speed * 0.6f;
+    q.vz = vz;
+    q.life = 4.0f;  // until it lands
+    q.owner = e.owner;
+    q.seed = rng.Next();
+    q.size = size;
+    q.wait = wait;
+    q.r = rng.Range(0.42f, 0.6f), q.g = rng.Range(0.0f, 0.04f), q.b = rng.Range(0.01f, 0.04f);  // Hit's red
+    q.a = 0.95f;
+    p.push_back(q);
+  };
+  const auto mist = [&](float up, float wait) {
+    if (!Room()) return;
+    Particle q;
+    q.kind = Kind::Dust;
+    q.x = e.x + rng.Range(-5.0f, 5.0f), q.y = e.y, q.z = e.height + up;
+    q.vx = std::cos(dir) * 30.0f, q.vy = std::sin(dir) * 18.0f;
+    q.life = rng.Range(0.35f, 0.55f);
+    q.size = rng.Range(3.5f, 5.5f);
+    q.wait = wait;
+    q.owner = e.owner;
+    q.r = 0.5f, q.g = q.b = 0.03f, q.a = 0.42f;
+    p.push_back(q);
+  };
+  if (cuts <= 1) {
+    // The blade goes from low on one side to high on the other, and the blood follows it: three ribbons, each slower than the
+    // one before, that bend over as they fall.
+    for (int ribbon = 0; ribbon < 3; ++ribbon) {
+      const int n = 46 - 10 * ribbon;
+      const float slow = 1.0f - 0.24f * float(ribbon);
+      for (int i = 0; i < n; ++i) {
+        const float s = (float(i) + rng.Next() * 0.8f) / float(n);
+        const float ang = dir + (s - 0.55f) * 1.5f, speed = (70.0f + 175.0f * std::sin(kPi * (0.15f + 0.75f * s))) * slow;
+        drop((s - 0.5f) * 20.0f, (s - 0.5f) * 30.0f, ang + rng.Range(-0.03f, 0.03f), speed * (1.05f - 0.32f * rng.Next() * rng.Next()),
+             (25.0f + 190.0f * s) * slow * rng.Range(0.88f, 1.08f), rng.Range(0.4f, 1.05f) * (1.15f - 0.55f * s), 0.10f * s + 0.02f * float(ribbon));
+      }
+    }
+    for (int i = 0; i < 26; ++i) {  // fine specks ahead of it
+      const float s = rng.Next();
+      drop((s - 0.5f) * 20.0f, (s - 0.5f) * 30.0f, dir + (s - 0.55f) * 1.7f, rng.Range(170.0f, 330.0f), 40.0f + 200.0f * s, rng.Range(0.16f, 0.34f), 0.10f * s);
+    }
+    for (int i = 0; i < 4; ++i) mist(float(i - 2) * 7.0f, 0.03f * float(i));
+  } else {
+    for (int c = 0; c < cuts; ++c) {
+      const float off = float(c) - 0.5f * float(cuts - 1), wait = 0.08f * float(c);
+      const float ang = dir + off * 0.55f, reach = 1.0f - 0.10f * std::fabs(off);
+      for (int spurt = 0; spurt < 2; ++spurt) {  // a long jet, then a weaker one as the heart beats
+        const int n = spurt ? 12 : 26;
+        const float k = spurt ? 0.55f : 1.0f;
+        for (int i = 0; i < n; ++i) {
+          const float s = (float(i) + rng.Next()) / float(n);
+          drop(off * 4.0f, off * -9.0f, ang + rng.Range(-0.035f, 0.035f), (45.0f + 215.0f * s) * reach * k * rng.Range(0.9f, 1.05f), (60.0f + 125.0f * s) * k * rng.Range(0.9f, 1.08f),
+               rng.Range(0.6f, 1.1f) * (1.0f - 0.5f * s), wait + 0.26f * float(spurt) + 0.05f * (1.0f - s));
+        }
+      }
+      for (int i = 0; i < 8; ++i)
+        drop(off * 4.0f, off * -9.0f, ang + rng.Range(-0.3f, 0.3f), rng.Range(120.0f, 280.0f), rng.Range(30.0f, 170.0f), rng.Range(0.16f, 0.32f), wait);
+      mist(off * -9.0f, wait);
+    }
+  }
+  for (int i = 0; i < 12; ++i)  // the rest runs down
+    drop(rng.Range(-6.0f, 6.0f), rng.Range(-10.0f, 4.0f), dir, rng.Range(0.0f, 28.0f), rng.Range(-20.0f, 20.0f), rng.Range(0.5f, 1.1f), rng.Range(0.05f, 0.4f));
+}
+
 Shape ShapeOf(const Particle& q) {
   Shape s{};
+  if (q.wait > 0) return s;
   const float t = q.life > 0 ? q.age / q.life : 1.0f;
   s.x = q.x;
   s.y = q.y - q.z;

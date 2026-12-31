@@ -167,6 +167,24 @@ struct NetPair {
   }
 };
 
+// What a weapon action does to a creature of another PC (weapon_actions.inl ActMsg): the attacker's PC to the target's; its
+// debuff icon and its open wound are told to everybody.
+struct NetAct {
+  NetId target, attacker;
+  uint32_t act = 0, what = 0;
+  int32_t value = 0;
+  uint32_t type = 0;
+  std::string Pack() const {
+    NetWriter w(NetMsg::WeaponAct);
+    w.Id(target), w.Id(attacker), w.U8(act), w.U8(what), w.I32(value), w.U32(type);
+    return w.Bytes();
+  }
+  bool Read(NetReader& r) {
+    target = r.Id(), attacker = r.Id(), act = r.U8(), what = r.U8(), value = r.I32(), type = r.U32();
+    return r.Done();
+  }
+};
+
 // A line of combat text over a creature (combat_text.h CtSeg).
 struct NetText {
   NetId id;
@@ -190,19 +208,20 @@ struct NetRoll {
   NetId actor, target;
   bool save = false, success = false, crit = false, sure = false, helpless = false;
   bool quiet = false;  // no "Miss!" (a takedown's own words said it)
+  bool extra = false;  // no swing of its own (Cleave, Piercing Shot): no attack die
   int roll = 0, total = 0, needs = 0, save_type = 0;
   uint32_t outcome = 0;
   std::string Pack() const {
     NetWriter w(NetMsg::Roll);
     w.Id(actor), w.Id(target);
-    w.U8((save ? 1 : 0) | (success ? 2 : 0) | (crit ? 4 : 0) | (sure ? 8 : 0) | (helpless ? 16 : 0) | (quiet ? 32 : 0));
+    w.U8((save ? 1 : 0) | (success ? 2 : 0) | (crit ? 4 : 0) | (sure ? 8 : 0) | (helpless ? 16 : 0) | (quiet ? 32 : 0) | (extra ? 64 : 0));
     w.I32(roll), w.I32(total), w.I32(needs), w.U8(static_cast<uint32_t>(save_type)), w.U8(outcome);
     return w.Bytes();
   }
   bool Read(NetReader& r) {
     actor = r.Id(), target = r.Id();
     const uint32_t f = r.U8();
-    save = f & 1, success = f & 2, crit = f & 4, sure = f & 8, helpless = f & 16, quiet = f & 32;
+    save = f & 1, success = f & 2, crit = f & 4, sure = f & 8, helpless = f & 16, quiet = f & 32, extra = f & 64;
     roll = r.I32(), total = r.I32(), needs = r.I32(), save_type = static_cast<int>(r.U8()), outcome = r.U8();
     return r.Done();
   }

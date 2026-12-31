@@ -75,6 +75,7 @@ struct EffectView {
   int opcode = 0;
   uint32_t type = 0;
   int32_t left = 0;  // ticks to expiry (absolute/delayed types), else 0
+  int32_t param1 = 0;
 };
 std::vector<EffectView> TimedEffects(int32_t id);
 // Timed effects with their parent spell/item (status icons).
@@ -324,6 +325,7 @@ struct RollEvent {
                         // auto-hit weapon or a target stopped in time, with no FeedBack 4 (lin 4C29F0 L199, L419-427)
   bool helpless = false;  // sure: the target has STATE_HELPLESS 0x20 (held, unconscious)
   bool foreseen = true; // attack: the roll's verdict agreed with `natural`
+  bool extra = false;   // attack: rolled by ExtraHit, no swing of its own
 };
 constexpr int kHideRoll = 5;  // RollEvent::save_type: CGameSprite::Hide or CheckModal said "Hide Succeeded" / "Hide Failed"
 // Floating text: every CFloatMessage the engine lists (CGameArea::AddToFloaterList, symbols.h kRvaAddFloater) is
@@ -357,6 +359,10 @@ bool CurrentDamage(int32_t target, DamageNow* out);
 // with InstallFloaterHook (either installs it).
 using DamageFn = void (*)(int32_t target, uint32_t bits, int amount);
 bool InstallDamageListener(DamageFn fn);
+// Before a weapon's blow or shot takes its hit points (a damage effect without dice that is no spell's: the swing carries the
+// finished number): fn(target, source, damage type bits, amount) -> the amount to apply. On the target's PC. Game thread.
+using WeaponDamageFn = int (*)(int32_t target, int32_t source, uint32_t bits, int amount);
+bool SetWeaponDamageFilter(WeaponDamageFn fn);
 // After CScreenWorld::StartDeath (the protagonist died and gets up: the engine has queued a party LeaveAreaLUA to
 // the revival point or the Mortuary, symbols.h kRvaStartDeath), fn runs on the game thread.
 using DeathFn = void (*)();
@@ -385,12 +391,23 @@ std::vector<SpellCast> TakeSpellCasts();  // the casts that went off since the l
 int SpellCasts(int32_t id);  // spells the engine cast for it since the hook went on; -1 without the hook
 std::vector<RollEvent> TakeRollEvents();
 
-// Melee swings (Swing's first Hit call, the melee branch): `thac0_add(attacker, target)` is added to the
-// attacker's THAC0 for that one roll (trip: +2); after the engine's roll, `outcome(attacker, target, hit,
-// d20)` may turn a hit into no damage (1 blocked, 2 takedown; 0 = as rolled). Needs InstallRollHooks.
-using MeleeThac0Fn = int (*)(int32_t attacker, int32_t target);
-using MeleeOutcomeFn = uint8_t (*)(int32_t attacker, int32_t target, bool hit, int roll);
-void SetMeleeHitFilter(MeleeThac0Fn thac0_add, MeleeOutcomeFn outcome);
+// Weapon swings and shots (Swing's Hit calls): `thac0_add(attacker, target)` is added to the attacker's THAC0 for that one roll
+// (trip: +2 is -2 to hit) and for HitNeeds; after the engine's roll, `outcome(attacker, target, roll)` may turn a hit into no
+// damage (1 blocked, 2 takedown; 0 = as rolled). Needs InstallRollHooks.
+struct HitRoll {
+  bool hit = false;
+  int roll = 0;         // the d20, 0 = the engine hit without rolling
+  bool crit = false;
+  bool ranged = false;  // a shot, not a melee swing
+  bool extra = false;   // rolled by ExtraHit, not by a swing
+};
+using HitThac0Fn = int (*)(int32_t attacker, int32_t target);
+using HitOutcomeFn = uint8_t (*)(int32_t attacker, int32_t target, const HitRoll& roll);
+void SetHitFilter(HitThac0Fn thac0_add, HitOutcomeFn outcome);
+// One more attack roll of the attacker's selected weapon against another creature, by the engine's own Hit, outside a swing
+// (Cleave, Piercing Shot): the feedback, the filters above and the roll event (RollEvent::extra) come as for a swing; the
+// damage is the caller's. `ranged` as the swing it belongs to. False: no roll could be made.
+bool ExtraHit(int32_t attacker, int32_t target, bool ranged, bool* hit, bool* crit);
 // Every melee swing that hits and does its damage (not a blocked one, not a takedown), real time and turn-based, sure hits
 // on the helpless too. Called inside Swing, before the damage: note it and act on the next frame. Needs InstallRollHooks.
 using MeleeHitFn = void (*)(int32_t attacker, int32_t target);

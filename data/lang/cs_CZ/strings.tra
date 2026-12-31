@@ -328,6 +328,37 @@ Akce: 1 (akce kola)
 Trvání: do začátku dalšího tahu
 
 Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý takový útok se stane jedním blokem. Když by útok zblízka válečníka zasáhl, utratí se blok: válečník hodí 1d20 + 4 proti svému THAC0, jako útok proti obrannému číslu 4. Pokud hod uspěje a padlé číslo je alespoň tak vysoké jako hod útočníka, úder je neškodně odvrácen. Přirozená 1 vždy selže a přirozená 20 vždy uspěje.~
+@move.act_head = ~Akce: první útok v kole
+Použití: 2 do příštího odpočinku~
+@move.act_left = ~{0} (zbývá {1} ze 2 použití)~
+@move.act_armed = ~{0} připraveno: zaútočte na nepřítele (klikněte znovu pro zrušení)~
+@move.cleave = ~Rozmáchnutí~
+@move.cleave_desc = ~Jeden široký švih zasáhne cíl a až 3 nepřátele v jeho blízkosti. Na každého se hází zvlášť na útok i na zranění a každý utrpí poloviční zranění. Kruhy ukazují, koho útok zasáhne.~
+@move.lacerate = ~Rozervání~
+@move.lacerate_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak krvácí: na začátku každého ze svých příštích 2 kol ztratí 2 životy.~
+@move.mighty = ~Mocný úder~
+@move.brutal_slam = ~Drtivý náraz~
+@move.mighty_desc = ~Pokud útok zasáhne, hází se na zranění dvakrát a platí vyšší výsledek.~
+@move.concussive = ~Omračující rána~
+@move.concussive_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak má na 2 kola postih 2 k THAC0.~
+@move.sunder = ~Rozbití zbroje~
+@move.sunder_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak má na 2 kola postih 1 k obrannému číslu.~
+@move.flare = ~Oslnění~
+@move.flare_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti kouzlům, jinak má na 3 kola postih 1 k THAC0.~
+@move.fireblast = ~Ohnivý výbuch~
+@move.fireblast_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti kouzlům, jinak utrpí dalších 1d4 zranění ohněm.~
+@move.chomp = ~Kousnutí~
+@move.chomp_desc = ~Pokud kousnutí zasáhne, způsobí o 1d3 větší zranění.~
+@move.rend = ~Trhání~
+@move.rend_desc = ~Kousnutí způsobí běžné zranění. Pokud zasáhne, cíl krvácí: na začátku každého ze svých příštích 2 kol ztratí 1 život. Záchranný hod není.~
+@move.precise = ~Přesný úder~
+@move.precise_desc = ~Útok má bonus +2 k hodu na útok.~
+@move.flurry = ~Smršť ran~
+@move.flurry_desc = ~Postava získá v tomto kole jeden útok navíc, ale všechny útoky kola mají postih -2 k hodu na útok.~
+@move.steady = ~Klidná střela~
+@move.steady_desc = ~Výstřel má bonus +2 k hodu na útok.~
+@move.piercing = ~Průrazná střela~
+@move.piercing_desc = ~Šipka proletí každým, kdo stojí v cestě k cíli, celkem nejvýš 3 tvory. Na každého se hází zvlášť na útok i na zranění a každý utrpí poloviční zranění. Kruhy ukazují, koho útok zasáhne.~
 
 // ---- ct
 @ct.miss = ~Minul!~
@@ -850,6 +881,50 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 - Skrytí zůstanou 3 kola. Potom hra háže každá 3 kola znovu podle svých běžných pravidel, v tahových soubojích na začátku jejich tahu.
 - V tahových soubojích skrytý zloděj nedělá příležitostné útoky, takže o prvním úderu rozhoduješ ty.
 - Platí pro zloděje a každého, kdo je zlodějem zčásti, třeba pro Annah, nebo pro Bezejmenného, dokud je zlodějem. Funguje v reálném čase i v tahových soubojích.~
+@opt.gameplay.weapon_actions.title = ~Zbraňové akce~
+@opt.gameplay.weapon_actions.blurb = ~Každý druh zbraně má v tahových soubojích dva zvláštní útoky, jako v Baldur's Gate 3. Každý můžete použít dvakrát, než si odpočinete, a nepřátelé je používají také.~
+@opt.gameplay.weapon_actions.details = ~Vyberte akci na rychlé liště a pak zaútočte. Platí pro první útok toho kola, další útoky jsou běžné. Číslo na tlačítku ukazuje zbývající použití. Každá akce má svá vlastní 2 použití.
+
+# Sekery
+- Rozmáchnutí: zasáhne cíl a až 3 nepřátele poblíž, každého za poloviční zranění.
+- Rozervání: cíl krvácí za 2 zranění na začátku svých příštích 2 kol. Záchranný hod proti smrti tomu zabrání.
+
+# Kladiva
+- Mocný úder: hází na zranění dvakrát a vezme vyšší výsledek.
+- Omračující rána: postih 2 k THAC0 cíle na 2 kola. Záchranný hod proti smrti tomu zabrání.
+
+# Kyje a palcáty
+- Rozbití zbroje: postih 1 k obrannému číslu cíle na 2 kola. Záchranný hod proti smrti tomu zabrání.
+- Omračující rána.
+
+# Dak'konova čepel a jiné meče
+- Rozmáchnutí.
+- Mocný úder.
+
+# Dýky a pěstní dýky
+- Přesný úder: +2 na zásah.
+- Rozervání.
+
+# Pěsti, pěstní zbraně a Fall-from-Grace
+- Smršť ran: jeden útok navíc v tomto kole, ale všechny útoky mají -2 na zásah.
+- Omračující rána.
+
+# Ignus
+- Oslnění: postih 1 k THAC0 cíle na 3 kola. Záchranný hod proti kouzlům tomu zabrání.
+- Ohnivý výbuch: o 1d4 větší zranění ohněm. Záchranný hod proti kouzlům tomu zabrání.
+
+# Morte
+- Kousnutí: o 1d3 větší zranění.
+- Trhání: cíl krvácí za 1 zranění na začátku svých příštích 2 kol. Bez záchranného hodu.
+
+# Nordom
+- Klidná střela: +2 na zásah.
+- Průrazná střela: proletí až 3 tvory v cestě, každého za poloviční zranění.
+
+# Tvorové bez zbraní
+- Trhání pro drápy, Kousnutí pro zuby a Drtivý náraz pro těžká těla, který působí jako Mocný úder. Čím víc životů tvor má, tím častěji: až 3krát.
+
+Kruhy pod nepřáteli ukazují, koho zasáhne Rozmáchnutí a Průrazná střela. V soubojích v reálném čase se nic nemění.~
 @opt.gameplay.enemy_items.title = ~Nepřátelé používají předměty~
 @opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany, obvazy a triky, a taky je používají. Co mají, záleží na jejich úrovni, povolání a na tom, co jsou zač.~
 @opt.gameplay.enemy_items.details = ~- Předměty mají jen lidé a jim podobní: lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové a Thokola. Ghúlové a další nemrtví, běsi, zvířata a konstrukty nikdy. Krysodlaci mají jen Třikrát slepé amulety.
@@ -1750,6 +1825,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
 @ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 5 sekund ochromená (1 ztracený tah v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
 @ini.gameplay.rogue_stealth = ~Zloději začínají boj skrytí: když začne boj, každý zloděj v družině (i bojovník-zloděj a podobně) se zkusí skrýt, jako by byla tma a nikdo ho ještě neviděl. Je to vlastní hod hry na skrytí s nejlepší šancí: k100 minus 20 proti dovednosti Skrytí. Skrytí zůstanou 3 kola, nebo dokud nezaútočí. Reálný čas i tahy. 0 = původní hra: skryjí se, když jim to řekneš.~
+@ini.gameplay.weapon_actions = ~Zbraňové akce: v tahových soubojích má každý druh zbraně dva zvláštní útoky, jako v Baldur's Gate 3. Vyberete je na rychlé liště před útokem a platí pro první útok kola. Každá akce má do odpočinku svá vlastní 2 použití, uložená hra si je pamatuje. Sekery: Rozmáchnutí, Rozervání. Kladiva: Mocný úder, Omračující rána. Kyje a palcáty: Rozbití zbroje, Omračující rána. Dak'konova čepel a jiné meče: Rozmáchnutí, Mocný úder. Dýky a pěstní dýky: Přesný úder, Rozervání. Pěsti, pěstní zbraně a Fall-from-Grace: Smršť ran, Omračující rána. Ignus: Oslnění, Ohnivý výbuch. Morte: Kousnutí, Trhání. Nordom: Klidná střela, Průrazná střela. Nepřátelé je používají také. Vyžaduje [tbc] maneuvers. 0 = původní hra: zbraně jen útočí běžně.~
 @ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Krysodlaci mají jen Třikrát slepé amulety. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Pravidla hry v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
 @ini.gameplay.enemy_items_chance = ~Jak často mají předměty, v procentech tabulky: 100 = jak je uvedeno, 50 = o polovinu méně často, 200 = dvakrát častěji.~
 @ini.gameplay.enemy_items_recover = ~Šance v procentech, že si můžeš vzít předmět, který nepřítel dostal a nepoužil. Zbytek zmizí s majitelem. 0 = nikdy žádný nenajdeš, 100 = vždycky. Předmětů z původní hry se to netýká.~

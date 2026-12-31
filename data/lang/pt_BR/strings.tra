@@ -328,6 +328,37 @@ Ação: 1 (a ação da rodada)
 Duração: Até o início do próximo turno
 
 O combatente abre mão dos ataques que restam na rodada para aparar. Cada um desses ataques vira um bloqueio. Quando um ataque corpo a corpo for acertar o combatente, um bloqueio é gasto: o combatente rola 1d20 + 4 contra o próprio TAC0, como um ataque contra Classe de Armadura 4. Se essa jogada tiver sucesso e o dado igualar ou superar a jogada do atacante, o golpe é desviado sem dano. Um 1 natural sempre falha e um 20 natural sempre tem sucesso.~
+@move.act_head = ~Ação: O primeiro ataque da rodada
+Usos: 2 até o próximo descanso~
+@move.act_left = ~{0} (restam {1} de 2 usos)~
+@move.act_armed = ~{0}: pronto, ataque um inimigo (clique de novo para cancelar)~
+@move.cleave = ~Golpe amplo~
+@move.cleave_desc = ~Um único golpe largo atinge o alvo e até 3 inimigos perto dele. Cada um tem sua própria jogada de ataque e de dano, e cada um sofre metade do dano. Anéis mostram quem será atingido.~
+@move.lacerate = ~Lacerar~
+@move.lacerate_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sangra: perde 2 pontos de vida no início de cada uma das suas próximas 2 rodadas.~
+@move.mighty = ~Golpe poderoso~
+@move.brutal_slam = ~Pancada brutal~
+@move.mighty_desc = ~Se o ataque acertar, o dano é rolado duas vezes e vale o resultado maior.~
+@move.concussive = ~Pancada atordoante~
+@move.concussive_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sofre 2 pontos de penalidade no TAC0 por 2 rodadas.~
+@move.sunder = ~Quebrar armadura~
+@move.sunder_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sofre 1 ponto de penalidade na Classe de Armadura por 2 rodadas.~
+@move.flare = ~Clarão~
+@move.flare_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra magia ou sofre 1 ponto de penalidade no TAC0 por 3 rodadas.~
+@move.fireblast = ~Rajada de fogo~
+@move.fireblast_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra magia ou sofre mais 1d4 pontos de dano de fogo.~
+@move.chomp = ~Abocanhar~
+@move.chomp_desc = ~Se a mordida acertar, causa mais 1d3 pontos de dano.~
+@move.rend = ~Dilacerar~
+@move.rend_desc = ~A mordida causa o dano normal. Se acertar, o alvo sangra: perde 1 ponto de vida no início de cada uma das suas próximas 2 rodadas. Não há teste de resistência.~
+@move.precise = ~Golpe preciso~
+@move.precise_desc = ~O ataque recebe +2 na jogada de ataque.~
+@move.flurry = ~Rajada de golpes~
+@move.flurry_desc = ~O personagem ganha um ataque a mais nesta rodada, mas todos os ataques da rodada têm penalidade de -2 na jogada de ataque.~
+@move.steady = ~Tiro firme~
+@move.steady_desc = ~O tiro recebe +2 na jogada de ataque.~
+@move.piercing = ~Tiro perfurante~
+@move.piercing_desc = ~O virote atravessa quem estiver no caminho até o alvo, até 3 criaturas ao todo. Cada uma tem sua própria jogada de ataque e de dano, e cada uma sofre metade do dano. Anéis mostram quem será atingido.~
 
 // ---- ct
 @ct.miss = ~Errou!~
@@ -850,6 +881,50 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 - Eles ficam escondidos por 3 rodadas. Depois o jogo rola de novo a cada 3 rodadas pelas regras normais, no início do turno deles em combates por turnos.
 - Em combates por turnos um ladrão escondido não faz ataques de oportunidade, então você decide quando atacar.
 - Vale para ladrões e para quem é ladrão em parte, como Annah, ou o Sem Nome enquanto for ladrão. Funciona em tempo real e em combates por turnos.~
+@opt.gameplay.weapon_actions.title = ~Ações de arma~
+@opt.gameplay.weapon_actions.blurb = ~Cada tipo de arma ganha dois ataques especiais nos combates por turnos, como em Baldur's Gate 3. Você pode usar cada um duas vezes até descansar, e os inimigos também usam.~
+@opt.gameplay.weapon_actions.details = ~Escolha uma na barra de atalhos e depois ataque. Ela vale para o primeiro ataque daquela rodada, e os seguintes são normais. O número no botão mostra os usos restantes. Cada ação tem seus próprios 2 usos.
+
+# Machados
+- Golpe amplo: atinge o alvo e até 3 inimigos perto dele, cada um com metade do dano.
+- Lacerar: o alvo sangra 2 de dano no início das suas próximas 2 rodadas. Um teste de resistência contra morte evita.
+
+# Martelos
+- Golpe poderoso: rola o dano duas vezes e fica com o maior.
+- Pancada atordoante: 2 pontos de penalidade no TAC0 do alvo por 2 rodadas. Um teste de resistência contra morte evita.
+
+# Clavas e maças
+- Quebrar armadura: 1 ponto de penalidade na Classe de Armadura do alvo por 2 rodadas. Um teste de resistência contra morte evita.
+- Pancada atordoante.
+
+# Lâmina de Dak'kon e outras espadas
+- Golpe amplo.
+- Golpe poderoso.
+
+# Adagas e adagas de punho
+- Golpe preciso: +2 para acertar.
+- Lacerar.
+
+# Punhos, armas de punho e Fall-from-Grace
+- Rajada de golpes: um ataque a mais nesta rodada, mas todos com -2 para acertar.
+- Pancada atordoante.
+
+# Ignus
+- Clarão: 1 ponto de penalidade no TAC0 do alvo por 3 rodadas. Um teste de resistência contra magia evita.
+- Rajada de fogo: mais 1d4 de dano de fogo. Um teste de resistência contra magia evita.
+
+# Morte
+- Abocanhar: mais 1d3 de dano.
+- Dilacerar: o alvo sangra 1 de dano no início das suas próximas 2 rodadas. Sem teste de resistência.
+
+# Nordom
+- Tiro firme: +2 para acertar.
+- Tiro perfurante: atravessa até 3 criaturas no caminho, cada uma com metade do dano.
+
+# Criaturas sem armas
+- Dilacerar para garras, Abocanhar para dentes e Pancada brutal para corpos pesados, que funciona como Golpe poderoso. Quanto mais pontos de vida a criatura tem, mais vezes ela pode: até 3.
+
+Anéis sob os inimigos mostram quem Golpe amplo e Tiro perfurante vão atingir. Nada muda nos combates em tempo real.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~
 @opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
 @opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, animais e constructos nunca. Homens-rato só levam Amuletos do Triplo Cegueira.
@@ -1750,6 +1825,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 5 segundos (1 turno perdido num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
 @ini.gameplay.rogue_stealth = ~Ladrões começam as lutas escondidos: quando uma luta começa, cada ladrão do seu grupo (guerreiros-ladrões e afins também) tenta se esconder, como se estivesse escuro e ninguém o tivesse visto ainda. É a rolagem do próprio jogo com as melhores chances: 1d100 menos 20 contra a perícia Furtividade. Eles ficam escondidos por 3 rodadas ou até atacarem. Tempo real e por turnos. 0 = original: eles se escondem quando você manda.~
+@ini.gameplay.weapon_actions = ~Ações de arma: nos combates por turnos, cada tipo de arma tem dois ataques especiais, como em Baldur's Gate 3. Você os escolhe na barra de atalhos antes de atacar, e eles valem para o primeiro ataque da rodada. Cada ação tem seus próprios 2 usos até o próximo descanso, e o jogo salvo se lembra deles. Machados: Golpe amplo, Lacerar. Martelos: Golpe poderoso, Pancada atordoante. Clavas e maças: Quebrar armadura, Pancada atordoante. Lâmina de Dak'kon e outras espadas: Golpe amplo, Golpe poderoso. Adagas e adagas de punho: Golpe preciso, Lacerar. Punhos, armas de punho e Fall-from-Grace: Rajada de golpes, Pancada atordoante. Ignus: Clarão, Rajada de fogo. Morte: Abocanhar, Dilacerar. Nordom: Tiro firme, Tiro perfurante. Os inimigos também usam. Precisa de [tbc] maneuvers. 0 = original: as armas só fazem ataques normais.~
 @ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Homens-rato só levam Amuletos do Triplo Cegueira. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Regras do jogo das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
 @ini.gameplay.enemy_items_chance = ~Com que frequência têm itens, em porcentagem da tabela: 100 = como está, 50 = metade das vezes, 200 = o dobro.~
 @ini.gameplay.enemy_items_recover = ~A chance, em porcentagem, de você poder pegar um item que um inimigo recebeu e não usou. O resto se perde com o dono. 0 = você nunca encontra nenhum, 100 = sempre. Os itens do jogo original não são afetados.~

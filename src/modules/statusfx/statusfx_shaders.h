@@ -6,6 +6,38 @@
 
 namespace pstf::statusfx {
 
+// Sprites of the small atlas.
+inline const char* kSpriteVs = R"(#version 130
+uniform vec2 u_target;
+out vec2 v_uv;
+out vec4 v_col;
+void main() {
+  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
+  v_uv = gl_MultiTexCoord0.xy;
+  v_col = gl_Color;
+}
+)";
+// The occlusion gate (issue #2, same as kFsStrip): u_occ holds, per pixel, the draw slot of the
+// frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
+// (u_owner, -1 = unknown) is in front of it, so venom stays behind a creature in front of its owner.
+inline const char* kSpriteFs = "#version 130\n" PSTF_WALL_GLSL R"(
+uniform sampler2D u_tex;
+uniform sampler2D u_occ;
+uniform float u_owner;
+uniform int u_occ_on;
+in vec2 v_uv;
+in vec4 v_col;
+void main() {
+  vec4 t = texture(u_tex, v_uv);
+  if (WallHides()) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0) {
+    float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
+    if (front > u_owner) discard;
+  }
+  gl_FragColor = vec4(t.rgb * v_col.rgb, t.a * v_col.a);
+}
+)";
+
 // Flipbooks. v_col = tint * alpha, alpha. mono: the art's brightness in the tint, white-hot on top.
 // The occlusion gate (issue #2, same as the module's kFs): u_occ holds, per pixel, the draw slot of the
 // frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner

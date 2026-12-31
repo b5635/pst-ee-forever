@@ -77,3 +77,12 @@ TEST_CASE("tbc swing skip: past the last swing a new round, with no swing at all
   CHECK(Skip(kOneSlow, -1) == -1);  // the engine starts its round itself
   CHECK(Skip(kOneSlow, kNewAttackRound) == kNewAttackRound);
 }
+
+TEST_CASE("swing skip: an armed swing begins with the engine's own, not with what is left of the last turn's") {
+  const int row[] = {0, 0, 0, 0, 0, 0, 10, 7, 7, 9, 8, 8, 0, 0, 0, 0};
+  const auto code = [&](int p) { return p >= 0 && p < 16 ? row[p] : 0; };
+  CHECK(!SwingBegan(2, 5, code) && SwingBegan(2, 6, code) && SwingBegan(5, 9, code) && SwingBegan(kNewAttackRound, 6, code));
+  CHECK(!SwingBegan(6, 6, code) && !SwingBegan(6, 7, code) && !SwingBegan(8, 15, code));  // it began in the turn before
+  CHECK(!SwingBegan(12, 3, code) && SwingBegan(12, 7, code));                              // a new attack round
+  CHECK(!SwingBegan(0, kNewAttackRound, code));
+}

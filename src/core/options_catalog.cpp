@@ -305,6 +305,53 @@ const std::vector<Feature>& RawFeatures() {
        "- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.\n"
        "- Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in "
        "turn-based fights."},
+      {"gameplay.weapon_actions", "gameplay", "Weapon actions",
+       "Each kind of weapon gets two special attacks in turn-based fights, like in Baldur's Gate 3. You can use each one twice "
+       "until you rest, and enemies use them too.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "Pick one on the hotbar, then attack. It counts for the first attack of that round, and the attacks after it are normal. "
+       "The number on the button shows the uses left. Each action has its own 2 uses.\n"
+       "\n"
+       "# Axes\n"
+       "- Cleave: hits the target and up to 3 enemies close to it, for half damage each.\n"
+       "- Lacerate: the target bleeds for 2 damage at the start of its next 2 rounds. A save vs. death avoids it.\n"
+       "\n"
+       "# Hammers\n"
+       "- Mighty Strike: rolls the damage twice and takes the higher result.\n"
+       "- Concussive Blow: a 2-point penalty to the target's THAC0 for 2 rounds. A save vs. death avoids it.\n"
+       "\n"
+       "# Clubs and maces\n"
+       "- Sunder Armor: a 1-point penalty to the target's Armor Class for 2 rounds. A save vs. death avoids it.\n"
+       "- Concussive Blow.\n"
+       "\n"
+       "# Dak'kon's blade and other swords\n"
+       "- Cleave and Mighty Strike.\n"
+       "\n"
+       "# Daggers and punch daggers\n"
+       "- Precise Strike: +2 to hit.\n"
+       "- Lacerate.\n"
+       "\n"
+       "# Fists, fist weapons and Fall-from-Grace\n"
+       "- Flurry of Blows: one more attack this round, but every attack is at -2 to hit.\n"
+       "- Concussive Blow.\n"
+       "\n"
+       "# Ignus\n"
+       "- Flare: a 1-point penalty to the target's THAC0 for 3 rounds. A save vs. spell avoids it.\n"
+       "- Fire Blast: 1d4 more fire damage. A save vs. spell avoids it.\n"
+       "\n"
+       "# Morte\n"
+       "- Chomp: 1d3 more damage.\n"
+       "- Rend: the target bleeds for 1 damage at the start of its next 2 rounds. No save.\n"
+       "\n"
+       "# Nordom\n"
+       "- Steady Shot: +2 to hit.\n"
+       "- Piercing Shot: passes through up to 3 creatures on its way, for half damage each.\n"
+       "\n"
+       "# Creatures without weapons\n"
+       "- Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature "
+       "has, the more often it can: up to 3 times.\n"
+       "\n"
+       "Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights."},
       // the card draws the table of core/foe_items.h
       {"gameplay.enemy_items", "gameplay", "Enemies use items",
        "The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on "
@@ -1526,6 +1573,7 @@ const std::vector<Dependency>& Dependencies() {
       {"hires.preload_effects", {"hires.effects", "hires.animations"}},
       {"hires.preload_pages", {"hires.areas"}},
       {"locks.retry_hours", {"locks.rolls"}},
+      {"gameplay.weapon_actions", {"tbc.maneuvers"}},
       {"gameplay.enemy_items_chance", {"gameplay.enemy_items"}},
       {"gameplay.enemy_items_recover", {"gameplay.enemy_items"}},
       {"rolls.die_3d", {"dialogue.rolls", "locks.rolls"}},
