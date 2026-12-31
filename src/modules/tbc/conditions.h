@@ -155,6 +155,15 @@ struct StatusEvent {
   bool on = false;
   std::string key, label;
 };
+// The sounds of one look at everybody ([sound] wear_off, paralyze): one each, however many creatures it happened to.
+struct StatusSounds {
+  bool wore_off = false, paralyzed = false;
+  void Add(const StatusEvent& e) {
+    if (!e.on) wore_off = true;
+    else if (e.key == "#Paralyzed") paralyzed = true;
+  }
+};
+constexpr uint32_t kWearOffGapMs = 1000;  // a spell's icon goes one look before its condition does: heard once
 class StatusWatch {
  public:
   static constexpr int64_t kSettleTicks = 15;  // a creature just met: what it has was there before (effects need a tick to count)

@@ -121,6 +121,34 @@ TEST_CASE("status watch: two spells of one name are said once, and end when the 
   CHECK(e.size() == 1 && !e[0].on && e[0].key == "SPWI102A");
 }
 
+TEST_CASE("status sounds: paralysis starting, anything ending, once a look") {
+  StatusWatch w;
+  const std::map<std::string, std::string> none, held = {{"SPWI307", "@3"}, {"#Paralyzed", "Paralyzed"}}, bless = {{"SPPR101", "@1"}},
+                                           blind = {{"#Blinded", "@4"}};
+  const auto look = [&](int64_t now, const std::map<std::string, std::string>& have, const std::set<std::string>& quiet = {}) {
+    StatusSounds s;
+    for (const StatusEvent& e : w.Step(9, now, have, quiet)) s.Add(e);
+    return s;
+  };
+  look(0, none);
+  StatusSounds s = look(20, held, {"SPWI307"});
+  CHECK(s.paralyzed && !s.wore_off);
+  s = look(24, held, {"SPWI307"});  // it goes on: silent
+  CHECK(!s.paralyzed && !s.wore_off);
+  s = look(28, none);  // a condition has ended after two looks
+  CHECK(!s.paralyzed && !s.wore_off);
+  s = look(32, none);
+  CHECK(!s.paralyzed && s.wore_off);
+  s = look(36, bless);  // a buff that starts makes neither
+  CHECK(!s.paralyzed && !s.wore_off);
+  s = look(40, blind);  // it ends; another condition starts
+  CHECK(!s.paralyzed && s.wore_off);
+  StatusWatch met;  // paralyzed before the party met it: no news
+  StatusSounds m;
+  for (const StatusEvent& e : met.Step(9, 0, held, {})) m.Add(e);
+  CHECK(!m.paralyzed && !m.wore_off);
+}
+
 TEST_CASE("conditions: the hover card gets a label where the game has no word") {
   StatusIconView v;
   v.bam = "SP032C";

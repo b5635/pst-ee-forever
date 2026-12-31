@@ -1604,6 +1604,15 @@ constexpr uint64_t kVaSearchThreadMain = 0x1402AEAB0ull;
 inline constexpr uint8_t kSlotAIUpdateBytes[] = {0x30, 0x43, 0x3B, 0x40, 0x01, 0x00, 0x00, 0x00};
 inline constexpr uint8_t kAIUpdateBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x55, 0x41};
 constexpr uint32_t kRvaSlotAIUpdate = 0x649340, kRvaAIUpdate = 0x3B4330;
+// CGameSprite::SetCursor(int) (lin 5534F0, win 1403E67C0; vtable win slot 21, lin 22): the cursor over a creature. Cursor 12
+// (the axe) over a hostile one in state 0 (CInfGame +0x78B0) when CInfGame +0xA2B0 (count of the selected group's members)
+// is not 0 (win 1403E69D6), or in state 2 with cursor mode 12. The cursor object: CBaldurChitin +0x10C0 (win 1403E69EF, the
+// name field before the game pointer; lin +0x1110), its shape CInfCursor +0x558 (win 1402CE29C, lin 3611CD).
+inline constexpr uint8_t kSlotSpriteCursorBytes[] = {0xC0, 0x67, 0x3E, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kSpriteSetCursorBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57};
+inline constexpr uint8_t kSpriteCursorSelBytes[] = {0x80, 0xBE, 0xB0, 0xA2, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaSlotSpriteCursor = 0x6493D0, kRvaSpriteSetCursor = 0x3E67C0, kRvaSpriteCursorSel = 0x3E69D6;
+constexpr uint32_t kOffGameSelectedCount = 0xA2B0, kOffChitinCursor = 0x10C0, kOffCursorShape = 0x558;
 // CGameAnimationTypePlanescapeCharacter::SetSequence(short) lin 47C040 / win 1403AB4F0, vtable +0x170
 // (140647220): picks the cycle word +0x1CE8 (walk: 4 = run cycle while IsRunning, else 5; die 1/5 -> 10..12)
 // and the current CVidCell* +0xCD0 (`CVidCell::FrameSet(*(a1+3280), 0)`). The run/walk cycle is chosen here
@@ -2669,6 +2678,9 @@ inline constexpr Symbol kData[] = {
     PSTF_SYM("AnimPst.vtbl.GetSndWalk", kRvaSlotSndWalk, kSlotSndWalkBytes, "lin 4574B0 / win 140395480; vtable win 1406470B0 +0xE0 / lin +0xE8"),
     PSTF_SYM("AnimPst.vtbl.GetSndWalkFreq", kRvaSlotSndWalkFreq, kSlotSndWalkFreqBytes, "lin 49BAB0 / win 140395590; vtable win +0xE8 / lin +0xF0"),
     PSTF_SYM("AnimPst.vtbl.SetSequence", kRvaSlotAnimSetSeq, kSlotAnimSetSeqBytes, "vtable win 1406470B0 +0x170"),
+    PSTF_SYM("CGameSprite.vtbl.SetCursor", kRvaSlotSpriteCursor, kSlotSpriteCursorBytes, "vtable win 140649328 slot 21 / lin slot 22"),
+    PSTF_SYM("CGameSprite::SetCursor", kRvaSpriteSetCursor, kSpriteSetCursorBytes, "lin 5534F0"),
+    PSTF_SYM("CGameSprite::SetCursor/selected", kRvaSpriteCursorSel, kSpriteCursorSelBytes, "cmp byte [game+0A2B0h], 0; lin 5537CC"),
     PSTF_SYM("CGameSprite.vtbl.AIUpdate", kRvaSlotAIUpdate, kSlotAIUpdateBytes, "vtable win 140649328 slot 3"),
     PSTF_SYM("CBaldurChitin.vtbl.AsyncUpdate", kRvaSlotChitinAsync, kSlotChitinAsyncBytes,
              "vtable win 140620308 slot 29 / lin E44D78 slot 29"),

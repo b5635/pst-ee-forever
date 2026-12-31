@@ -3,6 +3,7 @@
 
 #include "mini_test.h"
 #include "modules/tbc/order_watch.h"
+#include "modules/tbc/walk_log.h"
 
 using namespace pstf::tbc;
 
@@ -59,12 +60,12 @@ TEST_CASE("order watch: walks straight up instead") {
   std::vector<OddNote> odd;
   Pt p{1000, 1000};
   w.Clicked(AttackEast());
-  Walk(&w, &p, 12, 0, -6, 7, &odd);  // 72 px = 6 ft: still within what the line may cut
+  Walk(&w, &p, 6, 0, -6, 7, &odd);  // 36 px = 3 ft: still within what the line may cut
   CHECK(odd.empty());
   Walk(&w, &p, 3, 0, -6, 7, &odd);
   CHECK(odd.size() == 1);
   CHECK(odd[0].what == Odd::WalkOff);
-  Walk(&w, &p, 50, 0, -6, 7, &odd);  // 32.5 ft walked, more than 17 * 1.4 + 5
+  Walk(&w, &p, 56, 0, -6, 7, &odd);  // 32.5 ft walked, more than 17 * 1.4 + 5
   CHECK(odd.size() == 2);
   CHECK(odd[1].what == Odd::Longer);
   CHECK(Idle(&w, p, 20, &odd));
@@ -157,4 +158,118 @@ TEST_CASE("order watch: End closes it once") {
   w.Clicked(AttackEast());
   CHECK(w.End());
   CHECK(!w.End());
+}
+
+namespace {
+struct Walker {
+  WalkLog log;
+  WalkLog::Report r;
+  Pt at{1000, 1000};
+  std::vector<Pt> way;
+  bool over = false;
+  void Tick(int dx, int dy, bool path = true, bool detour = false, bool held = false) {
+    at.x += dx, at.y += dy;
+    WalkLog::In in;
+    in.at = at, in.moved = FeetBetween(at.x - dx, at.y - dy, at.x, at.y);
+    in.path = path, in.detour = detour, in.held = held, in.way = &way;
+    over = log.Step(in, &r) || over;
+  }
+  void Walk(int steps, int dx, int dy) {
+    for (int i = 0; i < steps; ++i) Tick(dx, dy), Tick(0, 0);  // a step lands every other tick
+  }
+  void Stop() {
+    way.clear();
+    for (int i = 0; i < 14; ++i) Tick(0, 0, false);
+  }
+};
+}  // namespace
+
+TEST_CASE("walk log: a straight walk in two parts is smooth") {
+  Walker w;
+  w.way = {{1160, 1000}};
+  w.Tick(0, 0);
+  w.Walk(18, 8, 0);
+  w.way = {{1160, 1000}, {1160, 1120}};  // the engine plans the rest: no other way
+  w.Walk(2, 8, 0);
+  w.Walk(10, 0, 8);
+  CHECK(!w.over);
+  w.Stop();
+  CHECK(w.over);
+  CHECK(w.r.Smooth());
+  CHECK(w.r.ways == 0);
+  CHECK(w.r.feet > 16.0);
+}
+
+TEST_CASE("walk log: a stop between two legs, held for an attack of opportunity is none") {
+  Walker w;
+  w.way = {{1400, 1000}};
+  w.Tick(0, 0);
+  w.Walk(5, 8, 0);
+  for (int i = 0; i < 9; ++i) w.Tick(0, 0, true, false, true);
+  w.Walk(5, 8, 0);
+  for (int i = 0; i < 5; ++i) w.Tick(0, 0, false, true);
+  w.Walk(5, 8, 0);
+  w.Stop();
+  CHECK(w.r.pauses.size() == 1u);
+  CHECK(w.r.pauses[0].at.x == 1080);
+  CHECK(w.r.pauses[0].ticks >= 5);
+  CHECK(!w.r.Smooth());
+}
+
+TEST_CASE("walk log: turned round and off its way") {
+  Walker w;
+  w.way = {{1400, 1000}};
+  w.Tick(0, 0);
+  w.Walk(6, 8, 0);
+  w.way = {{1000, 1060}, {900, 1100}};
+  w.Walk(10, -8, 8);
+  w.Stop();
+  CHECK(w.r.turned_back == 1);
+  CHECK(w.r.off_ft > 5.0);
+  CHECK(w.r.ways == 1);
+}
+
+TEST_CASE("walk log: a jump is no walk") {
+  CHECK(IsJump(11.2, 1));
+  CHECK(!IsJump(2.0, 1));
+  CHECK(!IsJump(6.0, 3));
+}
+
+TEST_CASE("walk log: a way planned anew as it sets off is its way") {
+  for (const bool told : {true, false}) {
+    WalkLog w;
+    WalkLog::Report r;
+    const std::vector<Pt> first{{1000, 1200}}, then{{1200, 1000}};
+    WalkLog::In in;
+    in.path = true;
+    in.at = {1000, 1000}, in.way = &first;
+    w.Step(in, &r);
+    in.at = {1000, 1006}, in.moved = 0.5;
+    w.Step(in, &r);
+    if (told) w.Replanned(in.at);
+    in.way = &then;
+    for (int x = 1016; x <= 1200; x += 16) in.at = {x, 1000}, in.moved = 1, w.Step(in, &r);
+    CHECK(w.End(&r));
+    CHECK((r.off_ft <= kOffWayFt) == told);
+  }
+}
+
+TEST_CASE("walk log: many short stops are no smooth walk, held on purpose is no stop") {
+  for (const int stand : {1, 2, 5}) {  // ticks per step: 1 = a plain walk, 2 = it hesitates at each, 5 = held for four
+    WalkLog w;
+    WalkLog::Report r;
+    const std::vector<Pt> way{{1400, 1000}};
+    WalkLog::In in;
+    in.path = true, in.way = &way, in.at = {1000, 1000};
+    w.Step(in, &r);
+    for (int x = 1016; x <= 1400; x += 16) {
+      in.at = {x, 1000}, in.moved = 1, in.held = false, in.ticks = 0;  // the step comes between two ticks
+      w.Step(in, &r);
+      in.moved = 0, in.ticks = 1;
+      for (int i = 0; i < stand; ++i) in.held = stand == 5 && i > 0, w.Step(in, &r);
+    }
+    CHECK(w.End(&r));
+    CHECK(r.Slow() == (stand == 2));
+    CHECK(r.held == (stand == 5 ? 100 : 0));
+  }
 }

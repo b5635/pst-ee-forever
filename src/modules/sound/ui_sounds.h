@@ -8,8 +8,8 @@
 
 namespace pstf::sound {
 
-// Starts the sound and returns at once. One plays at a time: a new one stops the one still playing (a skipped roll's sound
-// replaces the full one). False = it did not play: the engine's sound functions differ from the manifest, the resource is
+// Starts the sound and returns at once. One plays at a time in each slot (UiSoundSlot): a new one stops the one still
+// playing there (a skipped roll's sound replaces the full one). False = it did not play: the engine's sound functions differ from the manifest, the resource is
 // missing from override\ (logged once per sound), or every voice is busy with something more important.
 bool PlayUiSound(UiSound s);
 

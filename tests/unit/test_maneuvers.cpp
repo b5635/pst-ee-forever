@@ -268,24 +268,25 @@ TEST_CASE("tbc prone pose: die cycle forwards, held on the last frame, backwards
   CHECK(kProneAcPenalty == 4);
 }
 
-TEST_CASE("tbc AI stops short: runs instead while the action is free") {
-  Economy e(31.0, 51, false);
-  e.move_ft = 0.0;
-  CHECK(AiRunsWhenShort(e, true, true));
-  CHECK(!AiRunsWhenShort(e, false, true));  // not walking to attack
-  CHECK(!AiRunsWhenShort(e, true, false));
-  Economy party(31.0, 51, true);
-  party.move_ft = 0.0;
-  CHECK(!AiRunsWhenShort(party, true, true));  // the player decides
-  e.action_used = true;
-  CHECK(!AiRunsWhenShort(e, true, true));  // nothing to spend
-  Economy left(31.0, 51, false);
-  CHECK(!AiRunsWhenShort(left, true, true));  // still has movement
-  Stance s;
-  Economy r(31.0, 51, false);
-  r.move_ft = 0.0;
-  CHECK(ApplyRun(&r, &s));
-  CHECK(r.move_ft == 31.0);
+TEST_CASE("tbc AI runs before it sets off, never at the end of a walk") {
+  AiView v;
+  v.melee_intent = true;
+  v.gap_cells = 40, v.reach_cells = 3, v.path_ft = 45.0, v.move_ft = 31.0;
+  CHECK(ChooseAiMove(v) == AiMove::Run);
+  v.walked_ft = 1.0;  // the step until its path was known
+  CHECK(ChooseAiMove(v) == AiMove::Run);
+  // The logs of 2026-12-30: a rat out of feet 8 cells short ran and stood still, a vargouille ran with 9.5 ft left.
+  v.gap_cells = 8, v.path_ft = 0, v.move_ft = 0, v.walked_ft = 31.0;
+  CHECK(ChooseAiMove(v) == AiMove::None);
+  v.gap_cells = 20, v.move_ft = 9.5, v.walked_ft = 21.5;
+  CHECK(ChooseAiMove(v) == AiMove::None);
+}
+
+TEST_CASE("tbc AI run round a crowd: when it gets there, or the crowd itself is too far to walk to") {
+  CHECK(!RunsRoundCrowd(30.0, 31.0, 31.0, 10.0));  // walks there
+  CHECK(RunsRoundCrowd(40.0, 31.0, 31.0, 10.0));
+  CHECK(!RunsRoundCrowd(70.0, 31.0, 31.0, 10.0));  // not even a run gets round: walks up to it
+  CHECK(RunsRoundCrowd(90.0, 31.0, 31.0, 50.0));   // the crowd is far off: runs up to it
 }
 
 TEST_CASE("tbc aoo late catch: a floating mover one cell past the reach still provokes") {
@@ -604,4 +605,43 @@ TEST_CASE("tbc block fx: a deflected blow is sparks only, on the attacker's side
   BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &a);
   BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &b);
   CHECK(a.size() == b.size() && a.back().x2 == b.back().x2);
+}
+
+TEST_CASE("tbc run: a runner that got round others keeps its action spent; an attack that only walked gives it back") {
+  Economy ran(31.0, 75, false);
+  Stance s;
+  CHECK(ApplyRun(&ran, &s));
+  CHECK(!ran.GiveBackWalk());  // Cranium Rat C300C4 ran 35.9 ft, got round Morte's crowd and attacked him
+  CHECK(ran.action_used);
+  CHECK(ran.AttackSpent());
+  // walked at its foe with an attack order, no swing yet: the action comes back
+  Economy walked(31.0, 75, false);
+  walked.Feed(1, 0.0, false, 3);
+  CHECK(walked.action_used && walked.acting);
+  CHECK(!walked.AttackSpent());
+  CHECK(walked.GiveBackWalk());
+  CHECK(!walked.action_used && !walked.acting);
+  CHECK(walked.GiveBackWalk());  // nothing used: still free
+  // it ran after that walk: spent for good
+  Stance s2;
+  CHECK(ApplyRun(&walked, &s2));
+  CHECK(!walked.GiveBackWalk());
+  // it swung, or blocks
+  Economy swung(31.0, 75, false);
+  swung.Feed(1, 0.0, false, 3);
+  swung.Swing();
+  CHECK(!swung.GiveBackWalk());
+  Economy block(31.0, 75, true);
+  Stance s3;
+  CHECK(ApplyBlock(&block, &s3, true, 1));
+  CHECK(!block.GiveBackWalk());
+}
+
+TEST_CASE("tbc run: a runner in reach of its foe is stopped on that tick, before the engine winds up a swing") {
+  Economy e(31.0, 75, false);
+  Stance s;
+  CHECK(ApplyRun(&e, &s));
+  CHECK(e.Feed(1, 1.0, true, 3).stop == Stop::None);
+  e.pathless = Economy::kWalkOnlyTicks;  // tbc_module.cpp: HitsFromHere
+  CHECK(e.Feed(1, 0.0, false, 3).stop == Stop::NoAction);
 }

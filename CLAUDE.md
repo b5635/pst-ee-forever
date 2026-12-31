@@ -810,7 +810,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   'tbc_moves: ok|TEST FAIL' -Close -Timeout 400` and `tbc_moves2.lua` (same, `-Until 'tbc_moves2: ok|TEST FAIL' -Timeout 600`:
   withdraw walk cycle, AoO swing, knock-down AC +4 / fall / get up, Submerge the Will icon + shield on the round clock,
   no walking in place). Probes: `PSTF_Maneuver(name)`, `PSTF_Stance(id)`, `PSTF_Aoo()`, `PSTF_Class(id)` (CLASS/SPECIFIC.IDS),
-  `PSTF_MoveStats()` (13th = AI short runs), `PSTF_AnimProbe(id)` (run flag, cycle, frame, sequence), `PSTF_Pose(id)`,
+  `PSTF_MoveStats()` (13th = AI runs begun after it had walked: must stay 0), `PSTF_AnimProbe(id)` (run flag, cycle, frame, sequence), `PSTF_Pose(id)`,
   `PSTF_Guard(id)` (guard phase 0-3, frame, cycle length, counters raised/dropped/lowered),
   `PSTF_Attached(id[, quiet])` (PST attached spell objects: ticks to each end; 3rd value "kind:ticks;.."); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
@@ -1030,7 +1030,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   leg whose engine path still clips someone becomes one cell; an attack is ordered again at the end (`Attack(PlayerN)` /
   script name); an unreachable spot -> `NearestReachable`, nothing nearer -> the walk ends. combat.log `WALK` lines,
   log `tbc: X stuck walking: ...` (30 ticks with a path within 24 px: bump flag, wait counter, terrain[8], next-step byte,
-  who stands near). Probes `PSTF_WalkProbe(id)`, `PSTF_WalkStuck()` -> ticks, reports; `PSTF_SmartPath([0|1])` -> on,
+  who stands near). Probes `PSTF_WalkProbe(id)`, `PSTF_WalkStuck()` -> ticks, reports; `PSTF_SmartPath([0|1[, 0|1 = lay ways, follow the line shown]])` -> on,
   re-routes, walks ended, arrived; `PSTF_LiftProbe(id)` (occupied cells round it before/while `SearchMapLift` takes it out);
   combat.log `WALK ... path check` (each new engine path: free / blocked at) and `WALK ... plan from` (cells, bytes and
   costs the planner saw on its first leg). Engine facts: sprite +0x4644 bump flag (search map 0x0E counts if 1, else 0x70),
@@ -1087,7 +1087,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `menu_title.cpp`): the LOAD/SAVE list is pointed at `pstfSaves.<MENU>.shown` (game row numbers to show) with our variable `pstfSaveRow<MENU>`;
   `gameSaves.files` and `currentSave` are never changed, so every button and popup (and `saveScreen:SaveGame`'s row number) stays the game's.
   `pstfSaveSync` (first item before the list, and the list's own actions) keeps the two variables in step; rows read `pstfSaveOrig(menu, rowNumber)`.
-  The list gives up 44 px at its top for the band. Kept searches: `<DataDir>/save_search.txt`; probes `PSTF_SaveSearch(menu[, text, sort])`,
+  Place in the list (`save_scroll`, live, needs `save_search`; in game `tests\ingame\save_scroll.lua`): the list's `scrollbar func` (engine fact: Lua called after each draw of a list or text with
+  position, height, content height; a returned number = the new position, nil = the engine's; every menu push sets positions to 0) puts it back after `onOpen`;
+  log `menu: save list LOAD opens where it was left: N of M px`.
+  The list gives up 44 px at its top for the band. Kept searches and places: `<DataDir>/save_search.txt`; probes `PSTF_SaveSearch(menu[, text, sort])`,
   `PSTF_SaveTime(folder)` (save folder time, newest first), `PSTF_SaveFold(text)`. Log `menu: save search box added to LOAD SAVE` (or why not) and
   `menu: save search MENU: N of M rows shown ...; text fields: ...` (the row fields the engine gives). Unit `test_save_search.cpp` (runs the Lua);
   in game `tests\ingame\save_search.lua` (run line in its header).
@@ -1536,6 +1539,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_AttackEndsTurn([on])` -> on, turns ended, turns left open. Tests: `tests\ingame\tbc_attack_ends.lua` (run line in its header; its part 2 = the
   toggle check), `tbc_attack_ends_free.lua` (kills the only foe near: the turn stays his), `tbc_action_ends.lua` (Bandages, a spell, Block, option off,
   no foe near). A test that needs the turn after an attack, a spell or an item switches it off.
+- An AI runs before its first steps or not at all (user's rule): `MayStillRun` (2 ft) in maneuvers.h, by the engine's path (`DirectedAi`, a script's
+  walk up to a foe too), the way round the crowd (`RunsBeforeWalk`, `RunsRoundCrowd`) or a path that came late (`LatePath`). combat.log `AI .. runs from the
+  start`. Who ran never attacks: `Economy::GiveBackWalk` says when an attack that only walked gives its action back. An attack ordered at the end of a
+  way round goes by the creature's id (`engine::OrderAt`), never by its script name, which a whole pack shares. Tests: `tests\ingame\tbc_run_first.lua`,
+  `tbc_run_noattack.lua`, `tbc_same_name.lua` (run lines in their headers).
+- No axe cursor and no "NN%" over a foe once the action is used (`AttackCursorShows` in hover.h, `engine::InstallAttackCursorFilter` on
+  `CGameSprite::SetCursor`'s vtable slot). Probe `PSTF_AttackCursor([on])` -> on, times left out, cursor shape (12 = axe), chance (-1 = none). Test:
+  `tests\ingame\tbc_cursor_action.lua` (run line in its header; it switches the filter off itself: the toggle check).
 - Items on an ally in turn-based fights: UseItem walks up first, and an item used on the walk's last tick was gone before the economy saw the
   action, so it was free. `HookUseItem`/`HookUseItemPoint` (engine/combat.cpp) note who really used one, `Economy::SawItem` takes the action (log
   `tbc: X used an item at the end of its walk`). Test: `tests\ingame\tbc_item_use.lua` (run line in its header; prefix `pstfItemUseLook = true` = report
@@ -1544,6 +1555,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the item's name over its user (`[tbc] item_names`, live, needs `combat_text`; unidentified = that name; used in the inventory = said when the world is
   back). Engine fact: a cast's line is FeedBack, `UseItem` has none. Probe `PSTF_ItemNames([on])` -> on, shown, waiting. Test:
   `tests\ingame\item_use_name.lua` (run line in its header; its part 4 = the toggle check).
+- Status sounds (`[sound] wear_off`, `paralyze`, live, need `tbc.enabled`; pure `StatusSounds` in conditions.h): from `WatchStatuses`' events, the ones the combat
+  text shows, also with `combat_text` or `conditions` off; one per look (250 ms), wear-off at most once a second. Each has its own slot (`UiSoundSlot`), so neither cuts
+  a save's or a roll's sound. `sounds/*.wav` = the user's .ogg 10 dB down. Log `tbc: paralysis sound`, `tbc: wear-off sound`. Probe `PSTF_StatusSounds([wear_off[, paralyze]])`
+  -> both switches, times each played. Test: `tests\ingame\status_sounds.lua` (run line in its header; its last step = the toggle check), in a fight `status_sounds_tbc.lua`.
 - An item's own sound = opcode 174 in the ITM, as Bandages and the charms have it, never a hook (user's rule). `[sound] needle_sound` (restart only;
   `needle_sound.cpp`): `data/needle` (NEEDLE.ITM + PFNEEDLE.WAV, `python -I tools/make_needle.py`) -> `assets\needle`, an override folder only while on; another
   mod's `override\NEEDLE.ITM` keeps ours out. Probe `PSTF_NeedleSound()` -> on, another mod's. Tests: `test_needle_sound.py`; `item_use_name.lua`, also under
@@ -1979,10 +1994,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight. The game before it: `combat_prev.log`.
+- Every walk in a turn-based fight is judged (pure `src/modules/tbc/walk_log.h`, unit `test_order_watch.cpp`): combat.log `WAY` = smooth, `STUTTER` = stood
+  3 ticks or more on the way (with the reason), many short stops, turned round, or left its way by over 3 ft; a party member's also goes to
+  `odd_orders.log`. Probe `PSTF_WalkLog([reset])` -> walks, not smooth, stops, longest stop in ticks, turned round, left the way, last text. The line and the
+  walk share one planner (`PreviewWay`, `SmartLegs`); where the engine's path leaves the line shown by over 1 ft, `FollowShown` puts the line into it
+  (`LayWay`, `engine::LayPath`: a new list in place of the engine's, so no stop at the corners). Multiplayer walks it leg by leg (the other PCs were sent the
+  engine's path). Engine facts: a path's index points at the entry AFTER the one being walked to (`PathPoints` starts with that one); the same cell
+  twice in a row ends the walk. `PSTF_SmartPath` 5th/6th value = ways laid, ways walked leg by leg. Test: `tests\ingame\tbc_walks.lua` (run line in its header;
+  prefix `pstfWalksOff = true` = the engine's own way, must fail).
 - "He walked a strange way / attacked somebody else" reports: read `logs\odd_orders.log` first (kept over game starts; one block per odd order:
   date, area, the last 100 combat.log lines, the line shown, where everybody stood with script names). Each left click of the player's on his turn
   (turn-based fights only; pure `src/modules/tbc/order_watch.h`, `OnMouseButton`/`WatchOrder` in tbc_module.cpp) is kept with the movement line shown for
   it: combat.log `CLICK` (whom, line in feet and points), `WALKED` (feet, most feet off the line, the way), `ODD` (another target, another
-  order, nothing happened, the engine's path leaves the line, walked away from it, walked farther, never attacked; 6 ft off = odd). Hotbar keys and
+  order, nothing happened, the engine's path leaves the line, walked away from it, walked farther, never attacked; 3 ft off = odd). Hotbar keys and
   party AI are not watched. Probe `PSTF_OrderWatch()` -> clicks, odd, last odd text, watching. Unit `test_order_watch.cpp`; in game
   `tests\ingame\order_watch.lua` (run line in its header). `engine::WatchMouse` takes up to four listeners.

@@ -35,6 +35,8 @@ const std::map<std::string, PresetGroup, std::less<>> kKeyGroup = {
     {"smooth.edge_scroll", PresetGroup::Interface},    // ... and at the screen edge
     {"locks.container_colors", PresetGroup::Interface},  // grey outline on empty containers
     {"menu.wait_instead", PresetGroup::Gameplay},       // hours can pass where the game allows no rest
+    {"sound.wear_off", PresetGroup::Gameplay},          // the combat part hears them: silent with tbc.enabled=0
+    {"sound.paralyze", PresetGroup::Gameplay},
     {"text.world_size", PresetGroup::Text},
 };
 

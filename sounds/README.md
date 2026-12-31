@@ -48,6 +48,17 @@ Note: `tools/package.ps1` only copies `sounds\*.wav` into the mod's release zip,
 `needle_thread.ogg` isn't from Baldur's Gate II. It's the sound of the Needle and Thread (`[sound] needle_sound`) and ships as
 `pst_forever\assets\needle\PFNEEDLE.WAV` next to the item that plays it, both made by `tools/make_needle.py`.
 
+`buff_wear_off.ogg` and `paralyze.ogg` aren't from Baldur's Gate II either (`[sound] wear_off`, `paralyze`). The `.wav` next to each is
+the same recording 10 dB quieter, so it fits the mod's other sounds; that one ships.
+
+`turn_based_enter.wav` and `turn_based_exit.wav` (the combat mode button's sound for each way) were raised 4 dB on 2026-12-30: as taken
+from Baldur's Gate 3 they peaked at -5.7/-5.8 dBFS and sat 2 to 5 LU below the game's own menu toggle sounds (`INT_01`, `INT_02`), so in the
+game they sounded quiet. They now peak at -1.7/-1.8 dBFS and measure -21.3/-18.7 LUFS. Made with:
+
+  ffmpeg -i sounds/turn_based_enter.wav -af volume=4dB -c:a pcm_s16le sounds/turn_based_enter.wav.new
+
+then `python -I tools/make_ui_sounds.py`.
+
 ## Extracted with
 
 `D:\pst-ee-forever\build\tmp\bg2_extract_sounds.py` — reads `chitin.key` (EE KEY format),

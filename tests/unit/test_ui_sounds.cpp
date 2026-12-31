@@ -12,7 +12,8 @@ using namespace pstf::sound;
 TEST_CASE("ui sounds: every sound has a game resource of its own") {
   std::set<std::string> names;
   for (UiSound s : {UiSound::CheckSuccess, UiSound::CheckFailed, UiSound::CheckSuccessSkipped, UiSound::CheckFailedSkipped,
-                    UiSound::SaveSuccess, UiSound::SaveFailed, UiSound::SpellResist, UiSound::TurnBasedEnter, UiSound::TurnBasedExit}) {
+                    UiSound::SaveSuccess, UiSound::SaveFailed, UiSound::SpellResist, UiSound::TurnBasedEnter, UiSound::TurnBasedExit,
+                    UiSound::WearOff, UiSound::Paralyze}) {
     const UiSoundFile* f = UiSoundInfo(s);
     CHECK(f != nullptr);
     if (!f) continue;
@@ -21,6 +22,15 @@ TEST_CASE("ui sounds: every sound has a game resource of its own") {
     names.insert(res);
   }
   CHECK(names.size() == sizeof kUiSounds / sizeof kUiSounds[0]);  // no two share one
+}
+
+TEST_CASE("ui sounds: a status sound never cuts a roll's or a save's, nor the other one") {
+  for (const UiSoundFile& f : kUiSounds) {
+    CHECK(UiSoundSlot(f.id) >= 0 && UiSoundSlot(f.id) < kUiSoundSlots);
+    if (f.id != UiSound::WearOff) CHECK(UiSoundSlot(f.id) != UiSoundSlot(UiSound::WearOff));
+    if (f.id != UiSound::Paralyze) CHECK(UiSoundSlot(f.id) != UiSoundSlot(UiSound::Paralyze));
+  }
+  CHECK(UiSoundSlot(UiSound::CheckSuccess) == UiSoundSlot(UiSound::CheckSuccessSkipped));  // a skipped roll cuts the full one
 }
 
 TEST_CASE("ui sounds: found by the recording's name or the resource's, any case") {

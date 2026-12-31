@@ -1199,6 +1199,18 @@ Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogu
 - Les cottes de mailles et les armures de plaques tintent à chaque pas.
 - Ceux qui flottent, volent ou rampent n'en font pas, comme Morte et Ignus.
 - Prend effet au prochain démarrage du jeu.~
+@opt.sound.wear_off.title = ~Son de fin d'effet~
+@opt.sound.wear_off.blurb = ~On l'entend quand un bonus ou un malus prend fin sur quelqu'un du groupe ou du combat.~
+@opt.sound.wear_off.details = ~Il vaut pour les bons comme pour les mauvais effets : bénédiction, armure, malédiction, cécité, poison, paralysie, etc.
+
+- Quand plusieurs effets prennent fin au même moment, on l'entend une seule fois.
+- Il ne se joue pas quand une créature meurt avec des effets encore actifs.~
+@opt.sound.paralyze.title = ~Son de paralysie~
+@opt.sound.paralyze.blurb = ~On l'entend quand quelqu'un est paralysé, ami ou ennemi.~
+@opt.sound.paralyze.details = ~Peu importe la cause : un sort, le contact d'une goule, un piège ou un script.
+
+- Il se joue une fois au début de la paralysie, puis plus tant qu'elle dure.
+- Quand plusieurs créatures sont paralysées au même moment, on l'entend une seule fois.~
 @opt.sound.max_voices.title = ~Sons simultanés~
 @opt.sound.max_voices.blurb = ~Combien de sons peuvent jouer ensemble. Le jeu en permet 12 (8 après un voyage sur la carte du monde), donc les grands combats perdent des pas et des coups.~
 @opt.sound.max_voices.details = ~Quand le jeu n'a plus de places pour les sons, un nouveau son ne joue que s'il est plus important qu'un son déjà en cours. Dans un grand combat, cela veut dire des coups et des pas qui manquent.
@@ -1245,6 +1257,7 @@ Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogu
 @opt.menu.save_search.details = ~- Tapez plusieurs mots : seules les sauvegardes qui les contiennent tous restent.
 - Chaque écran retient sa dernière recherche et son ordre, même après avoir quitté le jeu.
 - L'emplacement pour une nouvelle sauvegarde reste toujours sur l'écran Sauvegarder.~
+@opt.menu.save_search.sub.menu.save_scroll = ~Rouvrir la liste là où vous étiez~
 @opt.menu.wait_instead.title = ~Attendre quand le repos est impossible~
 @opt.menu.wait_instead.blurb = ~Quand il est trop dangereux de se reposer, ou que le repos n'est pas permis, le jeu vous dit toujours pourquoi. Vous pouvez maintenant aussi attendre sur place de 1 à 4 heures.~
 @opt.menu.wait_instead.details = ~- Le temps passe, mais personne ne se repose. Aucun sort ne revient, et personne ne guérit sauf par régénération, comme Sans-Nom.
@@ -1566,6 +1579,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.sound.container_sounds = ~Ouvrir et fermer un conteneur joue un son, ceux de Baldur's Gate II : sacs, coffres, caisses, tonneaux, grimoires, cadavres... (fournis en override\PFCS*.WAV, avec la table qui les choisit dans pst_forever\assets\containers). Demande un redémarrage du jeu. 0 = original (les conteneurs sont muets).~
 @ini.sound.needle_sound = ~Fil et aiguille joue un son quand quelqu'un l'utilise (un fichier d'objet avec son son dans pst_forever\assets\needle ; le NEEDLE.ITM d'un autre mod dans override n'est pas touché, il n'y a alors pas de son). Demande un redémarrage du jeu. 0 = jeu d'origine (muet).~
 @ini.sound.footsteps = ~Les créatures font des bruits de pas en marchant et en courant : pierre, bois, terre, herbe et tapis, tombeaux, eau, avec le tintement de la cotte de mailles ou des plaques qu'elles portent à l'image. Le jeu sait jouer des bruits de pas tout seul, il est juste sorti sans les sons : ceux-ci viennent d'Icewind Dale (pst_forever\assets\footsteps). Demande un redémarrage du jeu. 0 = original (personne ne fait de bruit).~
+@ini.sound.wear_off = ~Un son quand un bonus, un malus ou un état (paralysé, aveuglé, empoisonné...) prend fin sur quelqu'un du groupe ou du combat. Plusieurs fins au même moment donnent un seul son. Nécessite [tbc] enabled=1. 0 = jeu d'origine (muet).~
+@ini.sound.paralyze = ~Un son quand quelqu'un est paralysé : par un sort, le contact d'une goule, un piège ou un script. Nécessite [tbc] enabled=1. 0 = jeu d'origine (muet).~
 @ini.tbc.enabled = ~Combat au tour par tour. 0 = combat en temps réel original (aucun hook installé).~
 @ini.tbc.end_turn_key = ~Code de touche virtuelle qui termine le tour du membre du groupe actuel (0x23 = Fin).~
 @ini.tbc.turn_based = ~1 = les combats sont au tour par tour. 0 = temps réel avec pause : aucun combat ne se joue tour par tour, mais la barre d'action, la fiche de survol, les chances de toucher près du curseur, le texte de combat et le reste restent. Changez-le en jouant avec le bouton Combat au tour par tour / en temps réel au-dessus de la barre ou la touche de mode ; le choix est enregistré ici. Passer au temps réel en combat termine les tours immédiatement.~
@@ -1752,6 +1767,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.menu.bio_picture = ~Image de la biographie : ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire (celle que montre le bestiaire du journal) s'affiche à côté du texte, dans un cadre. 0 = la fenêtre seule, comme dans le jeu.~
 @ini.menu.level_up_corner = ~Icône de niveau supérieur sur le portrait : la petite icône qui indique qu'un personnage peut passer au niveau supérieur se place dans le coin supérieur droit du portrait, où elle se voit mieux. 0 = dans la barre de vie, comme dans le jeu.~
 @ini.menu.save_search = ~Chercher et trier sur les écrans Charger et Sauvegarder : un champ au-dessus de la liste trouve les sauvegardes par leur nom ou leur zone pendant que vous tapez (majuscules ou non), et un bouton à côté les montre dans l'ordre du jeu, de A à Z ou les plus récentes d'abord. Les deux écrans retiennent leur dernière recherche et leur ordre. 0 = la liste du jeu telle quelle.~
+@ini.menu.save_scroll = ~Garder votre place : les écrans Charger et Sauvegarder ouvrent leur liste là où vous l'aviez laissée, même après avoir quitté le jeu. Nécessite save_search. 0 = la liste s'ouvre en haut, comme dans le jeu.~
 @ini.menu.wait_instead = ~Attendre au lieu de se reposer : quand le jeu refuse le repos (trop dangereux, ou interdit ici), il dit toujours pourquoi, et vous pouvez attendre de 1 à 4 heures à la place. Le temps passe, mais personne ne se repose : pas de nouveaux sorts, et pas de guérison sauf la régénération. Pas en combat. 0 = seulement le message.~
 @ini.menu.ingame_options = ~Un bouton Planescape: Torment Forever dans l'écran d'options du jeu (en partie) et dans la liste Options du menu principal. Il ouvre un panneau où vous pouvez activer les fonctions de ce mod et changer leurs nombres sans quitter le jeu. La plupart des changements s'appliquent immédiatement ; ceux marqués d'un * au prochain lancement du jeu. 0 = pas de bouton.~
 @ini.menu.start_choice = ~Le choix de départ : au premier lancement du jeu avec Planescape: Torment Forever, une petite fenêtre demande, avant que le jeu s'ouvre, comment vous voulez jouer (Original aux graphismes améliorés, ou Recommandé) et si vous voulez le groupe plus grand. Elle désactive ceci dès que vous choisissez ou la fermez. 1 = redemander au prochain lancement. Quand un ancien pst_forever.ini est mis à jour, il reçoit 0 : les joueurs qui avaient déjà le mod ne la voient jamais.~

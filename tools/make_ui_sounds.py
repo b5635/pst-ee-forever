@@ -7,6 +7,9 @@ sliders reach them. Before 0.6.2 they played through Windows' PlaySound (the sys
 straight into OpenAL at full gain. The table is UI_SOUNDS in src/modules/sound/ui_sound_logic.h; tests/tools/test_ui_sounds.py
 checks that both agree and that every copy is as long as its recording.
 
+buff_wear_off.wav and paralyze.wav are the .ogg beside them, 10 dB quieter (they came about 15 dB louder than the saving throws):
+  ffmpeg -i sounds/paralyze.ogg -af volume=-10dB -c:a pcm_s16le sounds/paralyze.wav
+
   python -I tools/make_ui_sounds.py            (needs ffmpeg with libvorbis)
 """
 import re

@@ -1021,6 +1021,13 @@ TEST_CASE("tbc hover: hit chance from THAC0 and AC, 5..95 %") {
   CHECK(HitChanceNatural(0) == 0);
 }
 
+TEST_CASE("tbc hover: no attack cursor and no chance once the party member's action is used") {
+  CHECK(AttackCursorShows(true, true, false));
+  CHECK(!AttackCursorShows(true, true, true));
+  CHECK(AttackCursorShows(true, false, true));   // somebody else's turn: nobody is selected, the engine shows no axe anyway
+  CHECK(AttackCursorShows(false, false, true));  // no fight: vanilla
+}
+
 TEST_CASE("tbc hover: the hit chance stays with the attack cursor a weapon switch leaves") {
   CHECK(HitChanceCursor(0, 0));                    // the normal cursor
   CHECK(HitChanceCursor(1, kCursorModeAttack));    // a weapon of the action bar clicked: target mode, attack cursor

@@ -98,6 +98,11 @@ void LiveSaveSearch(std::string_view, int v) {
   engine::LuaDoString(v ? "PSTF_SAVEFIND = 1" : "PSTF_SAVEFIND = 0");
 }
 
+void LiveSaveScroll(std::string_view, int v) {
+  if (v && !g_save_search_menus) return LiveFailed();  // the lists have no scroll function until the next start
+  engine::LuaDoString(v ? "PSTF_SAVESCROLL = 1" : "PSTF_SAVESCROLL = 0");
+}
+
 std::string SaveSearchPath() { return std::string(DataDir()) + plat::kSep + "save_search.txt"; }
 
 // PSTF_SaveFold(text) -> the text in lower case (save_search.h FoldCase).
@@ -106,7 +111,8 @@ int __cdecl LuaSaveFold(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_SaveSearch(menu) -> text, sort as last kept; PSTF_SaveSearch(menu, text, sort) keeps them (save_search.txt).
+// PSTF_SaveSearch(menu) -> text, sort, place in the list (px, 0 or less) as last kept; PSTF_SaveSearch(menu, text, sort[, place])
+// keeps them (save_search.txt; no place = the kept one stays).
 int __cdecl LuaSaveSearch(engine::LuaState* L) {
   const std::string menu = engine::LuaStringArg(L, 1);
   std::string file;
@@ -118,7 +124,8 @@ int __cdecl LuaSaveSearch(engine::LuaState* L) {
   }
   auto all = ParseSaveSearches(file);
   if (engine::LuaTop(L) >= 3) {
-    all[menu] = {static_cast<int>(engine::LuaNumberArg(L, 3, 0)), engine::LuaStringArg(L, 2)};
+    const int top = static_cast<int>(engine::LuaNumberArg(L, 4, all[menu].top));
+    all[menu] = {static_cast<int>(engine::LuaNumberArg(L, 3, 0)), engine::LuaStringArg(L, 2), top};
     std::ofstream f(plat::Local(SaveSearchPath()), std::ios::binary | std::ios::trunc);
     f << FormatSaveSearches(all);
     if (!f) Log("menu: save search: %s could not be written", SaveSearchPath().c_str());
@@ -127,7 +134,8 @@ int __cdecl LuaSaveSearch(engine::LuaState* L) {
   const auto it = all.find(menu);
   engine::LuaPushString(L, it == all.end() ? "" : it->second.text.c_str());
   engine::LuaPushNumber(L, it == all.end() ? 0 : it->second.sort);
-  return 2;
+  engine::LuaPushNumber(L, it == all.end() ? 0 : it->second.top);
+  return 3;
 }
 
 // PSTF_SaveTime(folder name) -> when the save was written (seconds, only for comparing; 0 = not found). Looks in the
@@ -170,7 +178,10 @@ void InstallSaveSearch(const IniMap& ini) {
   const bool on = IniBool(ini, "menu.save_search", false);
   if (!on) {  // the list gives up room for the band: only when it is on at the start (the panel: next start)
     Log("menu: save search disabled in ini");
-    if (IniBool(ini, "menu.ingame_options", false)) RegisterLive("menu.save_search", &LiveSaveSearch);
+    if (IniBool(ini, "menu.ingame_options", false)) {
+      RegisterLive("menu.save_search", &LiveSaveSearch);
+      RegisterLive("menu.save_scroll", &LiveSaveScroll);
+    }
     return;
   }
   if (!engine::LuaApiAvailable() || !engine::InstallMenuHook()) {
@@ -180,9 +191,10 @@ void InstallSaveSearch(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SaveFold", &LuaSaveFold);
   dev::AddLuaFunction("PSTF_SaveSearch", &LuaSaveSearch);
   dev::AddLuaFunction("PSTF_SaveTime", &LuaSaveTime);
-  engine::AddMenuText(SaveSearchLua(on));
+  engine::AddMenuText(SaveSearchLua(on, IniBool(ini, "menu.save_scroll", false)));
   engine::AddMenuTransform(&SaveSearchTransform);
   RegisterLive("menu.save_search", &LiveSaveSearch);
+  RegisterLive("menu.save_scroll", &LiveSaveScroll);
 }
 
 void InstallRevealButton(const IniMap& ini) {

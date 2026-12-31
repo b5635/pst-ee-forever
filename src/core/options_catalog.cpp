@@ -777,6 +777,20 @@ const std::vector<Feature>& RawFeatures() {
        "- Chain and plate armor clink with every step.\n"
        "- Whoever floats, flies or crawls makes none, such as Morte and Ignus.\n"
        "- Takes effect the next time the game starts."},
+      {"sound.wear_off", "sound", "Sound when an effect wears off",
+       "You hear it when a buff or debuff ends on anyone in your party or in the fight.",
+       Preview::None, "", Need::None, "buff_wear_off.wav", Rec::Default, {}, {},
+       "It plays for good and bad effects alike: Blessing, Armor, Curse, blindness, poison, paralysis and so on.\n"
+       "\n"
+       "- When several effects end at the same moment, you hear it once.\n"
+       "- It stays quiet when a creature dies with effects still on it."},
+      {"sound.paralyze", "sound", "Paralysis sound",
+       "You hear it when someone gets paralyzed, friend or enemy.",
+       Preview::None, "", Need::None, "paralyze.wav", Rec::Default, {}, {},
+       "It doesn't matter what did it: a spell, a ghoul's touch, a trap or a script.\n"
+       "\n"
+       "- It plays once when the paralysis starts, not again while it lasts.\n"
+       "- When several creatures are paralyzed at the same moment, you hear it once."},
       {"sound.max_voices", "sound", "Sounds at once",
        "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
        "footsteps and hits.",
@@ -843,7 +857,8 @@ const std::vector<Feature>& RawFeatures() {
       {"menu.save_search", "game", "Search and sort your saves",
        "A box above the list on the Load and Save screens finds a save by its name or its area as you type, capitals or "
        "not. A switch beside it shows the saves in the game's order, A to Z or newest first.",
-       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       Preview::None, "", Need::None, "", Rec::Default, {},
+       {{"menu.save_scroll", "Open the list where you left it"}},
        "- Type several words and only the saves that have all of them show.\n"
        "- Each screen remembers its last search and order, also after you quit the game.\n"
        "- The slot for a new save always stays on the Save screen."},
@@ -1358,6 +1373,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.ground_fx", {"tbc.maneuvers"}},
       {"tbc.initiative_dice_sounds", {"tbc.initiative_dice"}},
       {"tbc.item_names", {"tbc.combat_text"}},
+      {"menu.save_scroll", {"menu.save_search"}},
       {"tbc.round_seconds", {"tbc.round_effects"}},
       {"tbc.run_scale", {"tbc.run"}},
       {"tbc.sight_radius", {"tbc.combat_sight"}},
@@ -1370,6 +1386,8 @@ const std::vector<Dependency>& Dependencies() {
       {"voice.narration_bestiary", {"voice.narration"}},
       {"voice.narration_delay_ms", {"voice.narration"}},
       {"sound.same_sound_copies", {"sound.same_sound_once"}},
+      {"sound.wear_off", {"tbc.enabled"}},
+      {"sound.paralyze", {"tbc.enabled"}},
       {"sound.speakers", {"sound.surround"}},
       {"sound.surround_depth", {"sound.surround"}},
       {"sound.screen_distance", {"sound.surround"}},

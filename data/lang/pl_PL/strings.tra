@@ -1199,6 +1199,18 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 - Kolczugi i zbroje płytowe brzęczą przy każdym kroku.
 - Kto unosi się, lata albo pełza, nie robi żadnych, na przykład Morte i Ignus.
 - Działa od następnego uruchomienia gry.~
+@opt.sound.wear_off.title = ~Dźwięk końca efektu~
+@opt.sound.wear_off.blurb = ~Słychać go, gdy komuś z drużyny lub z walki kończy się wzmocnienie albo osłabienie.~
+@opt.sound.wear_off.details = ~Gra przy dobrych i złych efektach: błogosławieństwo, zbroja, klątwa, ślepota, trucizna, paraliż i tak dalej.
+
+- Gdy kilka efektów kończy się w tej samej chwili, słychać go raz.
+- Gdy ktoś ginie, a efekty wciąż na nim działają, dźwięku nie ma.~
+@opt.sound.paralyze.title = ~Dźwięk paraliżu~
+@opt.sound.paralyze.blurb = ~Słychać go, gdy ktoś zostaje sparaliżowany, przyjaciel lub wróg.~
+@opt.sound.paralyze.details = ~Przyczyna nie ma znaczenia: zaklęcie, dotyk ghula, pułapka czy skrypt.
+
+- Gra raz, na początku paraliżu, a potem już nie.
+- Gdy kilka istot zostaje sparaliżowanych w tej samej chwili, słychać go raz.~
 @opt.sound.max_voices.title = ~Dźwięki naraz~
 @opt.sound.max_voices.blurb = ~Ile dźwięków może grać jednocześnie. Gra pozwala na 12 (8 po podróży po mapie świata), więc w dużych walkach giną kroki i trafienia.~
 @opt.sound.max_voices.details = ~Gdy grze zabraknie miejsc na dźwięki, nowy dźwięk zagra tylko wtedy, gdy jest ważniejszy niż któryś z już grających. W dużej walce oznacza to brakujące ciosy i kroki.
@@ -1245,6 +1257,7 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.menu.save_search.details = ~- Wpisz kilka słów, a zostaną tylko zapisy, które mają je wszystkie.
 - Każdy ekran pamięta swoje ostatnie wyszukiwanie i kolejność, także po wyjściu z gry.
 - Miejsce na nowy zapis zawsze zostaje na ekranie Zapisz.~
+@opt.menu.save_search.sub.menu.save_scroll = ~Otwieraj listę tam, gdzie była~
 @opt.menu.wait_instead.title = ~Czekanie, gdy nie można odpocząć~
 @opt.menu.wait_instead.blurb = ~Gdy odpoczynek jest zbyt niebezpieczny albo niedozwolony, gra nadal mówi dlaczego. Teraz możesz też poczekać na miejscu od 1 do 4 godzin.~
 @opt.menu.wait_instead.details = ~- Czas mija, ale nikt nie odpoczywa. Czary nie wracają i nikt się nie leczy, chyba że się regeneruje, jak Bezimienny.
@@ -1566,6 +1579,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.sound.container_sounds = ~Otwieranie i zamykanie pojemnika odtwarza dźwięk z Baldur's Gate II: torby, skrzynie, paki, beczki, księgi czarów, zwłoki... (dołączone jako override\PFCS*.WAV, z tabelą, która je wybiera, w pst_forever\assets\containers). Wymaga ponownego uruchomienia gry. 0 = oryginał (pojemniki milczą).~
 @ini.sound.needle_sound = ~Igła i nitka odtwarza dźwięk, gdy ktoś jej używa (plik przedmiotu z dźwiękiem w pst_forever\assets\needle; NEEDLE.ITM innego moda w override zostaje bez zmian, wtedy nie ma dźwięku). Wymaga ponownego uruchomienia gry. 0 = oryginał (cisza).~
 @ini.sound.footsteps = ~Stworzenia robią kroki, gdy chodzą i biegają: kamień, drewno, ziemia, trawa i dywany, grobowce, woda, a do tego brzęczy kolczuga lub zbroja płytowa, w której są narysowane. Gra sama potrafi odtwarzać kroki, tylko wyszła bez dźwięków: te pochodzą z Icewind Dale (pst_forever\assets\footsteps). Wymaga ponownego uruchomienia gry. 0 = oryginał (nikogo nie słychać).~
+@ini.sound.wear_off = ~Dźwięk, gdy komuś z drużyny lub z walki kończy się wzmocnienie, osłabienie albo stan (paraliż, ślepota, zatrucie...). Gdy kończy się kilka naraz, gra jeden dźwięk. Wymaga [tbc] enabled=1. 0 = oryginalna gra (cisza).~
+@ini.sound.paralyze = ~Dźwięk, gdy ktoś zostaje sparaliżowany: zaklęciem, dotykiem ghula, pułapką lub skryptem. Wymaga [tbc] enabled=1. 0 = oryginalna gra (cisza).~
 @ini.tbc.enabled = ~Walka turowa. 0 = oryginalna walka w czasie rzeczywistym (bez zaczepów).~
 @ini.tbc.end_turn_key = ~Kod klawisza wirtualnego kończący turę bieżącego członka drużyny (0x23 = End).~
 @ini.tbc.turn_based = ~1 = walki są turowe. 0 = czas rzeczywisty z pauzą: żadna walka nie toczy się tura po turze, ale pasek szybkiego dostępu, karta podglądu, szansa trafienia przy kursorze, tekst walki i reszta zostają. Przełączaj podczas gry przyciskiem Walka turowa / w czasie rzeczywistym nad paskiem lub klawiszem trybu; wybór jest zapisywany tutaj. Przejście na czas rzeczywisty w walce od razu kończy tury.~
@@ -1752,6 +1767,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.level_up_corner = ~Ikona awansu na portrecie: mała ikona, która pokazuje, że postać może awansować na następny poziom, jest w prawym górnym rogu portretu, gdzie łatwiej ją zauważyć. 0 = na pasku zdrowia, jak w grze.~
 @ini.menu.save_search = ~Szukanie i sortowanie na ekranach Wczytaj i Zapisz: pole nad listą znajduje zapisy po nazwie zapisu lub jego obszarze w trakcie pisania (wielkimi literami czy nie), a przełącznik obok pokazuje je w kolejności gry, od A do Z albo najnowsze najpierw. Oba ekrany pamiętają swoje ostatnie wyszukiwanie i kolejność. 0 = lista gry taka, jaka jest.~
+@ini.menu.save_scroll = ~Zapamiętane miejsce: ekrany Wczytaj i Zapisz otwierają listę tam, gdzie ostatnio ją przewinięto, także po wyjściu z gry. Wymaga save_search. 0 = lista otwiera się od góry, jak w grze.~
 @ini.menu.wait_instead = ~Czekanie zamiast odpoczynku: gdy gra nie pozwala odpocząć (zbyt niebezpiecznie albo tu nie wolno), nadal mówi dlaczego, a ty możesz poczekać od 1 do 4 godzin. Czas mija, ale nikt nie odpoczywa: bez nowych czarów i bez leczenia poza regeneracją. Nie w walce. 0 = tylko komunikat.~
 @ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.menu.start_choice = ~Wybór na start: przy pierwszym uruchomieniu gry z Planescape: Torment Forever, zanim gra się otworzy, małe okno pyta, jak chcesz grać (Oryginał z ulepszoną grafiką albo Zalecane) i czy chcesz większą drużynę. Gdy wybierzesz albo je zamkniesz, wyłącza to. 1 = zapytaj znowu przy następnym uruchomieniu. Starszy pst_forever.ini dostaje przy aktualizacji 0, więc gracze, którzy mieli już moda, nigdy go nie zobaczą.~

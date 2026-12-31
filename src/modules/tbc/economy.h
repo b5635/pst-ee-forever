@@ -353,6 +353,16 @@ struct Economy {
     ++swings;
     since_swing = 0;
   }
+  // The action is gone and nothing of it runs: an attack order now (a runner's that arrived) must not begin a swing.
+  bool AttackSpent() const { return action_used && !acting; }
+  // An attack that has only walked so far gives its action back. False: the action went on something else (Run, Block, a
+  // spell) or it has swung. Up to 0.7.0 a runner whose way led round others got its action back and attacked too.
+  bool GiveBackWalk() {
+    if (action_used && (swings > 0 || walk_only || !IsAttackAction(act_action))) return false;
+    action_used = acting = false;
+    act_action = 0;
+    return true;
+  }
   int SwingsLeft() const { return want_swings > swings ? want_swings - swings : 0; }
 
   Economy() = default;

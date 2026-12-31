@@ -1199,6 +1199,18 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 - Cotas de malha e armaduras de placas tilintam a cada passo.
 - Quem flutua, voa ou rasteja não faz nenhum, como Morte e Ignus.
 - Vale a partir da próxima vez que o jogo iniciar.~
+@opt.sound.wear_off.title = ~Som de fim de efeito~
+@opt.sound.wear_off.blurb = ~Dá para ouvir quando um bônus ou uma penalidade acaba em alguém do grupo ou da luta.~
+@opt.sound.wear_off.details = ~Vale para efeitos bons e ruins: bênção, armadura, maldição, cegueira, veneno, paralisia e assim por diante.
+
+- Quando vários efeitos acabam no mesmo momento, ele toca uma vez só.
+- Se uma criatura morre ainda com efeitos, ele não toca.~
+@opt.sound.paralyze.title = ~Som de paralisia~
+@opt.sound.paralyze.blurb = ~Dá para ouvir quando alguém é paralisado, amigo ou inimigo.~
+@opt.sound.paralyze.details = ~Não importa a causa: uma magia, o toque de um carniçal, uma armadilha ou um script.
+
+- Toca uma vez quando a paralisia começa e não repete enquanto ela dura.
+- Quando várias criaturas são paralisadas no mesmo momento, ele toca uma vez só.~
 @opt.sound.max_voices.title = ~Sons simultâneos~
 @opt.sound.max_voices.blurb = ~Quantos sons podem tocar juntos. O jogo permite 12 (8 depois de viajar pelo mapa-múndi), então lutas grandes perdem passos e golpes.~
 @opt.sound.max_voices.details = ~Quando o jogo fica sem vagas de som, um som novo só toca se for mais importante que um que já está tocando. Numa luta grande, isso significa golpes e passos faltando.
@@ -1245,6 +1257,7 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.menu.save_search.details = ~- Digite várias palavras e só ficam os jogos salvos que têm todas elas.
 - Cada tela lembra a última busca e a ordem, mesmo depois que você sai do jogo.
 - O espaço para um novo jogo salvo sempre fica na tela Salvar.~
+@opt.menu.save_search.sub.menu.save_scroll = ~Abrir a lista onde você parou~
 @opt.menu.wait_instead.title = ~Esperar quando não dá para descansar~
 @opt.menu.wait_instead.blurb = ~Quando é perigoso demais descansar, ou não é permitido, o jogo ainda diz por quê. Agora você também pode esperar ali de 1 a 4 horas.~
 @opt.menu.wait_instead.details = ~- O tempo passa, mas ninguém descansa. As magias não voltam e ninguém se cura, a não ser que regenere, como o Sem-Nome.
@@ -1566,6 +1579,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.sound.container_sounds = ~Abrir e fechar um recipiente toca um som, os de Baldur's Gate II: bolsas, baús, caixotes, barris, livros de magias, cadáveres... (fornecidos como override\PFCS*.WAV, com a tabela que os escolhe em pst_forever\assets\containers). Precisa reiniciar o jogo. 0 = original (recipientes mudos).~
 @ini.sound.needle_sound = ~A Agulha e Linha toca um som quando alguém a usa (um arquivo de item com o som em pst_forever\assets\needle; o NEEDLE.ITM de outro mod em override não é alterado, e aí não há som). Precisa reiniciar o jogo. 0 = original (mudo).~
 @ini.sound.footsteps = ~As criaturas fazem som de passos ao andar e correr: pedra, madeira, terra, grama e tapetes, tumbas, água, com o tilintar da malha ou das placas com que são desenhadas. O jogo sabe tocar passos sozinho, só foi lançado sem os sons: estes são de Icewind Dale (pst_forever\assets\footsteps). Precisa reiniciar o jogo. 0 = original (ninguém faz som).~
+@ini.sound.wear_off = ~Um som quando um bônus, uma penalidade ou uma condição (paralisado, cego, envenenado...) acaba em alguém do grupo ou da luta. Vários acabando juntos fazem um som só. Precisa de [tbc] enabled=1. 0 = jogo original (mudo).~
+@ini.sound.paralyze = ~Um som quando alguém é paralisado: por uma magia, pelo toque de um carniçal, por uma armadilha ou por um script. Precisa de [tbc] enabled=1. 0 = jogo original (mudo).~
 @ini.tbc.enabled = ~Combate por turnos. 0 = combate original em tempo real (nenhum gancho instalado).~
 @ini.tbc.end_turn_key = ~Código de tecla virtual que encerra o turno do membro do grupo atual (0x23 = End).~
 @ini.tbc.turn_based = ~1 = as lutas são por turnos. 0 = tempo real com pausa: nenhuma luta vai turno a turno, mas a barra de atalhos, o cartão ao passar o mouse, a chance de acerto junto ao cursor, o texto de combate e o resto ficam. Troque enquanto joga com o botão Combate por turnos / em tempo real em cima da barra ou a tecla de modo; a escolha é salva aqui. Trocar para tempo real numa luta encerra os turnos na hora.~
@@ -1752,6 +1767,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.menu.bio_picture = ~Imagem da biografia: abra a biografia de um personagem na tela de personagem e a imagem dele no bestiário (a que o bestiário do diário mostra) aparece ao lado do texto, numa moldura. 0 = só a janela, como no jogo.~
 @ini.menu.level_up_corner = ~Ícone de subir de nível no retrato: o pequeno ícone que aparece quando um personagem pode subir de nível fica no canto superior direito do retrato, onde é mais fácil de ver. 0 = na barra de vida, como no jogo.~
 @ini.menu.save_search = ~Buscar e ordenar nas telas Carregar e Salvar: uma caixa acima da lista encontra os jogos salvos pelo nome ou pela área enquanto você digita (com maiúsculas ou não), e um botão ao lado os mostra na ordem do jogo, de A a Z ou os mais recentes primeiro. As duas telas lembram a última busca e a ordem. 0 = a lista do jogo como ela é.~
+@ini.menu.save_scroll = ~Guardar o lugar: as telas Carregar e Salvar abrem a lista onde você parou de rolar, mesmo depois que você sai do jogo. Precisa de save_search. 0 = a lista abre no topo, como no jogo.~
 @ini.menu.wait_instead = ~Esperar em vez de descansar: quando o jogo não deixa descansar (perigoso demais, ou não permitido aqui), ele ainda diz por quê, e você pode esperar de 1 a 4 horas. O tempo passa, mas ninguém descansa: sem magias novas e sem cura além da regeneração. Não durante uma luta. 0 = só a mensagem.~
 @ini.menu.ingame_options = ~Um botão Planescape: Torment Forever na tela de opções do jogo (durante uma partida) e na lista de Opções do menu principal. Ele abre um painel onde você pode ligar e desligar os recursos deste mod e mudar os números deles sem sair do jogo. A maioria das mudanças vale na hora; as marcadas com * valem na próxima vez que você iniciar o jogo. 0 = sem botão.~
 @ini.menu.start_choice = ~A escolha inicial: na primeira vez que o jogo inicia com Planescape: Torment Forever, antes de o jogo abrir, uma janela pequena pergunta como você quer jogar (Original com gráficos melhorados, ou Recomendado) e se quer o grupo maior. Ela desliga isto assim que você escolhe ou a fecha. 1 = perguntar de novo no próximo início. Quando um pst_forever.ini antigo é atualizado, recebe 0, então quem já tinha o mod nunca a vê.~

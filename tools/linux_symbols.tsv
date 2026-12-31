@@ -900,6 +900,12 @@ va	SdlDisplayMode	SDL_GetCurrentDisplayMode			Linux only: the display rate for [
 slot	SlotProcessAI	_ZTV11CGameSprite+130		_ZN11CGameSprite9ProcessAIEv
 slot	SlotPendingTriggers	_ZTV11CGameSprite+1C0		_ZN11CGameSprite22ProcessPendingTriggersEi
 slot	SlotAIUpdate	_ZTV11CGameSprite+30		_ZN11CGameSprite8AIUpdateEv
+slot	SlotSpriteCursor	_ZTV11CGameSprite+C0		_ZN11CGameSprite9SetCursorEi
+fn	SpriteSetCursor	_ZN11CGameSprite9SetCursorEi	16		called through the slot only
+ev	SpriteCursorSel	=5537CC			cmp byte [rbp+0A2B0h], 0
+off	kOffGameSelectedCount	0xA2B0		=5537CC:7	
+off	kOffChitinCursor	0x1110		=553682:7	win +10C0
+off	kOffCursorShape	0x558		=3611CD:6	
 slot	SlotChitinAsync	_ZTV13CBaldurChitin+F8		_ZN13CBaldurChitin18AsynchronousUpdateEjjjjj
 slot	SlotWorldKeyDown	_ZTV12CScreenWorld+178		_ZN12CScreenWorld9OnKeyDownEi
 slot	SlotWorldKeyUp	_ZTV12CScreenWorld+180		_ZN12CScreenWorld7OnKeyUpEi

@@ -1626,6 +1626,15 @@ constexpr uint32_t kOffLobbyTexts = 0x850;  // operator new(850h) in CBaldurChit
 constexpr uint32_t kRvaSlotProcessAI = 0xE573C8;
 constexpr uint32_t kRvaSlotPendingTriggers = 0xE57458;
 constexpr uint32_t kRvaSlotAIUpdate = 0xE572C8;
+constexpr uint32_t kRvaSlotSpriteCursor = 0xE57358;
+// called through the slot only
+inline constexpr uint8_t kSpriteSetCursorBytes[] = {0xF3, 0x0F, 0x1E, 0xFA, 0x41, 0x55, 0x41, 0x54, 0x41, 0x89, 0xF4,
+                                                    0x55, 0x53, 0x48, 0x89, 0xFB};
+constexpr uint32_t kRvaSpriteSetCursor = 0x5534F0;
+constexpr uint32_t kRvaSpriteCursorSel = 0xF0000389;
+constexpr uint32_t kOffGameSelectedCount = 0xA2B0;
+constexpr uint32_t kOffChitinCursor = 0x1110;  // win +10C0
+constexpr uint32_t kOffCursorShape = 0x558;
 constexpr uint32_t kRvaSlotChitinAsync = 0xE44E70;
 constexpr uint32_t kRvaSlotWorldKeyDown = 0xE56928;
 constexpr uint32_t kRvaSlotWorldKeyUp = 0xE56930;
@@ -1734,7 +1743,7 @@ constexpr uint32_t kRvaBackCall = 0x3FEDF1;
 // the end of CChitin::Update jumps there
 inline constexpr uint8_t kDelayCallBytes[] = {0xE9, 0xF9, 0xBA, 0x45, 0x00};
 constexpr uint32_t kRvaDelayCall = 0x660642;
-constexpr uint32_t kRvaInControl = 0xF00003D8;
+constexpr uint32_t kRvaInControl = 0xF00003DE;
 constexpr uint32_t kRvaVtGenericAnimationEffect = 0xE1C2B0;
 constexpr uint32_t kRvaVtSpecial = 0xE1C320;
 constexpr uint32_t kRvaVtAddAttachedObject = 0xE1C390;
@@ -1745,9 +1754,9 @@ constexpr uint32_t kRvaProjectilesHi = 0x318000;
 constexpr uint32_t kRvaPersistLo = 0x214000;  // CPersistantEffectPrayer::AIUpdate 214660
 constexpr uint32_t kRvaPersistHi = 0x216000;
 constexpr uint32_t kVtEffApply = 0x18;
-constexpr uint32_t kRvaDoActionLea = 0xF00003E3;
-constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003E8;
-constexpr uint32_t kRvaMpCaveEnd = 0xF00003E9;
+constexpr uint32_t kRvaDoActionLea = 0xF00003E9;
+constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003EE;
+constexpr uint32_t kRvaMpCaveEnd = 0xF00003EF;
 inline constexpr uint8_t kMpAnimColorsSiteBytes[] = {0xE8, 0xC8, 0x45, 0xFF, 0xFF};
 constexpr uint32_t kRvaMpAnimColorsSite = 0x49B6E3;
 // CLUAConsole::Eval: mov rax,[r14]; mov rax,[rax+118h]; cmp rax,rdx; jnz 27C570
@@ -2375,6 +2384,8 @@ inline constexpr Symbol kAll[] = {
     {"GameMarshal", kRvaGameMarshal, kGameMarshalBytes, sizeof kGameMarshalBytes, "lin 365550", true, 6},
     {"DrawColorTone", kRvaDrawColorTone, kDrawColorToneBytes, sizeof kDrawColorToneBytes, "lin 63A020", true, 0},
     {"DrawEnd", kRvaDrawEnd, kDrawEndBytes, sizeof kDrawEndBytes, "lin 63A0E0", true, 0},
+    {"SpriteSetCursor", kRvaSpriteSetCursor, kSpriteSetCursorBytes, sizeof kSpriteSetCursorBytes, "lin 5534F0", true, 0},
+    {"SpriteCursorSel", kRvaSpriteCursorSel, nullptr, 0, "cmp byte [rbp+0A2B0h], 0"},
     {"SlotReplyCopyLen", kRvaSlotReplyCopyLen, kSlotReplyCopyLenBytes, sizeof kSlotReplyCopyLenBytes, "lin 173329"},
     {"TargetId", kRvaTargetId, kTargetIdBytes, sizeof kTargetIdBytes, "lin 4A5190"},
     {"ChitinMouse", kRvaChitinMouse, kChitinMouseBytes, sizeof kChitinMouseBytes, "lin 3A81F0"},
@@ -2417,6 +2428,7 @@ inline constexpr Symbol kData[] = {
     {"SlotProcessAI", kRvaSlotProcessAI, kNoBytes, 8, "_ZTV11CGameSprite+130", false, 0, 0x4FA830},
     {"SlotPendingTriggers", kRvaSlotPendingTriggers, kNoBytes, 8, "_ZTV11CGameSprite+1C0", false, 0, 0x4A24B0},
     {"SlotAIUpdate", kRvaSlotAIUpdate, kNoBytes, 8, "_ZTV11CGameSprite+30", false, 0, 0x53A510},
+    {"SlotSpriteCursor", kRvaSlotSpriteCursor, kNoBytes, 8, "_ZTV11CGameSprite+C0", false, 0, 0x5534F0},
     {"SlotChitinAsync", kRvaSlotChitinAsync, kNoBytes, 8, "_ZTV13CBaldurChitin+F8", false, 0, 0x15BD80},
     {"SlotWorldKeyDown", kRvaSlotWorldKeyDown, kNoBytes, 8, "_ZTV12CScreenWorld+178", false, 0, 0x4337F0},
     {"SlotWorldKeyUp", kRvaSlotWorldKeyUp, kNoBytes, 8, "_ZTV12CScreenWorld+180", false, 0, 0x42E950},

@@ -2190,6 +2190,47 @@ bool InstallSpriteUpdate(SpriteUpdateFn fn) {
   return true;
 }
 
+namespace {
+AttackCursorFn g_axe = nullptr;
+void(__fastcall* g_set_cursor_orig)(void*, int) = nullptr;
+// Over a hostile creature the engine shows the axe in its normal state when somebody is selected, and in target state 2 with
+// mode 12 (a weapon was switched). For this one call it sees the normal state and nobody selected: the plain cursor.
+void __fastcall HookSpriteSetCursor(void* sprite, int ticks) {
+  const uint64_t game = GameObject();
+  if (!g_axe || !game) return g_set_cursor_orig(sprite, ticks);
+  const int16_t state = R<int16_t>(game + sym::kOffGameState);
+  const bool axe = state == 0 || (state == 2 && R<uint8_t>(game + sym::kOffGameCursorMode) == 12);
+  if (!axe || g_axe(R<int32_t>(reinterpret_cast<uint64_t>(sprite) + sym::kOffSpriteId))) return g_set_cursor_orig(sprite, ticks);
+  const uint8_t selected = R<uint8_t>(game + sym::kOffGameSelectedCount);
+  W<int16_t>(game + sym::kOffGameState, 0);
+  W<uint8_t>(game + sym::kOffGameSelectedCount, 0);
+  g_set_cursor_orig(sprite, ticks);
+  W<int16_t>(game + sym::kOffGameState, state);
+  W<uint8_t>(game + sym::kOffGameSelectedCount, selected);
+}
+}  // namespace
+
+bool InstallAttackCursorFilter(AttackCursorFn filter) {
+  if (g_set_cursor_orig) {
+    g_axe = filter;
+    return true;
+  }
+  const sym::Symbol* slot = Find(sym::kRvaSlotSpriteCursor);
+  if (!slot || !CheckSymbol(*slot) || !AllOk({sym::kRvaSpriteSetCursor, sym::kRvaSpriteCursorSel, sym::kRvaGameStateStore, sym::kRvaMopCursor})) return false;
+  const uint64_t was = ReplacePointer(*slot, reinterpret_cast<void*>(&HookSpriteSetCursor));
+  if (was != sym::kImageBase + sym::kRvaSpriteSetCursor) return false;
+  g_set_cursor_orig = reinterpret_cast<void(__fastcall*)(void*, int)>(was);
+  g_axe = filter;
+  Log("combat: attack cursor filter installed (CGameSprite::SetCursor slot)");
+  return true;
+}
+int CursorShape() {
+  static const int ok = AllOk({sym::kRvaSpriteSetCursor, sym::kRvaSpriteCursorSel}) ? 1 : 0;
+  const uint64_t c = ok ? R<uint64_t>(sym::kVaBaldurChitin) : 0;
+  const uint64_t cur = c && PlausiblePtr(c) ? R<uint64_t>(c + sym::kOffChitinCursor) : 0;
+  return cur && PlausiblePtr(cur) ? R<int32_t>(cur + sym::kOffCursorShape) : -1;
+}
+
 bool InstallBumpGuard(BumpGuardFn guard) {
   if (g_bump_orig) {
     g_bump = guard;

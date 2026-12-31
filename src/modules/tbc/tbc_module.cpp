@@ -96,6 +96,7 @@
 #include "modules/tbc/attack_spot.h"
 #include "modules/tbc/path_line.h"
 #include "modules/tbc/order_watch.h"
+#include "modules/tbc/walk_log.h"
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
 #include "modules/tbc/turn_clock.h"
@@ -116,6 +117,10 @@ PendingFn g_pending = nullptr;
 SpriteFn g_walk = nullptr;
 
 // [tbc] smart_paths: the walk round the crowd in one creature's turn (SmartWalk).
+struct WalkCounts {  // PSTF_WalkLog
+  int walks = 0, bad = 0, stops = 0, longest = 0, back = 0, off = 0;
+  std::string last;
+} g_walks;
 struct SmartWalkState {
   int32_t id = -1;
   Detour detour;
@@ -130,8 +135,11 @@ struct SmartWalkState {
   int no_path = 0;        // ticks its attack has been out of reach with no path and no search running
   bool ordered = false;   // we ordered something this tick: what the sprite showed before it is not its choice
   bool cut = false;       // a rat's way over the others, cut where its feet end (CutAtFeet)
+  double whole_ft = 0;    // that way before it was cut
   bool off = false;       // it is only getting off another rat (StepOff), then its walk is over
   int grace = 0;          // ticks past its feet for that
+  std::vector<Pt> follow;  // the shown line's points still to come (FollowShown), while its legs are walked
+  int followed = -1;       // the click (g.clicks) whose line it follows
   bool leg_free = false;  // this leg's engine path was free when it was checked (blocked later = a mate stopped in it)
 };
 
@@ -195,11 +203,13 @@ struct Turn {
   std::map<int32_t, bool> aoo_was_in;  // this turn: it stood in this foe's reach last tick
   bool takedown_swung = false;    // the armed takedown's first swing came
   bool ai_moved = false;          // the directed AI chose its maneuver this turn
+  bool ai_path_late = false;      // it chose before its walk's path was known: looks at that path once more
   uint32_t dust_t = 0;            // last dust/smoke puff under it as a runner or withdrawer
   TripPace trip_pace;             // the armed takedown swing: slow wind-up, quick follow-through
   SmartWalkState smart_walk;
   ActionShot shot;                // [tbc] camera_action: what the camera was last asked to show
   WalkWatch walk_watch;
+  WalkLog walk_log;               // how smooth its walk is and whether it keeps to its way (log only)
   OrderWatch order_watch;         // the player's last click against what the creature does (log only)
   // Multiplayer (tbc_net.inl)
   bool remote = false;            // another PC runs this creature: its turn is only shown here
@@ -232,7 +242,7 @@ struct State : Turn {
   std::vector<Pt> line;           // movement line in world pixels: creature, then path points
   bool line_preview = false;      // hover preview (not yet ordered) vs the engine's own path
   Pt preview_goal{-1, -1}, preview_start{-1, -1};  // cells of the cached preview
-  std::vector<Pt> preview_cells;
+  std::vector<Pt> preview_way;
   bool draw = false;              // the world overlay hook is installed
   Pt preview_at{-1, -1};          // test probe PSTF_PreviewAt: use this world point as the cursor
   bool unreachable = false;       // the hovered spot cannot be walked to: a red cross there
@@ -270,6 +280,8 @@ struct State : Turn {
   bool camera = true;                // [tbc] camera_follow: centre on whoever's turn it is
   Pt cam_from{0, 0}, cam_to{0, 0};
   uint32_t cam_t0 = 0;               // GetTickCount at the pan start; 0 = no pan
+  bool cursor_action = true;         // no attack cursor and no chance once the action is used (PSTF_AttackCursor, the A/B)
+  int cursor_hidden = 0;
   bool hover_engine = true;          // [tbc] hover_engine_hits: the chance to hit comes from the engine's own Hit
   int hit_checks = 0, hit_wrong = 0; // swings whose verdict was compared with the dry run before them
   bool cam_smooth = true;            // [tbc] camera_smooth: follow the DRAWN position, once per frame
@@ -384,6 +396,9 @@ struct State : Turn {
   CombatTextBook ct;
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
   StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
+  bool wear_sound = true, paralyze_sound = true;  // [sound] wear_off, paralyze: from the same watch (StatusSounds)
+  uint32_t wear_ms = 0;              // when the wear-off sound last started
+  uint64_t wear_sounds = 0, paralyze_sounds = 0;
   std::map<int32_t, CastSaid> ct_on;    // per creature, the last spell name its status line said
   std::map<int32_t, CastSaid> ct_cast;  // per caster, the spell its last cast line named
   std::map<int, std::string> tlk;       // strref -> text (TlkText)
@@ -406,6 +421,7 @@ struct State : Turn {
   int32_t shown_id = -1;
   std::deque<std::string> clog_last;
   int clicks = 0, odd_orders = 0;
+  uint32_t click_tick = 0;  // world tick of the last one
   std::string odd_last;
   FILE* clog = nullptr;
   std::map<int32_t, std::string> names;
@@ -547,7 +563,7 @@ struct State : Turn {
   // Counters for tests (PSTF_MoveStats): since install.
   struct MoveStats {
     int runs = 0, withdraws = 0, blocks = 0, block_tries = 0, blocked = 0, takedowns = 0, takedown_hits = 0, prone = 0;
-    int aoo = 0, aoo_swung = 0, ai_moves = 0, stood = 0, short_runs = 0;
+    int aoo = 0, aoo_swung = 0, ai_moves = 0, stood = 0, late_runs = 0;
     int guards = 0, guard_drops = 0, guard_ends = 0;  // Block's guard pose: raised, dropped (hit, new order), lowered
   } ms;
 } g;
@@ -2123,6 +2139,36 @@ std::vector<Pt> PreviewPoints(const std::vector<Pt>& cells, Pt to) {
   return pts;
 }
 
+bool g_smart_paths = true;
+uint32_t NowTick() {
+  uint32_t t = 0;
+  engine::WorldTime(&t, nullptr);
+  return t;
+}
+CostFn SmartCost(const engine::CellCoster& coster, Pt from_px);
+// The way shown for a walk, planned as the walk itself is when it goes round somebody (SmartLegs): each piece is a line the
+// walker's own pixel walk gets along, so it can be walked just as shown (FollowShown). Where that planner finds none (it
+// stands inside somebody's space), or with smart_paths off, the looser search.
+std::vector<Pt> PreviewWay(int32_t id, Pt from, Pt to) {
+  if (g_smart_paths) {
+    const Grid grid;
+    const engine::CellCoster coster = engine::CosterFor(id);
+    if (coster.ok()) {
+      int min_cost = kImpassable;
+      for (int i = 0; i < 16; ++i)
+        if (coster.terrain[i] > 0 && coster.terrain[i] < min_cost) min_cost = coster.terrain[i];
+      const engine::SearchMapLift lift(id);
+      const std::vector<Pt> cells =
+          FindCellPath({from.x / grid.sx, from.y / grid.sy}, {to.x / grid.sx, to.y / grid.sy}, SmartCost(coster, from), 30000,
+                       coster.width, coster.height, min_cost < kImpassable ? min_cost : 1, nullptr, false, true);
+      const std::vector<Pt> legs =
+          WalkLegs(from, cells, to, [&coster](int x, int y) { return coster.Cost(x, y); }, grid.sx, grid.sy);
+      if (!legs.empty()) return legs;
+    }
+  }
+  return PreviewPoints(PreviewCells(id, from, to), to);
+}
+
 // Where the active party member would walk to the cursor (cached per start/goal cell).
 std::vector<Pt> HoverPreview(const engine::SpriteInfo& me) {
   int wx = 0, wy = 0;
@@ -2137,9 +2183,10 @@ std::vector<Pt> HoverPreview(const engine::SpriteInfo& me) {
   if (!(goal == g.preview_goal) || !(start == g.preview_start)) {
     g.preview_goal = goal;
     g.preview_start = start;
-    g.preview_cells = PreviewCells(g.current, {me.x, me.y}, {wx, wy});
+    g.preview_way = PreviewWay(g.current, {me.x, me.y}, {wx, wy});
   }
-  std::vector<Pt> pts = PreviewPoints(g.preview_cells, {wx, wy});
+  std::vector<Pt> pts = g.preview_way;
+  if (!pts.empty() && pts.back().x / grid.sx == goal.x && pts.back().y / grid.sy == goal.y) pts.back() = {wx, wy};
   if (pts.empty()) {
     g.unreachable = goal.x != start.x || goal.y != start.y;
     g.cursor = {wx, wy};
@@ -2533,6 +2580,7 @@ bool UseManeuver(int32_t id, AiMove m) {
   }
   if (!ok) return false;
   if (m == AiMove::Run) ++g.ms.runs;
+  if (m == AiMove::Run && !g.econ.party && !MayStillRun(g.econ.walked_ft)) ++g.ms.late_runs;
   if (m == AiMove::Withdraw) ++g.ms.withdraws;
   if (m == AiMove::Block) ++g.ms.blocks;
   char b[96];
@@ -2787,6 +2835,7 @@ void QuickAttack(int32_t id) {
   if (!g.running || !g.quick_attacks || !IsActing(id) || !net::Mine(id) || g.aoo.Active()) return;
   engine::SpriteInfo s;
   if (!engine::GetSprite(id, &s) || !s.alive || s.has_path || !IsAttackAction(s.action)) return;
+  if (g.econ.AttackSpent()) return;  // it ran up: no swing left to hurry to (the order is stopped in a moment)
   if (g.econ.want_swings > 0 ? g.econ.SwingsLeft() == 0 : g.econ.swings > 0) return;
   const int pos = engine::AttackRoundPos(id);
   if (const int seq = engine::SpriteSequence(id); engine::IsAttackSequence(seq)) {
@@ -2875,7 +2924,7 @@ void ManeuverTurnStart(int32_t id) {
   g.aoo_walk_checked = false;
   g.takedown_swung = false;
   g.trip_pace.Stop();
-  g.ai_moved = false;
+  g.ai_moved = g.ai_path_late = false;
   g.ai_path_wait = 0;
   if (!OthersReaction(id)) {
     if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);  // a reaction cut short
@@ -3167,8 +3216,8 @@ WalkStuck WatchWalk(int32_t cur, const engine::SpriteInfo& s, bool held = false)
 // (walk_watch.h Detour: our A* legs in the engine's pixel geometry, each an engine MoveToPoint, each planned from where
 // the walker stands), and a spot nobody can reach becomes the reachable cell nearest to it. A stuck report (WatchWalk)
 // does the same for whatever the check missed.
-bool g_smart_paths = true;
 SmartWalkState& g_sw = g.smart_walk;  // of the turn at hand
+int g_ways_laid = 0, g_ways_legs = 0;  // ways put into the engine's path, ways walked leg by leg (PSTF_SmartPath)
 int g_smart_reroutes = 0, g_smart_endwalks = 0, g_smart_arrived = 0;  // probe PSTF_SmartPath
 
 std::string Pts(const std::vector<Pt>& v) {
@@ -3353,6 +3402,7 @@ void SmartOrder(int32_t cur, const std::string& order) {
 }
 void SmartMove(int32_t cur, Pt to, bool same = false) {
   g_sw.detour.Ordered(to, same);
+  if (engine::SpriteInfo s; engine::GetSprite(cur, &s)) g.walk_log.Replanned({s.x, s.y});
   g_sw.leg_free = false;
   SmartOrder(cur, "MoveToPoint([" + std::to_string(to.x) + "." + std::to_string(to.y) + "])");
 }
@@ -3388,18 +3438,24 @@ void SmartReattack(int32_t cur, bool stuck) {
     if (best < 0 && stuck) return;
   }
   if (target == -1 || (stuck && !HitsFromHere(cur, s, target))) return;
-  std::string order = AttackOrderAt(target);
-  if (order.empty()) order = "Attack(NearestEnemyOf(Myself))";
-  if (g.econ.swings == 0) g.econ.action_used = false, g.econ.acting = false;
-  if (g.econ.action_used) return;
-  if (g.auto_party && g.smart_party && PartySlot(cur) >= 0) {  // that very foe, name or not (party_ai.inl)
-    engine::ClearAI(cur);
-    engine::OrderAt(cur, "Attack(NearestEnemyOf(Myself))", target);
-    engine::SetNoInterrupt(cur);
-    g_sw.ordered = true;
-  } else {
-    SmartOrder(cur, order);
+  if (!g.econ.GiveBackWalk()) {
+    if (g.econ.swings == 0) {
+      engine::ClearAI(cur);
+      CLog("WALK", Name(cur) + " is there, but its action is used (" + (g.econ.walk_only ? "it ran" : ActionName(g.econ.act_action)) + "): no attack");
+    }
+    return;
   }
+  // At that very creature, as a click: a script name is shared by a whole pack ("Cran_Rat"), and the engine took the first
+  // one in its list, across the map (the player's odd_orders.log, 2026-12-30).
+  engine::ClearAI(cur);
+  std::string order = "Attack at " + Name(target);
+  if (!engine::OrderAt(cur, "Attack(NearestEnemyOf(Myself))", target)) {
+    order = AttackOrderAt(target);
+    if (order.empty()) order = "Attack(NearestEnemyOf(Myself))";
+    engine::EvalAs(cur, order);
+  }
+  if (!g.econ.party || (g.auto_party && g.smart_party && PartySlot(cur) >= 0)) engine::SetNoInterrupt(cur);
+  g_sw.ordered = true;
   Log("tbc: %s: %s: %s", Who(cur).c_str(), stuck ? "no way on, attacks from here" : "round the crowd, attacks again", order.c_str());
   CLog("WALK", Name(cur) + (stuck ? " no way on, attacks from here: " : " round the crowd: ") + order);
 }
@@ -3571,6 +3627,9 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   if (cells.size() < 2) return {};
   if (!stood.empty() && !g_sw.off) {
     const size_t whole = cells.size();
+    g_sw.whole_ft = 0;
+    for (size_t i = 1; i < whole; ++i)
+      g_sw.whole_ft += FeetBetween(cells[i - 1].x * grid.sx, cells[i - 1].y * grid.sy, cells[i].x * grid.sx, cells[i].y * grid.sy);
     cells = CutAtFeet(cells, g.econ.move_ft - 1.0, [&](int x, int y) { return !taken(x, y); }, grid.sx, grid.sy);
     if (cells.size() < 2) return {};
     const int over = static_cast<int>(std::count_if(cells.begin() + 1, cells.end(), [&](Pt c) { return Covered(stood, c); }));
@@ -3660,13 +3719,97 @@ Pt StraightUp(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::p
                   });
 }
 
+bool SmartParty(int32_t id);
+// An AI about to set off on a way of `ft` feet round the crowd: does it run? Only before its first steps.
+bool RunsBeforeWalk(int32_t cur, double ft, double up_ft) {
+  if (!g.maneuvers || g.econ.party || SmartParty(cur) || g.confused || EngineDrivesAi(engine::SpriteState(cur))) return false;
+  if (!MayStillRun(g.econ.walked_ft) || g.stance[cur].ran || !RunsRoundCrowd(ft, g.econ.move_ft, g.econ.max_ft, up_ft))
+    return false;
+  if (!ActionFree(g.econ) && !g.econ.GiveBackWalk()) return false;  // its attack that has not swung is no action yet
+  char b[96];
+  std::snprintf(b, sizeof b, " runs from the start: %.1f ft to go round the crowd, %.1f left", ft, g.econ.move_ft);
+  if (!UseManeuver(cur, AiMove::Run)) return false;
+  g.ai_moved = true;
+  g.econ.defer_act = false;
+  ++g.ms.ai_moves;
+  CLog("AI", Name(cur) + b);
+  return true;
+}
+
 // Plans the walk round the creatures and starts it; why = what was wrong with the engine's path.
+// The way goes into the engine's path (engine::LayPath): one walk, no new search and no stop at its corners. Not when the
+// point it is walking to is off that way already, not in a multiplayer game (the other PCs were sent the engine's path).
+bool g_follow_line = true;  // probe PSTF_SmartPath(-1, 0): off = the engine's own way, round somebody leg by leg (the A/B)
+bool LayWay(int32_t cur, const engine::SpriteInfo& s, std::vector<Pt> legs) {
+  if (!g_follow_line || !s.has_path || net::Online() || !engine::ReachAvailable()) return false;
+  const auto ahead = engine::PathPoints(cur, true);
+  std::vector<Pt> way{{s.x, s.y}};
+  way.insert(way.end(), legs.begin(), legs.end());
+  if (ahead.empty() || FeetFromWay(way, {ahead[0].first, ahead[0].second}) > 1.5) return false;
+  // It first gets to that point; from there the first piece may clip somebody the way was planned round.
+  std::vector<std::pair<int, int>> pts;
+  const auto free = [&] {
+    pts.assign(1, ahead[0]);
+    for (const Pt& p : legs) pts.emplace_back(p.x, p.y);
+    return BlockedCell(cur, s, pts, -1, {0, 0}).x < 0;
+  };
+  if (!free()) {
+    Pt dest;
+    const Pt end = legs.back();
+    legs = SmartLegs(cur, {ahead[0].first, ahead[0].second}, end, false, false, &dest);
+    if (legs.empty() || dest.x != end.x || dest.y != end.y || !free()) return false;
+  }
+  pts.erase(pts.begin());
+  if (!engine::LayPath(cur, pts)) return false;
+  engine::DropSearch(cur);  // the engine plans a long walk in parts: the next one would lead on from its own way
+  ++g_ways_laid;
+  g.walk_log.Replanned({s.x, s.y});
+  CLog("WALK", Name(cur) + " way laid into its path: " + Pts(legs));
+  return true;
+}
+
+// The player saw a line and clicked: the walk goes along that line, not along the way the engine's own search prefers (it
+// may pass the other side of somebody). True: it is on its way along the line.
+constexpr double kFollowFt = 1.0;
+bool FollowShown(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path) {
+  const OrderWatch& w = g.order_watch;
+  if (!g_follow_line || !g.econ.party || !w.On() || g_sw.followed == g.clicks || NowTick() - g.click_tick < 2) return false;
+  const ClickedOrder& o = w.Order();
+  if (!o.shown || o.far || o.line.empty() || OrderKindOf(s.action) != o.kind) return false;
+  if (o.kind != OrderKind::Move && (o.kind != OrderKind::Attack || s.target != o.target)) return false;
+  double off = 0;
+  for (const auto& p : path) off = std::max(off, FeetOffLine(o, {p.first, p.second}));
+  if (off <= kFollowFt) return false;
+  g_sw.followed = g.clicks;
+  CLog("WALK", Name(cur) + " the engine's way leaves the line shown by " + std::to_string(static_cast<int>(off + 0.5)) +
+                   " ft: follows the line, " + Pts(o.line));
+  std::vector<Pt> line = o.line;
+  if (o.kind == OrderKind::Move) {
+    // The order's own point may be in the cell beside the line's end (a click on the border of two): ending there, the
+    // engine would add a walk of one cell.
+    Pt to;
+    engine::OrderedPoint(cur, &to.x, &to.y);
+    if (FeetBetween(to.x, to.y, line.back().x, line.back().y) <= 2.0) line.back() = to;
+  }
+  if (LayWay(cur, s, line)) return true;
+  ++g_ways_legs;
+  g_sw.action = s.action;
+  g_sw.target = o.kind == OrderKind::Attack ? o.target : -1;
+  g_sw.goal = o.kind == OrderKind::Attack ? o.at : line.back();
+  g_sw.short_legs = g_sw.cut = g_sw.off = g_sw.up = false;
+  g_sw.follow.assign(line.begin() + 1, line.end());
+  g_sw.detour.Start(cur, line.back());
+  SmartMove(cur, line[0]);
+  return true;
+}
+
 void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path,
                   const std::string& why) {
   g_sw.action = s.action;
   g_sw.target = -1;
   g_sw.short_legs = false;
   g_sw.cut = g_sw.off = false;
+  g_sw.follow.clear();
   if (!IsAttackAction(s.action) && !IsMoveAction(s.action)) {
     // Our legs replace its action with MoveToPoint and only an attack is ordered again at their end: anything else
     // (a touch spell's walk to its target, S187: Grace walked round the crowd and stood there, the cast gone) keeps
@@ -3691,16 +3834,30 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
   g_sw.goal = goal;
   if (++g_sw.reroutes > 3) return SmartEndWalk(cur, why + "; re-routed 3 times this turn already");
   Pt dest;
-  const std::vector<Pt> legs = SmartLegs(cur, {s.x, s.y}, goal, g_sw.target != -1, false, &dest);
+  std::vector<Pt> legs = SmartLegs(cur, {s.x, s.y}, goal, g_sw.target != -1, false, &dest);
   if (legs.empty())
     return SmartEndWalk(cur, why + "; no cell nearer to " + std::to_string(goal.x) + "," + std::to_string(goal.y) +
                                  " it can reach");
   if (!g.econ.party && g_sw.target != -1) {
-    double round_ft = 0;
-    Pt at{s.x, s.y};
-    for (const Pt& l : legs) round_ft += FeetBetween(at.x, at.y, l.x, l.y), at = l;
+    const auto length = [&s](const std::vector<Pt>& way) {
+      double ft = 0;
+      Pt at{s.x, s.y};
+      for (const Pt& l : way) ft += FeetBetween(at.x, at.y, l.x, l.y), at = l;
+      return ft;
+    };
+    double round_ft = length(legs);
     const Pt up = path.empty() ? Pt{-1, -1} : StraightUp(cur, s, path);
     const double up_ft = up.x < 0 ? 0 : FeetBetween(s.x, s.y, up.x, up.y);
+    // A way cut where its feet end (rats) is longer than its legs.
+    if (RunsBeforeWalk(cur, g_sw.cut ? g_sw.whole_ft : round_ft, up_ft)) {
+      if (g_sw.cut) {
+        g_sw.cut = false;
+        std::vector<Pt> farther = SmartLegs(cur, {s.x, s.y}, g_sw.goal, true, false, &dest);
+        if (farther.empty()) return SmartEndWalk(cur, why + "; no way left after the run");
+        legs = std::move(farther);
+        round_ft = length(legs);
+      }
+    }
     CrowdWalk w = CrowdWalkFor(round_ft, g.econ.move_ft, g.econ.max_ft, up_ft);
     if (w != CrowdWalk::Round || round_ft > g.econ.move_ft)
       if (g_sw.up) w = CrowdWalk::Wait;  // up to it and back round it in one turn is the running about we avoid
@@ -3725,6 +3882,12 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
       goal.y, Pts(legs).c_str());
   CLog("WALK", Name(cur) + " " + why + "; " + kind + " to " + std::to_string(dest.x) + "," + std::to_string(dest.y) +
                    ", legs " + Pts(legs));
+  // Its order stays as it is and the way goes into the path it walks: no stop at the corners. Not for a way that ends
+  // short, or an attack that now goes for somebody else.
+  const bool same_order = g_sw.target != -1 ? IsAttackAction(s.action) && s.target == g_sw.target
+                                             : IsMoveAction(s.action) && dest.x == goal.x && dest.y == goal.y;
+  if (same_order && !g_sw.cut && LayWay(cur, s, legs)) return;
+  ++g_ways_legs;
   g_sw.detour.Start(cur, dest);
   SmartMove(cur, legs[0]);
 }
@@ -3787,6 +3950,13 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
     const DetourStep st = g_sw.detour.Tick(cur, {s.x, s.y}, s.has_path, to_spot || PassesRats(cur));
     if (st.kind == DetourKind::NeedLeg) {
       const bool same = !Detour::Near({s.x, s.y}, g_sw.detour.LegEnd());
+      if (!same && !g_sw.short_legs && !g_sw.follow.empty()) {  // the next corner of the line shown
+        const Pt next = g_sw.follow.front();
+        g_sw.follow.erase(g_sw.follow.begin());
+        SmartMove(cur, next);
+        return;
+      }
+      g_sw.follow.clear();
       const auto legs = SmartNextLegs(cur, {s.x, s.y}, g_sw.short_legs);
       if (legs.empty()) return SmartEndWalk(cur, "no way on from " + std::to_string(s.x) + "," + std::to_string(s.y));
       SmartMove(cur, legs[0], same);
@@ -3829,6 +3999,7 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
   const bool attack = IsAttackAction(s.action) && s.target != -1 && engine::GetSprite(s.target, &t) && t.alive;
   const Pt b = BlockedCell(cur, s, path, attack ? s.target : -1, attack ? Pt{t.x, t.y} : Pt{0, 0});
   LogPathCheck(cur, s, path, b);
+  if (!stuck.now && FollowShown(cur, s, path)) return;
   if (!stuck.now && b.x < 0) return;
   char why[160];
   if (stuck.now)
@@ -3841,17 +4012,49 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
 
 // The directed AI: once per AI turn, when its script shows its intent (an attack or a flight).
 constexpr int kAiPathWaitTicks = 10;
+// The path of its attack's walk came after the directed AI had to choose by the straight gap: longer than its feet, it runs
+// after all, as long as it has not set off.
+void LatePath(int32_t cur, const engine::SpriteInfo& s) {
+  const auto path = engine::PathPoints(cur);
+  engine::SpriteInfo t;
+  if (path.empty()) return;
+  g.ai_path_late = false;
+  if (!IsAttackAction(s.action) || s.target == -1 || !engine::GetSprite(s.target, &t) || !MayStillRun(g.econ.walked_ft) ||
+      g.stance[cur].ran || g.confused || EngineDrivesAi(engine::SpriteState(cur)))
+    return;
+  const int reach = ReachCells(kMeleeRangeField, PersonalSpace(cur), PersonalSpace(s.target));
+  const double ft = PathFeet(s.x, s.y, path) + FeetBetween(path.back().first, path.back().second, t.x, t.y) - (reach - 1);
+  if (ft <= g.econ.move_ft || (!ActionFree(g.econ) && !g.econ.GiveBackWalk())) return;
+  char b[96];
+  std::snprintf(b, sizeof b, " runs from the start: %.1f ft to its foe, %.1f left", ft, g.econ.move_ft);
+  if (!UseManeuver(cur, AiMove::Run)) return;
+  ++g.ms.ai_moves;
+  CLog("AI", Name(cur) + b);
+}
 void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
+  if (g.ai_path_late && s.has_path) return LatePath(cur, s);
   if (!g.maneuvers || g.econ.party || g.ai_moved || !ActionFree(g.econ)) return;
   if (g.confused || EngineDrivesAi(engine::SpriteState(cur))) return;  // confused, panicked, berserk: the engine's choice stands
   const bool attack = IsAttackAction(s.action), flee = IsFleeAction(s.action);
   if (!attack && !flee) {
     g.econ.defer_act = false;
+    // Its script walks up to a foe first and picks its attack there: too far to walk, it runs from the start.
+    if (!s.has_path || !MayStillRun(g.econ.walked_ft)) return;
+    const auto path = engine::PathPoints(cur);
+    if (path.empty() || ChasedFoe(cur, s, {path.back().first, path.back().second}) == -1) return;
+    const double ft = PathFeet(s.x, s.y, path) - 1.0;
+    if (ft <= g.econ.move_ft) return;
+    char b[96];
+    std::snprintf(b, sizeof b, " runs from the start: %.1f ft to its foe, %.1f left", ft, g.econ.move_ft);
+    if (!UseManeuver(cur, AiMove::Run)) return;
+    g.ai_moved = true;
+    ++g.ms.ai_moves;
+    CLog("AI", Name(cur) + b);
     return;
   }
   AiView v;
   v.melee_intent = attack, v.flee_intent = flee;
-  v.move_ft = g.econ.move_ft;
+  v.move_ft = g.econ.move_ft, v.walked_ft = g.econ.walked_ft;
   v.hp = s.hp, v.max_hp = s.max_hp > 0 ? s.max_hp : 1;
   v.may_trip = MayTripId(cur), v.may_block = MayBlockId(cur), v.may_knockdown = MayKnockdownId(cur);
   {
@@ -3882,6 +4085,7 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
       g.econ.defer_act = true;
       return;
     }
+    g.ai_path_late = path.empty();
     if (!path.empty()) v.path_ft = PathFeet(s.x, s.y, path) + FeetBetween(path.back().first, path.back().second, fx, fy);
   }
   g.econ.defer_act = false;
@@ -3890,8 +4094,10 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
   static const char* kNames[] = {"none", "run", "withdraw", "block", "trip", "knockdown"};
   char pf[32];
   std::snprintf(pf, sizeof pf, ", path %.1f ft of %.1f", v.path_ft, v.move_ft);
+  char wf[32];
+  std::snprintf(wf, sizeof wf, ", %.1f ft walked", v.walked_ft);
   CLog("AI", Name(cur) + " maneuver: " + kNames[static_cast<int>(m)] + " (gap " + std::to_string(v.gap_cells) + " cells" +
-                 (v.path_ft > 0 ? pf : "") + ", reach " + std::to_string(v.reach_cells) + ", " + std::to_string(v.adjacent_foes) +
+                 (v.path_ft > 0 ? pf : "") + (v.walked_ft > 0 ? wf : "") + ", reach " + std::to_string(v.reach_cells) + ", " + std::to_string(v.adjacent_foes) +
                  " foes in reach, d100 " + std::to_string(v.roll100) + ")");
   if (m != AiMove::None && UseManeuver(cur, m)) ++g.ms.ai_moves;
 }
@@ -4224,12 +4430,18 @@ void OnItemUse(const engine::ItemUse& u) {
 
 // A buff, debuff or condition that starts shows its name over the creature; one that ends shows it struck through. The party,
 // everyone in the fight and whoever the party sees, 4 times a second (StatusWatch: what a creature had when we met it is no news).
+// The wear-off and paralysis sounds come from the same events, with or without the lines.
 void WatchStatuses() {
   static uint32_t t0 = 0;
   const uint32_t ms = plat::Ticks32();
-  if (!g.ctext || !g.res || ms - t0 < 250) return;
+  if (!g.res || ms - t0 < 250) return;
   t0 = ms;
-  if (!g.names.count(-kConfusionNoticeRef)) {
+  if (!g.ctext && !g.wear_sound && !g.paralyze_sound) {
+    g.ct_status = {};  // switched on again later: what ended in between is no news
+    return;
+  }
+  StatusSounds sounds;
+  if (g.ctext && !g.names.count(-kConfusionNoticeRef)) {
     g.names[-kConfusionNoticeRef] = "";
     const std::string ref = std::to_string(kConfusionNoticeRef);
     engine::LuaDoString(("PSTF_SetName(-" + ref + ", Infinity_FetchString(" + ref + "))").c_str());
@@ -4242,7 +4454,7 @@ void WatchStatuses() {
     for (int32_t id : g.in)
       if (!Contains(ids, id)) ids.push_back(id);
   const size_t known = ids.size();
-  if (g.conditions)
+  if (g.conditions || g.paralyze_sound)
     for (const engine::SpriteInfo& s : engine::AllSprites())
       if (s.area == g.area && s.alive && s.renderable && !Contains(ids, s.id) && engine::PartyVisBits(s.id) > 0) ids.push_back(s.id);
   for (size_t i = 0; i < ids.size(); ++i) {
@@ -4258,12 +4470,16 @@ void WatchStatuses() {
       quiet = ConditionSources(fx);
       for (const Condition& c : ConditionsOf(id, fx))
         have[std::string("#") + c.def->name] = c.def->name_ref >= 0 ? "@" + std::to_string(c.def->name_ref) : c.def->name;
+    } else if (g.paralyze_sound && RemoteParalyzed(id)) {
+      have["#Paralyzed"] = "Paralyzed";  // for the sound only
     }
     if (i >= known)  // a bystander: its conditions are news, the spells on it are not (until it joins a fight)
       for (const auto& [key, label] : have)
         if (key[0] != '#') quiet.insert(key);
     for (const StatusEvent& e : g.ct_status.Step(id, now, have, quiet)) {
+      sounds.Add(e);
       const bool cond = e.key[0] == '#';
+      if (!g.ctext || (cond && !g.conditions)) continue;
       const auto cast = g.ct_cast.find(id);
       const bool said = e.on && !cond && cast != g.ct_cast.end() && e.label[0] == '@' &&
                         cast->second.Covers(TlkText(std::atoi(e.label.c_str() + 1)), plat::Ticks32());
@@ -4274,6 +4490,15 @@ void WatchStatuses() {
     }
   }
   g.ct_status.EndLook();
+  if (sounds.paralyzed && g.paralyze_sound) {
+    ++g.paralyze_sounds;
+    Log("tbc: paralysis sound (%s)", sound::PlayUiSound(sound::UiSound::Paralyze) ? "playing" : "not played");
+  }
+  if (sounds.wore_off && g.wear_sound && (!g.wear_ms || ms - g.wear_ms >= kWearOffGapMs)) {
+    g.wear_ms = ms;
+    ++g.wear_sounds;
+    Log("tbc: wear-off sound (%s)", sound::PlayUiSound(sound::UiSound::WearOff) ? "playing" : "not played");
+  }
 }
 
 // "Miss!" / "Critical Miss!" / "Critical Hit!" over the target of an attack roll (combat_text.h).
@@ -4609,6 +4834,20 @@ bool HeadTextFilter(int32_t id) {
   return show;
 }
 
+// engine::InstallAttackCursorFilter: the axe over this creature?
+bool AttackCursorOver(int32_t id) {
+  if (!g.cursor_action || AttackCursorShows(g.running, PartyTurn(), g.econ.action_used)) return true;
+  const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
+  if (!c || c->r.side != Side::Hostile) return true;
+  ++g.cursor_hidden;
+  static int32_t logged = -1, logged_me = -1;
+  if (logged != id || logged_me != g.current) {
+    logged = id, logged_me = g.current;
+    Log("tbc: no attack cursor over %s: %s has used its action", Who(id).c_str(), Who(g.current).c_str());
+  }
+  return false;
+}
+
 void FillHover(HoverView* v) {
   int wx = 0, wy = 0;
   if (g.hover_at.x >= 0) {
@@ -4695,7 +4934,8 @@ void FillHover(HoverView* v) {
     if (target_state >= 0 && (target_state & kCondHelpless)) v->chance = 100;  // Hit: no roll (combat.h RollEvent::sure)
     // BG3: "80%" next to the attack cursor while no spell/item is being aimed: on a party member's own turn in a fight,
     // for the selected party member in real time ([tbc] realtime_hit_chance)
-    const bool who_ok = g.running ? PartyTurn() && OrdersOk() : g.rt_hit_chance;
+    const bool who_ok = (g.running ? PartyTurn() && OrdersOk() : g.rt_hit_chance) &&
+                        (!g.cursor_action || AttackCursorShows(g.running, PartyTurn(), g.econ.action_used));
     v->aim = who_ok && HitChanceCursor(engine::GameCursorState(), engine::GameCursorMode()) &&
              engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
@@ -4885,7 +5125,7 @@ const Approach& PlanApproach(int32_t cur, const engine::SpriteInfo& me, const Wa
   plan = WalkIntoReach({me.x, me.y}, {}, can);
   if (!plan.reached) {
     const engine::SearchMapLift lift(w.target);  // the target itself is no obstacle on the way to it
-    std::vector<Pt> pts = PreviewPoints(PreviewCells(cur, {me.x, me.y}, w.at), w.at);
+    std::vector<Pt> pts = PreviewWay(cur, {me.x, me.y}, w.at);
     if (pts.empty()) {  // a point nobody can stand on (a pit, a wall): as near as it gets
       const std::vector<Pt> cells = PreviewCells(cur, {me.x, me.y}, w.at, true, true);
       if (cells.size() > 1) pts = PreviewPoints(cells, {cells.back().x * 16 + 8, cells.back().y * 12 + 6});
@@ -4953,6 +5193,7 @@ void SayOdd(int32_t cur, const std::vector<OddNote>& odd) {
     Log("tbc: odd order: %s", t.c_str());
   }
 }
+void WriteOddBlock(int32_t cur);
 void FinishOrder(int32_t cur) {
   const OrderWatch& w = g.order_watch;
   char b[128];
@@ -4960,7 +5201,10 @@ void FinishOrder(int32_t cur) {
                 w.Order().shown ? w.Order().feet : -1.0, w.Farthest(),
                 w.Struck() ? "struck" : w.Started() ? "no blow struck" : "nothing started");
   CLog("WALKED", Name(cur) + b + PtsFew(w.Trace(), 20) + "| clicked: " + OrderText(w.Order()));
-  if (!w.AnyOdd()) return;
+  if (w.AnyOdd()) WriteOddBlock(cur);
+}
+// logs\odd_orders.log: what led up to it and where everybody stood.
+void WriteOddBlock(int32_t cur) {
   FILE* f = plat::OpenLogFile(plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\odd_orders.log").string(), true);
   if (!f) return;
   const std::time_t now = std::time(nullptr);
@@ -4971,7 +5215,7 @@ void FinishOrder(int32_t cur) {
   std::strftime(day, sizeof day, "%Y-%m-%d %H:%M:%S", std::localtime(&now));
   std::fprintf(f, "=== %s, area %s, %s\n", day, engine::ActorAreaRes(cur).c_str(), Name(cur).c_str());
   for (const std::string& l : g.clog_last) std::fprintf(f, "%s\n", l.c_str());
-  std::fprintf(f, "line shown: %s\n", PtsFew(w.Order().line, 40).c_str());
+  std::fprintf(f, "line shown: %s\n", PtsFew(g.order_watch.Order().line, 40).c_str());
   for (int32_t id : g.in) {
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o)) continue;
@@ -5003,6 +5247,54 @@ void WatchOrder(int32_t cur, const engine::SpriteInfo& s, double moved) {
   const bool over = w.Step(in, &odd);
   SayOdd(cur, odd);
   if (over) FinishOrder(cur);
+}
+// Every walk in a turn (walk_log.h): combat.log WAY = one that went as it should, STUTTER = it stopped on the way, turned
+// round or took another way than it set off on. A player's own one of these goes to odd_orders.log as well.
+void SayWalk(int32_t cur, const WalkLog::Report& r) {
+  if (r.feet < 1.0) return;
+  ++g_walks.walks;
+  char b[160];
+  std::snprintf(b, sizeof b, " walked %.1f ft in %d ticks", r.feet, r.ticks);
+  std::string t = Name(cur) + b + " (" + std::to_string(r.stood) + " without a step" +
+                  (r.held ? ", " + std::to_string(r.held) + " held by an attack of opportunity)" : ")");
+  if (r.Smooth()) return CLog("WAY", t + ": no stops, at most " + std::to_string(static_cast<int>(r.off_ft + 0.5)) + " ft off its way");
+  for (const WalkLog::Pause& p : r.pauses) {
+    ++g_walks.stops;
+    g_walks.longest = std::max(g_walks.longest, p.ticks);
+    t += "; stood " + std::to_string(p.ticks) + " ticks at " + PtText(p.at) + " (" + WalkLog::WhyName(p.why) + ")";
+  }
+  if (r.Slow()) t += "; many short stops";
+  if (r.turned_back) {
+    g_walks.back += r.turned_back;
+    t += "; turned round " + std::to_string(r.turned_back) + "x, last at " + PtText(r.back_at);
+  }
+  if (r.off_ft > kOffWayFt) {
+    ++g_walks.off;
+    std::snprintf(b, sizeof b, "; left its way by %.1f ft at %d,%d (%d new paths)", r.off_ft, r.off_at.x, r.off_at.y, r.ways);
+    t += b;
+  }
+  ++g_walks.bad;
+  g_walks.last = t;
+  CLog("STUTTER", t);
+  Log("tbc: walk: %s", t.c_str());
+  if (g.econ.party && !TurnLocked()) WriteOddBlock(cur);
+}
+void WatchWay(int32_t cur, const engine::SpriteInfo& s, int dt, double moved) {
+  std::vector<Pt> way;
+  if (s.has_path)
+    for (const auto& p : engine::PathPoints(cur)) way.push_back({p.first, p.second});
+  WalkLog::In in;
+  in.at = {s.x, s.y}, in.ticks = dt, in.moved = moved;
+  in.path = s.has_path, in.pending = engine::PathPending(cur);
+  in.detour = g_sw.id == cur && g_sw.detour.Active(cur);
+  in.held = AooHolds(cur) || g.hold_current;
+  in.way = &way;
+  WalkLog::Report r;
+  if (g.walk_log.Step(in, &r)) SayWalk(cur, r);
+}
+void EndWalkLog(int32_t cur) {
+  WalkLog::Report r;
+  if (g.walk_log.End(&r)) SayWalk(cur, r);
 }
 void EndOrderWatch(int32_t cur) {
   if (g.order_watch.End()) FinishOrder(cur);
@@ -5047,10 +5339,20 @@ void OnMouseButton(const engine::MouseEvent& e) {
     if (same) o.shown = true, o.line = w.line, o.feet = w.feet, o.far = w.far, showed = b + PtsFew(w.line);
     else showed = "the line was still for: " + OrderText(w);
   }
+  EndWalkLog(g.current);
   EndOrderWatch(g.current);
   ++g.clicks;
+  g.click_tick = NowTick();
   g.order_watch.Clicked(o);
   CLog("CLICK", Name(g.current) + " at " + PtText(o.from) + ": " + OrderText(o) + "; " + showed);
+}
+// PSTF_WalkLog([reset]) -> walks, how many were not smooth, stops, longest stop in ticks, turned round, left their way, the last
+// one's text.
+int __cdecl LuaWalkLog(engine::LuaState* L) {
+  if (engine::LuaNumberArg(L, 1, 0) != 0) g_walks = {};
+  for (int v : {g_walks.walks, g_walks.bad, g_walks.stops, g_walks.longest, g_walks.back, g_walks.off}) engine::LuaPushNumber(L, v);
+  engine::LuaPushString(L, g_walks.last.c_str());
+  return 7;
 }
 // PSTF_OrderWatch() -> clicks watched, odd ones, the last odd one's text, 1 while an order is watched.
 int __cdecl LuaOrderWatch(engine::LuaState* L) {
@@ -5861,8 +6163,13 @@ void ActingTick(uint32_t dt, uint32_t now) {
     g.nudge_action = s.action, g.nudge_path = s.has_path;
   }
   WatchConfusion(cur);
-  const double moved = FeetBetween(g.last_x, g.last_y, s.x, s.y);
+  double moved = FeetBetween(g.last_x, g.last_y, s.x, s.y);
+  if (IsJump(moved, dt)) {  // JumpToPoint and the like: it was put there, no foot of it was walked
+    CLog("WALK", Name(cur) + " was moved " + std::to_string(static_cast<int>(moved)) + " ft at once: not walked");
+    moved = 0;
+  }
   g.last_x = s.x, g.last_y = s.y;
+  WatchWay(cur, s, dt, moved);
   SmartWalk(cur, s);
   if (g_sw.ordered) {
     // Our order replaced its action this tick: `s` still shows the old one (a wait there ended the turn at once, and the
@@ -5962,6 +6269,10 @@ void ActingTick(uint32_t dt, uint32_t now) {
       pending = w.on && !CanFrom(cur, w, {s.x, s.y});
     }
   }
+  // A runner that has its target in reach is there: its order stops now, not after the ticks a gap in a path gets, in which
+  // the engine would begin a swing.
+  if (g.econ.walk_only && !s.has_path && IsAttackAction(s.action) && s.target != -1 && HitsFromHere(cur, s, s.target))
+    g.econ.pathless = Economy::kWalkOnlyTicks;
   const bool refuse = ordered && !g.econ.acting && !g.econ.action_used && OrderTooFar(cur, s);
   if (!g.freeze_ai) g.script_ticks += dt;
   EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed, pending);
@@ -6000,20 +6311,6 @@ void ActingTick(uint32_t dt, uint32_t now) {
       CLog("ACTION", Name(cur) + " casts at once: the action is used");
     }
     g.turn_casts = casts;
-  }
-  // An attack that has not swung yet only walked: its action is still there to run with.
-  if (st.stop == Stop::OutOfMove && g.maneuvers && !g.econ.party && IsAttackAction(s.action) && g.econ.action_used &&
-      g.econ.swings == 0 && IsAttackAction(g.econ.act_action) && !g.stance[cur].ran)
-    g.econ.action_used = false, g.econ.acting = false;
-  if (st.stop == Stop::OutOfMove && g.maneuvers && !SmartParty(cur) && AiRunsWhenShort(g.econ, IsAttackAction(s.action), true) &&
-      UseManeuver(cur, AiMove::Run)) {
-    // Stopped short of its target with the action free: it runs the rest of the way (the action goes).
-    ++g.ms.ai_moves;
-    ++g.ms.short_runs;
-    CLog("AI", Name(cur) + " would stop short of its target: runs instead");
-    st.stop = Stop::None;
-    st.hold_walk = false;
-    st.end_turn = false;  // OutOfMove with the action used ended it: the run goes on
   }
   if (!g.econ.party && s.has_path && !g.steady_ai) {
     // Sure of itself: its script does not re-plan the walk every pass (stop-and-go); it walks there in
@@ -6199,6 +6496,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   if ((st.end_turn || g.end_requested) && !wait_spell) {
+    EndWalkLog(cur);
     EndOrderWatch(cur);
     std::string hps;
     for (int32_t id : g.in) {
@@ -6513,7 +6811,7 @@ int __cdecl LuaPathFt(engine::LuaState* L) {
   double ft = -1;
   engine::SpriteInfo me;
   if (!ids.empty() && engine::GetSprite(ids[0], &me)) {
-    const auto pts = PreviewPoints(PreviewCells(ids[0], {me.x, me.y}, to), to);
+    const auto pts = PreviewWay(ids[0], {me.x, me.y}, to);
     if (!pts.empty()) ft = PathFeet({me.x, me.y}, pts);
   }
   Log("lua: PSTF_PathFt(%d,%d) -> %.1f", to.x, to.y, ft);
@@ -7537,12 +7835,12 @@ int __cdecl LuaStance(engine::LuaState* L) {
   return 1;
 }
 // PSTF_MoveStats() -> "runs withdraws blocks block_tries blocked takedowns takedown_hits prone aoo aoo_swung ai_moves stood
-// short_runs" (short_runs: AI runs instead of stopping short of its target).
+// late_runs" (late_runs: an AI ran after it had walked; must stay 0).
 int __cdecl LuaMoveStats(engine::LuaState* L) {
   const auto& m = g.ms;
   char b[160];
   std::snprintf(b, sizeof b, "%d %d %d %d %d %d %d %d %d %d %d %d %d", m.runs, m.withdraws, m.blocks, m.block_tries, m.blocked,
-                m.takedowns, m.takedown_hits, m.prone, m.aoo, m.aoo_swung, m.ai_moves, m.stood, m.short_runs);
+                m.takedowns, m.takedown_hits, m.prone, m.aoo, m.aoo_swung, m.ai_moves, m.stood, m.late_runs);
   engine::LuaPushString(L, b);
   return 1;
 }
@@ -7565,6 +7863,16 @@ int __cdecl LuaAnimProbe(engine::LuaState* L) {
   const std::string s = engine::AnimProbe(id);
   engine::LuaPushString(L, s.c_str());
   return 1;
+}
+// PSTF_StatusSounds([wear_off[, paralyze]]) -> wear_off, paralyze ([sound], 0/1 sets them for this session), how often each played.
+int __cdecl LuaStatusSounds(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) g.wear_sound = engine::LuaNumberArg(L, 1, 1) != 0;
+  if (engine::LuaTop(L) >= 2) g.paralyze_sound = engine::LuaNumberArg(L, 2, 1) != 0;
+  engine::LuaPushNumber(L, g.wear_sound ? 1 : 0);
+  engine::LuaPushNumber(L, g.paralyze_sound ? 1 : 0);
+  engine::LuaPushNumber(L, static_cast<double>(g.wear_sounds));
+  engine::LuaPushNumber(L, static_cast<double>(g.paralyze_sounds));
+  return 4;
 }
 // PSTF_ItemNames([on]) -> on, item names shown so far, names that wait for the inventory to close.
 int __cdecl LuaItemNames(engine::LuaState* L) {
@@ -7816,6 +8124,17 @@ int __cdecl LuaAiMissiles(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.volley_last);
   return 5;
 }
+// PSTF_AttackCursor([on]) -> on, times the axe was left out, the cursor's shape now (12 = the axe), chance shown by the cursor.
+int __cdecl LuaAttackCursor(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.cursor_action = on != 0;
+  HoverView h;
+  FillHover(&h);
+  engine::LuaPushNumber(L, g.cursor_action ? 1 : 0);
+  engine::LuaPushNumber(L, g.cursor_hidden);
+  engine::LuaPushNumber(L, engine::CursorShape());
+  engine::LuaPushNumber(L, h.on && h.foe && h.aim ? h.chance : -1);
+  return 4;
+}
 // PSTF_QuickAttacks([on]) -> on, waits passed over, ticks in them.
 int __cdecl LuaQuickAttacks(engine::LuaState* L) {
   if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.quick_attacks = on != 0;
@@ -7887,7 +8206,8 @@ int __cdecl LuaWalkStuck(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_walk_stuck_reports);
   return 2;
 }
-// PSTF_SmartPath([on]) -> on, re-routes, walks ended where they stood, detours that arrived (this game session);
+// PSTF_SmartPath([on[, follow the line shown]]) -> on, re-routes, walks ended where they stood, detours that arrived, ways laid into the engine's path,
+// ways walked leg by leg (this game session);
 // on = 0/1 switches [tbc] smart_paths (the test's toggle check).
 int __cdecl LuaSmartPath(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
@@ -7896,11 +8216,17 @@ int __cdecl LuaSmartPath(engine::LuaState* L) {
     g_sw.detour.Cancel();
     Log("tbc: smart paths %s (probe)", g_smart_paths ? "on" : "off");
   }
+  if (const int f = static_cast<int>(engine::LuaNumberArg(L, 2, -1)); f == 0 || f == 1) {
+    g_follow_line = f == 1;
+    Log("tbc: walks follow the line shown: %s (probe)", f ? "on" : "off");
+  }
   engine::LuaPushNumber(L, g_smart_paths ? 1 : 0);
   engine::LuaPushNumber(L, g_smart_reroutes);
   engine::LuaPushNumber(L, g_smart_endwalks);
   engine::LuaPushNumber(L, g_smart_arrived);
-  return 4;
+  engine::LuaPushNumber(L, g_ways_laid);
+  engine::LuaPushNumber(L, g_ways_legs);
+  return 6;
 }
 // PSTF_AttackSpots([on]) -> on, spots chosen, walks ended early in reach; [tbc] attack_spots.
 int __cdecl LuaAttackSpots(engine::LuaState* L) {
@@ -7987,7 +8313,7 @@ int __cdecl LuaPreviewPts(engine::LuaState* L) {
   std::string out;
   engine::SpriteInfo me;
   if (engine::GetSprite(id, &me))
-    for (const Pt& p : PreviewPoints(PreviewCells(id, {me.x, me.y}, to), to))
+    for (const Pt& p : PreviewWay(id, {me.x, me.y}, to))
       out += std::to_string(p.x) + "," + std::to_string(p.y) + ";";
   Log("lua: PSTF_PreviewPts(%d,%d) -> %s", to.x, to.y, out.c_str());
   engine::LuaPushString(L, out.c_str());
@@ -8149,7 +8475,9 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.combat_text") ok = CombatTextPart(on);
   else if (id == "tbc.item_names") g.item_names = on;
   else if (id == "tbc.save_sounds") g.save_sounds = on;
-  else if (id == "tbc.conditions") g.conditions = on;
+  else if (id == "tbc.conditions") g.conditions = on, g.ct_status = {};  // the ones it stops watching have not ended
+  else if (id == "sound.wear_off") g.wear_sound = on;
+  else if (id == "sound.paralyze") g.paralyze_sound = on, g.ct_status = {};
   else if (id == "tbc.lie_down") g.lie_down = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.opportunity_attacks") g.opportunity = on;
   else if (id == "tbc.camera_follow") CameraPart(on);
@@ -8191,7 +8519,7 @@ void LiveTbc(std::string_view id, int v) {
 
 void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
-                         "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
+                         "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions", "sound.wear_off", "sound.paralyze",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
                          "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms", "tbc.ai_missiles"})
@@ -8303,6 +8631,8 @@ bool InstallTbc(const IniMap& ini) {
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
+  g.wear_sound = IniBool(ini, "sound.wear_off", true);
+  g.paralyze_sound = IniBool(ini, "sound.paralyze", true);
   g.item_names = IniBool(ini, "tbc.item_names", true);
   g.save_sound_ms = 0;  // the save sound plays as the banner appears (the delay key is gone)
   g.sight = IniBool(ini, "tbc.combat_sight", true);
@@ -8475,6 +8805,7 @@ bool InstallTbc(const IniMap& ini) {
       Log("tbc: HUD functions differ from the manifest; turn-based HUD off (combat still on)");
     }
   }
+  if (!engine::InstallAttackCursorFilter(&AttackCursorOver)) Log("tbc: CGameSprite::SetCursor differs; the attack cursor shows with the action used too");
   if (g.quick_attacks && !engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; attacks wait for their weapon-speed slot");
   if (g.lie_down && !engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; unconscious creatures stay on their feet");
   if (g.maneuvers) {
@@ -8512,6 +8843,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Unapply", &LuaUnapply);
   dev::AddLuaFunction("PSTF_Attached", &LuaAttached);
   dev::AddLuaFunction("PSTF_Pose", &LuaPose);
+  dev::AddLuaFunction("PSTF_WalkLog", &LuaWalkLog);
   dev::AddLuaFunction("PSTF_Stance", &LuaStance);
   dev::AddLuaFunction("PSTF_Aoo", &LuaAoo);
   dev::AddLuaFunction("PSTF_State", &LuaSpriteState);
@@ -8550,6 +8882,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SaveRolls", &LuaSaveRolls);
   dev::AddLuaFunction("PSTF_CombatText", &LuaCombatText);
   dev::AddLuaFunction("PSTF_ItemNames", &LuaItemNames);
+  dev::AddLuaFunction("PSTF_StatusSounds", &LuaStatusSounds);
   dev::AddLuaFunction("PSTF_Near", &LuaNear);
   dev::AddLuaFunction("PSTF_BarSlots", &LuaBarSlots);
   dev::AddLuaFunction("PSTF_BarCount", &LuaBarCount);
@@ -8616,6 +8949,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AttackEndsTurn", &LuaAttackEndsTurn);
   dev::AddLuaFunction("PSTF_AiMissiles", &LuaAiMissiles);
   dev::AddLuaFunction("PSTF_QuickAttacks", &LuaQuickAttacks);
+  dev::AddLuaFunction("PSTF_AttackCursor", &LuaAttackCursor);
   dev::AddLuaFunction("PSTF_TurnVoice", &LuaTurnVoice);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
   dev::AddLuaFunction("PSTF_Confusion", &LuaConfusion);

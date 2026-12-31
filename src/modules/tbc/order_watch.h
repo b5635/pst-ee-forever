@@ -89,7 +89,7 @@ struct OddNote {
   Pt at{0, 0};                          // where
 };
 
-constexpr double kOffLineFt = 6.0;      // farther from the line than this is another way (the line cuts corners by 1 to 2 ft)
+constexpr double kOffLineFt = 3.0;      // farther from the line than this is another way (the line cuts corners by 1 to 2 ft)
 constexpr double kLongerShare = 1.4, kLongerFt = 5.0;  // walked more than shown * share + feet
 constexpr int kOddTicks = 3;            // the action's target is last order's for a tick after a new one
 constexpr int kNothingTicks = 45;       // 3 s with no order running and no path

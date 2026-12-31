@@ -8,6 +8,7 @@
 local A, B = 0x180018, 0x1C001C
 local n, me, was, at, turn, x0, y0 = 0, -1, -1, 0, 0, 0, 0
 local clicks0, odd0, struck, forced = 0, 0, false, false
+local said = ''  -- every odd text of this turn
 local function note(m) PSTF_Note('order_watch: ' .. m) end
 local function fail(m) PSTF_Note('TEST FAIL: order_watch: step ' .. turn .. ': ' .. m) pstfTestTick = nil end
 local function jump(id, x, y) PSTF_EvalAs(id, string.format('JumpToPoint([%d.%d])', math.floor(x), math.floor(y)), 1) end
@@ -15,7 +16,8 @@ local function place()
 	jump(me, x0, y0) jump(A, x0 + 200, y0) jump(B, x0 - 110, y0)
 end
 local function check()  -- his turn is over: what was logged for it
-	local clicks, odd, last = PSTF_OrderWatch()
+	local clicks, odd = PSTF_OrderWatch()
+	local last = said
 	note(string.format('step %d: %d click(s), %d odd, struck %s, last "%s"', turn, clicks - clicks0, odd - odd0, tostring(struck), last))
 	if clicks - clicks0 ~= 1 then return fail('the click was not seen once') end
 	if turn == 1 and not struck then return fail('he never swung: nothing proved') end
@@ -54,7 +56,7 @@ function pstfTestTick()
 		was, at = cur, n
 		if cur == me then
 			PSTF_SetHp(me, 400, 400)
-			turn, struck, forced = turn + 1, false, false
+			turn, struck, forced, said = turn + 1, false, false, ''
 			clicks0, odd0 = PSTF_OrderWatch()
 			place()
 		end
@@ -70,7 +72,8 @@ function pstfTestTick()
 		local x, y = PSTF_ObjectPoint(A)
 		PSTF_Input(string.format('world %d %d; wait 400; click 1', math.floor(x), math.floor(y)))
 	end
-	local clicks = PSTF_OrderWatch()
+	local clicks, odd, last = PSTF_OrderWatch()
+	if odd > odd0 and not said:find(last, 1, true) then said = said .. last .. ' | ' end
 	if clicks > clicks0 and turn > 1 and not forced then
 		forced = true
 		if turn == 2 then PSTF_EvalAs(me, 'Attack(NearestEnemyOf(Myself))', 1)

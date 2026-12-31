@@ -13,7 +13,8 @@
 -- effects slider to another value and run it again: part 1 must still pass, with another volume in the notes.
 local REF, PLACED, GUI, MONSTER = 'PFDTHR1', 'PFDTHR2', 6, 14  -- dice sounds of the mod (0.4-0.6 s); MONSTER: a 3D channel
 local NAMES = {'check_success.wav', 'check_failed.wav', 'check_success_skipped.wav', 'check_failed_skipped.wav',
-	'save_success.wav', 'save_failed.wav', 'spell_resist.wav', 'turn_based_enter.wav', 'turn_based_exit.wav'}
+	'save_success.wav', 'save_failed.wav', 'spell_resist.wav', 'turn_based_enter.wav', 'turn_based_exit.wav',
+	'buff_wear_off.wav', 'paralyze.wav'}
 local step, t, i = 'wait', Infinity_GetClockTicks(), 0
 local id, x, y, ref, before, zoom0
 local function note(m) PSTF_Note('sound_volume: ' .. m) end

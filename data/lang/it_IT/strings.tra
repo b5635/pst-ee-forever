@@ -1199,6 +1199,18 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 - Le armature di maglia e di piastre tintinnano a ogni passo.
 - Chi fluttua, vola o striscia non ne fa, come Morte e Ignus.
 - Ha effetto al prossimo avvio del gioco.~
+@opt.sound.wear_off.title = ~Suono di fine effetto~
+@opt.sound.wear_off.blurb = ~Si sente quando un potenziamento o un malus finisce su qualcuno del gruppo o dello scontro.~
+@opt.sound.wear_off.details = ~Vale per gli effetti buoni e per quelli cattivi: benedizione, armatura, maledizione, cecità, veleno, paralisi e così via.
+
+- Se più effetti finiscono nello stesso momento, si sente una volta sola.
+- Se una creatura muore con degli effetti ancora attivi, non si sente.~
+@opt.sound.paralyze.title = ~Suono di paralisi~
+@opt.sound.paralyze.blurb = ~Si sente quando qualcuno viene paralizzato, amico o nemico.~
+@opt.sound.paralyze.details = ~Non importa la causa: un incantesimo, il tocco di un ghoul, una trappola o uno script.
+
+- Si sente una volta all'inizio della paralisi, poi non più finché dura.
+- Se più creature vengono paralizzate nello stesso momento, si sente una volta sola.~
 @opt.sound.max_voices.title = ~Suoni contemporanei~
 @opt.sound.max_voices.blurb = ~Quanti suoni possono suonare insieme. Il gioco ne permette 12 (8 dopo un viaggio sulla mappa del mondo), così gli scontri grandi perdono passi e colpi.~
 @opt.sound.max_voices.details = ~Quando il gioco finisce gli slot audio, un nuovo suono parte solo se è più importante di uno già in corso. In uno scontro grande significa colpi e passi mancanti.
@@ -1245,6 +1257,7 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.menu.save_search.details = ~- Scrivi più parole e restano solo i salvataggi che le contengono tutte.
 - Ogni schermata ricorda l'ultima ricerca e l'ordine, anche dopo che sei uscito dal gioco.
 - Lo spazio per un nuovo salvataggio resta sempre nella schermata Salva.~
+@opt.menu.save_search.sub.menu.save_scroll = ~Riapri l'elenco dove l'avevi lasciato~
 @opt.menu.wait_instead.title = ~Aspettare quando non si può riposare~
 @opt.menu.wait_instead.blurb = ~Quando riposare è troppo pericoloso, o non è permesso, il gioco ti dice ancora perché. Ora puoi anche aspettare lì da 1 a 4 ore.~
 @opt.menu.wait_instead.details = ~- Il tempo passa, ma nessuno riposa. Gli incantesimi non tornano e nessuno guarisce, a meno che non si rigeneri, come il Senza Nome.
@@ -1566,6 +1579,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.sound.container_sounds = ~Aprire e chiudere un contenitore fa sentire un suono di Baldur's Gate II: borse, forzieri, casse, barili, libri di incantesimi, cadaveri... (forniti come override\PFCS*.WAV, con la tabella che li sceglie in pst_forever\assets\containers). Richiede un riavvio del gioco. 0 = originale (contenitori muti).~
 @ini.sound.needle_sound = ~Ago e Filo fa sentire un suono quando qualcuno lo usa (un file oggetto con il suo suono in pst_forever\assets\needle; il NEEDLE.ITM di un'altra mod in override non viene toccato, e allora non c'è suono). Richiede un riavvio del gioco. 0 = originale (muto).~
 @ini.sound.footsteps = ~Le creature fanno rumore di passi quando camminano e corrono: pietra, legno, terra, erba e tappeti, tombe, acqua, con il tintinnio della maglia o delle piastre con cui sono disegnate. Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni: questi sono di Icewind Dale (pst_forever\assets\footsteps). Richiede il riavvio del gioco. 0 = originale (nessuno fa rumore).~
+@ini.sound.wear_off = ~Un suono quando un potenziamento, un malus o una condizione (paralizzato, accecato, avvelenato...) finisce su qualcuno del gruppo o dello scontro. Se ne finiscono più d'uno insieme, il suono è uno solo. Richiede [tbc] enabled=1. 0 = gioco originale (muto).~
+@ini.sound.paralyze = ~Un suono quando qualcuno viene paralizzato: da un incantesimo, dal tocco di un ghoul, da una trappola o da uno script. Richiede [tbc] enabled=1. 0 = gioco originale (muto).~
 @ini.tbc.enabled = ~Combattimento a turni. 0 = combattimento originale in tempo reale (nessun aggancio installato).~
 @ini.tbc.end_turn_key = ~Codice tasto virtuale che termina il turno del membro del gruppo attuale (0x23 = Fine).~
 @ini.tbc.turn_based = ~1 = gli scontri sono a turni. 0 = tempo reale con pausa: nessuno scontro va turno per turno, ma la barra rapida, la scheda al passaggio del mouse, la probabilità di colpire accanto al cursore, il testo di combattimento e il resto restano. Cambialo mentre giochi con il pulsante Combattimento a turni / in tempo reale sopra la barra o con il tasto di modalità; la scelta viene salvata qui. Passare al tempo reale in uno scontro chiude subito i turni.~
@@ -1752,6 +1767,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.menu.bio_picture = ~Immagine della biografia: apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario (quella che mostra il bestiario del diario) compare accanto al testo, in una cornice. 0 = solo la finestra, come nel gioco.~
 @ini.menu.level_up_corner = ~Icona del livello superiore sul ritratto: la piccola icona che appare quando un personaggio può salire di livello sta nell'angolo in alto a destra del ritratto, dove si nota meglio. 0 = nella barra della salute, come nel gioco.~
 @ini.menu.save_search = ~Cerca e ordina nelle schermate Carica e Salva: una casella sopra l'elenco trova i salvataggi dal loro nome o dalla loro zona mentre scrivi (maiuscole o no), e un interruttore accanto li mostra nell'ordine del gioco, dalla A alla Z o prima i più recenti. Entrambe le schermate ricordano l'ultima ricerca e l'ordine. 0 = l'elenco del gioco così com'è.~
+@ini.menu.save_scroll = ~Mantieni la posizione: le schermate Carica e Salva aprono l'elenco dove l'avevi lasciato, anche dopo che sei uscito dal gioco. Richiede save_search. 0 = l'elenco si apre dall'inizio, come nel gioco.~
 @ini.menu.wait_instead = ~Aspettare invece di riposare: quando il gioco non ti lascia riposare (troppo pericoloso, o qui non è permesso) ti dice ancora perché, e puoi aspettare da 1 a 4 ore. Il tempo passa, ma nessuno riposa: niente nuovi incantesimi e nessuna guarigione tranne la rigenerazione. Non durante uno scontro. 0 = solo il messaggio.~
 @ini.menu.ingame_options = ~Un pulsante Planescape: Torment Forever nella schermata delle opzioni del gioco (in partita) e nella lista Opzioni del menu principale. Apre un pannello dove puoi accendere e spegnere le funzioni di questa mod e cambiarne i numeri senza uscire dal gioco. La maggior parte delle modifiche vale subito; quelle segnate con * valgono al prossimo avvio del gioco. 0 = nessun pulsante.~
 @ini.menu.start_choice = ~La scelta iniziale: al primo avvio del gioco con Planescape: Torment Forever, prima che il gioco si apra, una piccola finestra chiede come vuoi giocare (Originale con grafica migliorata, o Consigliato) e se vuoi il gruppo più grande. Quando scegli o la chiudi, questa opzione si spegne. 1 = chiedi di nuovo al prossimo avvio. Quando un pst_forever.ini più vecchio viene aggiornato riceve 0, così chi aveva già la mod non la vede mai.~

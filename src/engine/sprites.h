@@ -52,7 +52,11 @@ bool MakeEnemy(int32_t id);  // CGameSprite::Enemy (the Enemy() action), for sta
 // Turn-based HUD reads (symbols.h "turn-based HUD"); all false/empty when the bytes differ.
 bool HudAvailable();
 // Remaining walk path of a creature as world points (cells it has not reached yet).
-std::vector<std::pair<int, int>> PathPoints(int32_t id);
+// From the point it is walking to at the moment; its own cell (the start of every path) only with `own_cell`.
+std::vector<std::pair<int, int>> PathPoints(int32_t id, bool own_cell = false);
+// Puts these points (world px) into the path it walks now, in place of what is left of it after the point it is walking to:
+// it goes on without a stop. False, and nothing changed: no path, or an engine function that is not as expected.
+bool LayPath(int32_t id, const std::vector<std::pair<int, int>>& pts);
 // World point of the visible area -> UI (menu) coordinates, as the engine places map notes.
 bool WorldToUi(int x, int y, int* ux, int* uy);
 bool UiToWorld(int ux, int uy, int* x, int* y);  // inverse of WorldToUi (zoom aware)

@@ -95,7 +95,8 @@ TEST_CASE("presets: Vanilla with enhanced graphics keeps graphics, sounds and vo
   CHECK(gfx.at("cinematic.floor_light") == def.at("cinematic.floor_light"));
   for (const char* id : {"tbc.enabled", "tbc.hud", "tbc.bg3_layout", "party.enabled", "dialogue.rolls", "dialogue.show_locked", "locks.rolls",
                          "locks.container_colors", "spellarea.preview", "menu.title", "menu.reveal_button", "rolls.die_3d",
-                         "cinematic.keep_ui", "smooth.key_scroll", "smooth.edge_scroll", "text.world_size", "mp.enabled"})
+                         "cinematic.keep_ui", "smooth.key_scroll", "smooth.edge_scroll", "text.world_size", "mp.enabled",
+                         "sound.wear_off", "sound.paralyze"})
     CHECK_MSG(gfx.at(id) == "0", id);
   // nothing it keeps on is left doing nothing because of a switch it turns off
   auto get = [&](const std::string& id) {

@@ -27,6 +27,7 @@ size_t Count(const std::string& s, const std::string& w) {
 // click action, rows that read gameSaves.files[rowNumber], and a button that uses currentSave outside the list.
 std::string SaveMenu(const std::string& name, const std::string& nl = "\n") {
   std::string m = "menu" + nl + "{" + nl + "\tname '" + name + "'" + nl + "\talign center center" + nl;
+  m += "\tonOpen" + nl + "\t\"" + nl + "\t\tInfinity_SetBackground('B')" + nl + "\t\"" + nl + "\tonClose \"Infinity_SetBackground(nil)\"" + nl;
   m += "\tlabel" + nl + "\t{" + nl + "\t\tarea 0 20 1024 50" + nl + "\t\ttext \"TITLE\"" + nl + "\t}" + nl;
   m += "\tlist" + nl + "\t{" + nl + "\t\tcolumn" + nl + "\t\t{" + nl + "\t\t\twidth 100" + nl;
   m += "\t\t\tlabel" + nl + "\t\t\t{" + nl + "\t\t\t\tarea 10 10 300 30" + nl +
@@ -35,7 +36,7 @@ std::string SaveMenu(const std::string& name, const std::string& nl = "\n") {
        "\t\t\t\tenabled \"gameSaves.files[rowNumber].hasPortrait0 == 1 and currentSave ~= rowNumber\"" + nl +
        "\t\t\t\tbitmap res \"gameSaves.files[rowNumber].portrait0\"" + nl + "\t\t\t}" + nl;
   m += "\t\t}" + nl + "\t\tarea -3 80 1024 598" + nl + "\t\trowheight 100" + nl + "\t\ttable \"gameSaves.files\"" + nl +
-       "\t\tvar currentSave" + nl + "\t\taction" + nl + "\t\t\"" + nl + "\t\t\tpickSave(currentSave)" + nl + "\t\t\"" + nl + "\t}" + nl;
+       "\t\tvar currentSave" + nl + "\t\tscrollbar 'cgscrl1'" + nl + "\t\tscrollbar speed 3" + nl + "\t\taction" + nl + "\t\t\"" + nl + "\t\t\tpickSave(currentSave)" + nl + "\t\t\"" + nl + "\t}" + nl;
   m += "\tbutton" + nl + "\t{" + nl + "\t\tarea 600 690 150 54" + nl + "\t\taction \"loadScreen:LoadGame(gameSaves.files[currentSave].fileName)\"" +
        nl + "\t}" + nl + "}" + nl;
   return m;
@@ -64,6 +65,10 @@ TEST_CASE("save search: the LOAD and SAVE lists show our rows and keep the game'
   CHECK(Count(out, "area 445 80 200 36") == 4);  // the sort switch: frame and button, both menus
   CHECK(Count(out, "loadScreen:LoadGame(gameSaves.files[currentSave].fileName)") == 3);  // buttons untouched
   CHECK(Count(out, "{") == Count(out, "}"));
+  // the place in the list: put back after the menu opens, noted by the list's own scroll function
+  CHECK(Count(out, "\tonOpen\n\t\"pstfSaveOpen('LOAD') \n\t\tInfinity_SetBackground('B')") == 1);
+  CHECK(Count(out, "onClose \"pstfSaveClose('SAVE') Infinity_SetBackground(nil)\"") == 1);
+  CHECK(Count(out, "\n\t\tscrollbar func \"pstfSaveScrollLOAD\"\n\t}\n") == 1 && Count(out, "scrollbar func \"pstfSaveScrollSAVE\"") == 1);
   // a second run, another UI mod's menus, CRLF
   CHECK(AddSaveSearch(out, &why) == out && why == "the save lists already have the search");
   CHECK(AddSaveSearch(SaveMenu("OTHER"), &why, &done) == SaveMenu("OTHER") && done.empty());
@@ -90,6 +95,20 @@ TEST_CASE("save search: a list it cannot read is left as it is, with the reason"
   CHECK(AddSaveSearch(t, &why, &done) != t && done == "LOAD");
 }
 
+TEST_CASE("save search: a list whose scrolling it cannot take keeps the search, with the reason") {
+  std::string why, done;
+  const std::string ui = SaveMenu("LOAD");
+  std::string t = ui;
+  t.replace(t.find("scrollbar speed 3"), 17, "scrollbar func \"other\"");
+  std::string out = AddSaveSearch(t, &why, &done);
+  CHECK(done == "LOAD" && Count(out, "scrollbar func") == 1 && Count(out, "pstfSaveOpen(") == 0);
+  CHECK(why.find("LOAD: the place in the list is not kept (another mod's scroll function)") != std::string::npos);
+  t = ui;
+  t.replace(t.find("onOpen"), 6, "onOther");
+  out = AddSaveSearch(t, &why, &done);
+  CHECK(done == "LOAD" && Count(out, "scrollbar func") == 0 && why.find("(no onOpen)") != std::string::npos);
+}
+
 TEST_CASE("save search: case folding for the search") {
   using pstf::menu::FoldCase;
   CHECK(FoldCase("The HIVE - Day 11") == "the hive - day 11");
@@ -107,7 +126,11 @@ TEST_CASE("save search: the kept searches file") {
   auto all = ParseSaveSearches("LOAD\t2\tthe hive\r\nSAVE\t1\t\njunk\nOTHER\t1\tx\nLOAD2\t9\ty\n");
   CHECK(all.size() == 2 && all["LOAD"].sort == 2 && all["LOAD"].text == "the hive" && all["SAVE"].sort == 1 && all["SAVE"].text.empty());
   all["SAVE"] = {7, "a\tb\nc"};
-  CHECK(FormatSaveSearches(all) == "LOAD\t2\tthe hive\nSAVE\t0\tabc\n");
+  all["LOAD"].top = -1234;
+  CHECK(FormatSaveSearches(all) == "LOAD\t2\tthe hive\t-1234\nSAVE\t0\tabc\t0\n");
+  all = ParseSaveSearches("LOAD\t2\tthe hive\t-1234\nSAVE\t0\t\t55\n");
+  CHECK(all["LOAD"].text == "the hive" && all["LOAD"].top == -1234 && all["SAVE"].text.empty() && all["SAVE"].top == 0);
+  CHECK(ParseSaveSearches("LOAD\t0\t\t-99999999999999\n")["LOAD"].top == -10000000);
   CHECK(ParseSaveSearches("").empty());
 }
 
@@ -147,9 +170,9 @@ std::string Chunk(bool on) {
 const char* kSetup = R"LUA(
 function pstfTx(k) return k end
 kept = {}
-function PSTF_SaveSearch(menu, text, sort)
-	if text == nil then local k = kept[menu] or {} return k.text or '', k.sort or 0 end
-	kept[menu] = {text = text, sort = sort}
+function PSTF_SaveSearch(menu, text, sort, top)
+	if text == nil then local k = kept[menu] or {} return k.text or '', k.sort or 0, k.top or 0 end
+	kept[menu] = {text = text, sort = sort, top = top or (kept[menu] or {}).top}
 	writes = (writes or 0) + 1
 end
 times = {}
@@ -246,6 +269,48 @@ TEST_CASE("save search: switched off, the rows are the game's and nothing is kep
   CHECK(off.Run(Chunk(false)).empty());
   CHECK(off.Run("pstfSaveFindLOAD = 'hive' pstfSaveSync('LOAD', 'currentSave')").empty());
   CHECK(off.Str("shown('LOAD')") == "1,2,3,4,5" && off.Str("pstfSaveHint('LOAD')") == "false");
+}
+
+// One drawn frame of the LOAD list, as the engine does it: `top` is the list's position.
+const char* kDraw = R"LUA(
+function draw(content)
+	pstfSaveSync('LOAD', 'currentSave')
+	local r = pstfSaveScrollLOAD(top, 554, content)
+	if r then top = r end
+end
+function open() top = 0 pstfSaveOpen('LOAD') end
+)LUA";
+
+TEST_CASE("save search: the list opens where it was left, in the same session and the next") {
+  Lua l;
+  CHECK(l.Run(kSetup).empty() && l.Run(Chunk(true)).empty() && l.Run(kDraw).empty());
+  CHECK(l.Run("open() draw(3000)").empty() && l.Str("top") == "0" && l.Str("writes") == "nil");
+  CHECK(l.Run("top = -700 for i = 1, 30 do draw(3000) end").empty());
+  CHECK(l.Str("kept.LOAD") == "nil");  // written once it stood still, not while it moves
+  CHECK(l.Run("draw(3000) draw(3000)").empty() && l.Str("kept.LOAD.top") == "-700" && l.Str("writes") == "1");
+  CHECK(l.Run("top = -900 draw(3000) pstfSaveClose('LOAD')").empty() && l.Str("kept.LOAD.top") == "-900");  // or as it closes
+  CHECK(l.Run("open() draw(3000)").empty() && l.Str("top") == "-900");
+  CHECK(l.Run("top = -100 draw(3000)").empty() && l.Str("top") == "-100");  // put back once, then the player's
+  // the next session reads the file; saves were deleted, so the end of the list is nearer
+  Lua n;
+  CHECK(n.Run(kSetup).empty() && n.Run("kept.LOAD = {text = 'hive', sort = 1, top = -900}").empty());
+  CHECK(n.Run(Chunk(true)).empty() && n.Run(kDraw).empty());
+  CHECK(n.Run("local f = gameSaves gameSaves = nil open() draw(0) gameSaves = f").empty() && n.Str("top") == "0");  // no rows yet: it waits
+  CHECK(n.Run("draw(1054)").empty() && n.Str("top") == "-500");
+  CHECK(n.Str("pstfSaveFindLOAD") == "hive" && n.Str("pstfSaves.LOAD.sort") == "1");
+  // a new search keeps the noted place in the file
+  CHECK(n.Run("pstfSaveFindLOAD = 'x' pstfSaveSync('LOAD', 'currentSave')").empty() && n.Str("kept.LOAD.top") == "-900");
+}
+
+TEST_CASE("save search: with save_scroll or save_search off the engine's scrolling is left alone") {
+  for (const char* off : {"PSTF_SAVESCROLL = 0", "PSTF_SAVEFIND = 0"}) {
+    Lua l;
+    CHECK(l.Run(kSetup).empty() && l.Run("kept.LOAD = {top = -900}").empty() && l.Run(Chunk(true)).empty() && l.Run(kDraw).empty());
+    CHECK(l.Run(off).empty() && l.Run("open() for i = 1, 40 do draw(3000) end").empty() && l.Str("top") == "0");
+    CHECK(l.Run("top = -50 for i = 1, 40 do draw(3000) end pstfSaveClose('LOAD')").empty());
+    CHECK(l.Str("top") == "-50" && l.Str("writes") == "nil");
+  }
+  CHECK(pstf::menu::SaveSearchLua(true, false).find("PSTF_SAVESCROLL = 0\n") != std::string::npos);
 }
 
 }  // namespace

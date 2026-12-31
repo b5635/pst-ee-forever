@@ -19,7 +19,7 @@
 namespace pstf::sound {
 namespace {
 
-engine::SoundHandle g_playing;
+engine::SoundHandle g_playing[kUiSoundSlots];
 UiSoundStats g_stats;
 unsigned g_missing_told = 0;  // one bit per sound
 
@@ -27,12 +27,13 @@ bool InOverride(const char* resref) { return plat::Exists(plat::GameDir() / "ove
 
 uint32_t Start(const UiSoundFile& f) {
   std::snprintf(g_stats.last, sizeof g_stats.last, "%s", f.resref);
-  engine::StopSound(g_playing);  // the one still playing, as PlaySound cut its last one
-  g_playing = {};
-  const uint32_t ms = engine::PlaySoundFileHandle(f.resref, sym::kChannelGui, &g_playing);
+  engine::SoundHandle& playing = g_playing[UiSoundSlot(f.id)];
+  engine::StopSound(playing);  // the one still playing, as PlaySound cut its last one
+  playing = {};
+  const uint32_t ms = engine::PlaySoundFileHandle(f.resref, sym::kChannelGui, &playing);
   if (ms) {
     ++g_stats.played;
-    g_stats.gain = engine::SoundGain(g_playing);
+    g_stats.gain = engine::SoundGain(playing);
     return ms;
   }
   ++g_stats.failed;

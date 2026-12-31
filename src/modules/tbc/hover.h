@@ -31,6 +31,9 @@ inline bool HitChanceCursor(int game_state, int cursor_mode) {
   return game_state == 0 || cursor_mode == kCursorModeAttack;
 }
 
+// The attack cursor (the axe) and the chance beside it promise an attack: not on a party member's turn whose action is used.
+inline bool AttackCursorShows(bool fight, bool party_turn, bool action_used) { return !(fight && party_turn && action_used); }
+
 // The creature the hover card is about: the one the engine picked under the mouse (engine::PickedId, the object a
 // click selects or attacks: the cursor is inside its selection circle), when it is one of the candidates (alive in
 // the leader's area; combatants only in a fight). -1 otherwise (nothing, a door, a container, a bystander).

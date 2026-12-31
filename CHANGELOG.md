@@ -16,12 +16,33 @@ New ini keys get their defaults the next time the game starts or the options win
   another mod has changed the item, its version stays and there's no sound.
 - **Used items show their name.** Charms, bandages and the rest now show their name over whoever uses them, like a spell does. `[tbc]
   item_names`, on by default, under Floating combat text.
+- **You hear effects wear off.** A sound plays when a buff or debuff ends on anyone in your party or in the fight. If several end at once you hear
+  it once. `[sound] wear_off`, on by default, on the Sound page.
+- **You hear paralysis.** Another sound plays when someone gets paralyzed, friend or enemy, whether by a spell, a ghoul, a trap or a script.
+  `[sound] paralyze`, on by default, on the Sound page. You can switch both while you play.
+- **The save list opens where you left it.** The Load and Save screens each remember how far down you scrolled, also after you quit, just as
+  they already remember your search and order. `[menu] save_scroll`, on by default, under Search and sort your saves.
 
 ### Changed
+- **The turn-based / real-time toggle sounds are as loud as the game's.** The combat mode button's two sounds were about 4 dB quieter than the
+  game's own interface sounds. They are 4 dB louder now; the End Turn button has no sound of its own.
 - **Ghouls paralyze for one round.** A failed save now holds the victim for 5 seconds, or 1 lost turn in a turn-based fight. It used to be 30
   seconds.
 - **Enemy items moved to the Gameplay page.** The switch, both sliders and the table are now on the Gameplay page in both options windows. The
   Enemy items page is gone.
+- **Enemies decide to run before they move.** In turn-based fights an enemy whose target is too far to walk to now runs from the start of its
+  turn. It no longer walks as far as it can, runs, and then stops.
+- **No attack cursor without an action.** Once your character has used their action for the turn, pointing at an enemy shows the normal cursor and
+  no hit chance.
+
+### Fixed
+- **Walks follow the line you see.** In turn-based fights the movement line and the walk were planned separately, so your character could pass
+  somebody on the other side than the line showed, or change course halfway. They now walk along the line.
+- **No short stops in a walk around others.** Walking around somebody used to be several walks in a row, with a small stop at every corner. It's one
+  walk now, for enemies too. In multiplayer the short stops are still there.
+- **Enemies that ran could still attack.** Running takes the action, but an enemy that ran around someone to reach you could get its attack back.
+- **Your character went for the wrong enemy.** If the way to your target led around somebody, your character could turn to another creature of the
+  same kind at the end, even one across the map. They now attack the one you clicked.
 
 ### Downloads
 - **The lighting and HD packs changed too.** The lighting pack has new height maps for every area, so roofs and domes no longer show

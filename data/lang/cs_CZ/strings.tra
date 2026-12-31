@@ -1199,6 +1199,18 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 - Kroužková a plátová zbroj cinká při každém kroku.
 - Kdo se vznáší, létá nebo se plazí, nemá žádné, třeba Morte a Ignus.
 - Projeví se při příštím spuštění hry.~
+@opt.sound.wear_off.title = ~Zvuk konce účinku~
+@opt.sound.wear_off.blurb = ~Uslyšíš, když někomu z družiny nebo z boje skončí posílení či oslabení.~
+@opt.sound.wear_off.details = ~Hraje u dobrých i špatných účinků: požehnání, zbroj, kletba, slepota, jed, ochromení a tak dále.
+
+- Když ve stejnou chvíli skončí víc účinků, zazní jen jednou.
+- Když tvor zemře a účinky na něm ještě jsou, zvuk nezazní.~
+@opt.sound.paralyze.title = ~Zvuk ochromení~
+@opt.sound.paralyze.blurb = ~Uslyšíš, když je někdo ochromen, přítel i nepřítel.~
+@opt.sound.paralyze.details = ~Je jedno, co to způsobilo: kouzlo, dotek ghúla, past nebo skript.
+
+- Zazní jednou na začátku ochromení, pak už ne.
+- Když je ve stejnou chvíli ochromeno víc tvorů, zazní jen jednou.~
 @opt.sound.max_voices.title = ~Zvuků najednou~
 @opt.sound.max_voices.blurb = ~Kolik zvuků může hrát zároveň. Hra dovolí 12 (8 po cestě po mapě světa), takže ve velkých bojích mizí kroky a zásahy.~
 @opt.sound.max_voices.details = ~Když hře dojdou zvukové sloty, nový zvuk zahraje, jen pokud je důležitější než některý hrající. Ve velkém boji to znamená chybějící údery a kroky.
@@ -1245,6 +1257,7 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 @opt.menu.save_search.details = ~- Napište několik slov a zůstanou jen uložené hry, které mají všechna.
 - Každá obrazovka si pamatuje své poslední hledání a pořadí, i když hru ukončíte.
 - Místo pro novou uloženou hru na obrazovce Uložit vždy zůstává.~
+@opt.menu.save_search.sub.menu.save_scroll = ~Otevřít seznam tam, kde jste skončili~
 @opt.menu.wait_instead.title = ~Čekání, když nejde odpočívat~
 @opt.menu.wait_instead.blurb = ~Když je odpočinek moc nebezpečný nebo není dovolený, hra vám dál řekne proč. Teď tam můžete i počkat 1 až 4 hodiny.~
 @opt.menu.wait_instead.details = ~- Čas plyne, ale nikdo neodpočívá. Kouzla se nevrátí a nikdo se neléčí, pokud nemá regeneraci jako Bezejmenný.
@@ -1566,6 +1579,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.sound.container_sounds = ~Otevření a zavření schránky přehraje zvuk z Baldur's Gate II: pytle, truhly, bedny, sudy, knihy kouzel, mrtvoly... (dodáno jako override\PFCS*.WAV, s tabulkou, která je vybírá, v pst_forever\assets\containers). Vyžaduje restart hry. 0 = původní (schránky jsou tiché).~
 @ini.sound.needle_sound = ~Jehla a nit přehraje zvuk, když ji někdo použije (soubor předmětu i se zvukem je v pst_forever\assets\needle; NEEDLE.ITM jiného modu v override zůstane, pak zvuk není). Vyžaduje restart hry. 0 = původní (ticho).~
 @ini.sound.footsteps = ~Tvorové mají při chůzi a běhu slyšet kroky: kámen, dřevo, hlína, tráva a koberce, hrobky, voda, a k tomu cinkání kroužkové nebo plátové zbroje, v níž jsou nakreslení. Hra umí kroky přehrávat sama, jen přišla bez zvuků: tyhle jsou z Icewind Dale (pst_forever\assets\footsteps). Vyžaduje restart hry. 0 = originál (nikdo není slyšet).~
+@ini.sound.wear_off = ~Zvuk, když někomu z družiny nebo z boje skončí posílení, oslabení nebo stav (ochromení, slepota, otrava...). Když jich skončí víc najednou, zazní jeden zvuk. Vyžaduje [tbc] enabled=1. 0 = původní hra (ticho).~
+@ini.sound.paralyze = ~Zvuk, když je někdo ochromen: kouzlem, dotekem ghúla, pastí nebo skriptem. Vyžaduje [tbc] enabled=1. 0 = původní hra (ticho).~
 @ini.tbc.enabled = ~Tahový boj. 0 = původní boj v reálném čase (žádné háčky).~
 @ini.tbc.end_turn_key = ~Virtuální kód klávesy, která ukončí tah aktuálního člena družiny (0x23 = End).~
 @ini.tbc.turn_based = ~1 = boje jsou tahové. 0 = reálný čas s pauzou: žádný boj nejde po tazích, ale rychlá lišta, karta pod kurzorem, šance na zásah u kurzoru, bojový text a další zůstávají. Přepínejte během hraní tlačítkem Tahový boj / Boj v reálném čase nad lištou nebo klávesou režimu; volba se ukládá sem. Přepnutí na reálný čas v boji tahy ihned ukončí.~
@@ -1752,6 +1767,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.level_up_corner = ~Ikona nové úrovně na portrétu: malá ikona, která ukazuje, že postava může postoupit na další úroveň, je v pravém horním rohu portrétu, kde je lépe vidět. 0 = v ukazateli zdraví, jako ve hře.~
 @ini.menu.save_search = ~Hledání a řazení na obrazovkách Nahrát a Uložit: pole nad seznamem najde uložené hry podle názvu nebo oblasti už během psaní (velkými písmeny i malými) a přepínač vedle je ukazuje v pořadí hry, od A do Z nebo nejnovější první. Obě obrazovky si pamatují své poslední hledání a pořadí. 0 = seznam hry, jak je.~
+@ini.menu.save_scroll = ~Zapamatované místo: obrazovky Nahrát a Uložit otevřou seznam tam, kam jste naposledy posunuli, i když hru ukončíte. Potřebuje save_search. 0 = seznam se otevře nahoře, jako ve hře.~
 @ini.menu.wait_instead = ~Čekání místo odpočinku: když vás hra nenechá odpočívat (moc nebezpečné, nebo tu není dovoleno), dál řekne proč a vy můžete místo toho počkat 1 až 4 hodiny. Čas plyne, ale nikdo neodpočívá: žádná nová kouzla a žádné léčení kromě regenerace. Ne v boji. 0 = jen zpráva.~
 @ini.menu.ingame_options = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.menu.start_choice = ~Úvodní volba: při prvním spuštění hry s Planescape: Torment Forever se malé okno ještě před otevřením hry zeptá, jak chcete hrát (Původní hra s lepší grafikou, nebo Doporučeno) a zda chcete větší družinu. Jakmile vyberete nebo ho zavřete, toto vypne. 1 = zeptat se znovu při příštím spuštění. Starší pst_forever.ini dostane při aktualizaci 0, takže hráči, kteří už mod měli, ho nikdy neuvidí.~

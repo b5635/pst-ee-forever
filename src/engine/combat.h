@@ -179,6 +179,11 @@ uint8_t MoveScale(int32_t id);  // current move scale (GetMoveScale)
 // CGameSprite::AIUpdate (vtable slot 3) goes through `fn(sprite, id, orig)`: it calls orig 0, 1 or more times.
 using SpriteUpdateFn = void (*)(void* sprite, int32_t id, void (*orig)(void*));
 bool InstallSpriteUpdate(SpriteUpdateFn fn);
+// CGameSprite::SetCursor (the creature under the mouse picks the cursor): `filter(id)` false = no attack cursor over it, the
+// plain one instead; name and tooltip as always.
+using AttackCursorFn = bool (*)(int32_t id);
+bool InstallAttackCursorFilter(AttackCursorFn filter);
+int CursorShape();  // the cursor on screen (CURSORS cycle; 0 plain, 12 the axe), -1 unknown
 // Bumping: `guard(id)` true = a walker may not push this creature aside (as the engine never pushes enemies).
 using BumpGuardFn = bool (*)(int32_t id);
 bool InstallBumpGuard(BumpGuardFn guard);

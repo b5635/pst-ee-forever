@@ -17,6 +17,11 @@
 // "name" or "area". Several words must all match. Rows with no name at all (the save screen's slot for a new save)
 // always stay, where they were. Sort: the game's order, A to Z by name, or newest first (the save folder's time,
 // PSTF_SaveTime). The text and the sort of each screen are kept across sessions (PSTF_SaveSearch, a small file).
+//
+// Place in the list ([menu] save_scroll): opening a menu sets every item's scroll position to 0 (lin uiPush 5893C0). The
+// list gets the engine's own `scrollbar func`, a Lua function called after every draw of the list with its position
+// (0 = top, negative = down), height and content height; a number it returns becomes the position, nil leaves it alone
+// (lin scrollbarFunction 5873E0). The first call after the menu's onOpen puts the kept position back, the others note it.
 #pragma once
 #include <algorithm>
 #include <cctype>
@@ -261,6 +266,29 @@ inline std::string AddSaveSearch(const std::string& ui, std::string* why = nullp
     }
     const std::string row = "pstfSaveOrig('" + std::string(name) + "', rowNumber)";
     std::vector<Edit> edits;
+    // The place in the list: only with the engine's scroll bar, no scroll function of another mod, and an onOpen to hook.
+    bool bar = false, bar_func = false;
+    for (const auto& w : BlockWords(out, lopen, lclose)) {
+      if (w.word != "scrollbar") continue;
+      bar = true;
+      if (out.compare(SkipBlanks(out, w.at + 9), 4, "func") == 0) bar_func = true;
+    }
+    size_t open_at = std::string::npos, close_at = std::string::npos;
+    for (const auto& w : BlockWords(out, mopen, span.close)) {
+      std::string lw = w.word;
+      for (char& c : lw) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      if (lw != "onopen" && lw != "onclose") continue;
+      const size_t q = out.find_first_not_of(" \t\r\n", w.at + w.word.size());
+      if (q != std::string::npos && out[q] == '"') (lw == "onopen" ? open_at : close_at) = q + 1;
+    }
+    if (bar && !bar_func && open_at != std::string::npos) {
+      edits.push_back({open_at, 0, "pstfSaveOpen('" + std::string(name) + "') "});
+      if (close_at != std::string::npos) edits.push_back({close_at, 0, "pstfSaveClose('" + std::string(name) + "') "});
+      edits.push_back({lclose, 0, "\tscrollbar func \"pstfSaveScroll" + std::string(name) + "\"" + nl + "\t"});
+    } else {
+      fail(std::string("the place in the list is not kept (") +
+           (!bar ? "no scroll bar" : bar_func ? "another mod's scroll function" : "no onOpen") + ")");
+    }
     edits.push_back({tb, te - tb, "pstfSaves." + std::string(name) + ".shown"});
     edits.push_back({var_at, var.size(), "pstfSaveRow" + std::string(name)});
     edits.push_back({area_b, area_e - area_b,
@@ -326,11 +354,14 @@ inline std::string FoldCase(const std::string& s) {
   return out;
 }
 
-// The kept searches: one line per screen, "LOAD<TAB>sort<TAB>text". Unknown lines are dropped.
+// The kept searches: one line per screen, "LOAD<TAB>sort<TAB>text<TAB>place in the list" (px, 0 or less; older
+// files have no place). Unknown lines are dropped.
 struct SavedSearch {
   int sort = 0;
   std::string text;
+  int top = 0;
 };
+constexpr int kMaxSaveTop = 10000000;
 inline std::map<std::string, SavedSearch> ParseSaveSearches(const std::string& file) {
   std::map<std::string, SavedSearch> out;
   size_t from = 0;
@@ -344,7 +375,11 @@ inline std::map<std::string, SavedSearch> ParseSaveSearches(const std::string& f
     if (t2 == std::string::npos) continue;
     const std::string menu = line.substr(0, t1), sort = line.substr(t1 + 1, t2 - t1 - 1);
     if ((menu != "LOAD" && menu != "SAVE") || sort.size() != 1 || sort[0] < '0' || sort[0] > '2') continue;
-    out[menu] = {sort[0] - '0', line.substr(t2 + 1, 120)};
+    const size_t t3 = line.find('\t', t2 + 1);
+    int top = 0;
+    if (t3 != std::string::npos && t3 + 1 < line.size() && line[t3 + 1] == '-')
+      for (size_t i = t3 + 2; i < line.size() && line[i] >= '0' && line[i] <= '9'; ++i) top = std::max(-kMaxSaveTop, top * 10 - (line[i] - '0'));
+    out[menu] = {sort[0] - '0', line.substr(t2 + 1, std::min<size_t>(120, t3 == std::string::npos ? t3 : t3 - t2 - 1)), top};
   }
   return out;
 }
@@ -354,15 +389,19 @@ inline std::string FormatSaveSearches(const std::map<std::string, SavedSearch>& 
     std::string text;
     for (char c : s.text)
       if (c != '\n' && c != '\r' && c != '\t') text += c;
-    out += menu + "\t" + std::to_string(s.sort < 0 || s.sort > 2 ? 0 : s.sort) + "\t" + text.substr(0, 120) + "\n";
+    out += menu + "\t" + std::to_string(s.sort < 0 || s.sort > 2 ? 0 : s.sort) + "\t" + text.substr(0, 120) + "\t" +
+           std::to_string(std::clamp(s.top, -kMaxSaveTop, 0)) + "\n";
   }
   return out;
 }
 
-// The Lua functions the band and the list call. on = PSTF_SAVEFIND's start value (0: the game's rows and order, no band).
-inline std::string SaveSearchLua(bool on) {
+// The Lua functions the band and the list call. on = PSTF_SAVEFIND's start value (0: the game's rows and order, no band),
+// scroll = PSTF_SAVESCROLL's (0: the lists open at the top).
+inline std::string SaveSearchLua(bool on, bool scroll = true) {
   std::string m = "`\nPSTF_SAVEFIND = ";
   m += on ? "1" : "0";
+  m += "\nPSTF_SAVESCROLL = ";
+  m += scroll ? "1" : "0";
   m += R"LUA(
 pstfSaves = pstfSaves or {LOAD = {shown = {}, sort = 0}, SAVE = {shown = {}, sort = 0}}
 pstfSaveRowLOAD, pstfSaveRowSAVE = pstfSaveRowLOAD or 0, pstfSaveRowSAVE or 0
@@ -473,20 +512,63 @@ local function pstfSavePos(s, sel)
 	for i, o in ipairs(s.shown) do if o == sel then return i end end
 	return 0
 end
+-- The kept search, sort and place of a screen, read once.
+local function pstfSaveLoad(menu)
+	local s = pstfSaves[menu]
+	if s.loaded then return s end
+	s.loaded = true
+	if PSTF_SaveSearch then
+		local text, sort, top = PSTF_SaveSearch(menu)
+		_G['pstfSaveFind' .. menu] = tostring(text or '')
+		s.sort = math.floor(tonumber(sort) or 0) % 3
+		s.top = math.min(0, math.floor(tonumber(top) or 0))
+		s.topKept = s.top
+	end
+	return s
+end
+local function pstfSaveScrolls() return PSTF_SAVEFIND == 1 and PSTF_SAVESCROLL == 1 end
+local function pstfSaveKeepTop(menu, s)
+	if s.top == s.topKept or not PSTF_SaveSearch then return end
+	s.topKept = s.top
+	PSTF_SaveSearch(menu, tostring(_G['pstfSaveFind' .. menu] or ''), s.sort or 0, s.top)
+end
+-- The menu's onOpen (the engine has just put the list at its top) and onClose.
+function pstfSaveOpen(menu)
+	local s = pstfSaveLoad(menu)
+	s.want = pstfSaveScrolls() and (s.top or 0) < 0 and s.top or nil
+end
+function pstfSaveClose(menu)
+	local s = pstfSaves[menu]
+	if pstfSaveScrolls() and not s.want then pstfSaveKeepTop(menu, s) end
+	s.want = nil
+end
+-- The list's scroll function: a number = the new position, nil = the engine's. The place goes into the file once the list
+-- has stood still for 30 frames, or as the screen closes.
+function pstfSaveScroll(menu, top, height, content)
+	local s = pstfSaves[menu]
+	if not pstfSaveScrolls() then s.want = nil return nil end
+	local low = math.min(0, height - content)
+	if s.want then
+		if #s.shown == 0 then return nil end  -- no rows yet
+		local to = math.max(s.want, low)
+		s.want, s.top, s.still = nil, to, 0
+		if PSTF_Note then PSTF_Note(string.format('menu: save list %s opens where it was left: %d of %d px', menu, -to, -low)) end
+		return to
+	end
+	top = math.min(0, math.max(top, low))
+	if top ~= s.top then s.top, s.still = top, 0 return nil end
+	s.still = (s.still or 0) + 1
+	if s.still == 30 then pstfSaveKeepTop(menu, s) end
+	return nil
+end
+function pstfSaveScrollLOAD(top, height, content) return pstfSaveScroll('LOAD', top, height, content) end
+function pstfSaveScrollSAVE(top, height, content) return pstfSaveScroll('SAVE', top, height, content) end
 -- Every frame while the screen is up (the band's first label) and before the list's own click actions: the shown rows
 -- follow gameSaves.files, the search and the sort; the game's selection variable follows a click in our list, and our
 -- highlight follows the game's variable. Returns true.
 function pstfSaveSync(menu, var)
-	local s = pstfSaves[menu]
+	local s = pstfSaveLoad(menu)
 	local rowVar = 'pstfSaveRow' .. menu
-	if not s.loaded then
-		s.loaded = true
-		if PSTF_SaveSearch then
-			local text, sort = PSTF_SaveSearch(menu)
-			_G['pstfSaveFind' .. menu] = tostring(text or '')
-			s.sort = math.floor(tonumber(sort) or 0) % 3
-		end
-	end
 	local files = gameSaves and gameSaves.files
 	local text = tostring(_G['pstfSaveFind' .. menu] or '')
 	local key = tostring(PSTF_SAVEFIND) .. '|' .. tostring(s.sort or 0) .. '|' .. text

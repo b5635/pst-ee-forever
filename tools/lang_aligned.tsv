@@ -826,6 +826,12 @@ opt.sound.needle_sound.details	fc4457ba884a
 opt.sound.footsteps.title	054731f81b29
 opt.sound.footsteps.blurb	41841d1244a4
 opt.sound.footsteps.details	c973ed1dd7d6
+opt.sound.wear_off.title	f229ac2d16dc
+opt.sound.wear_off.blurb	3a320e3ec528
+opt.sound.wear_off.details	323b06e68caa
+opt.sound.paralyze.title	6bd6b9ecc568
+opt.sound.paralyze.blurb	d8eb715985d0
+opt.sound.paralyze.details	ed4b2f977f0d
 opt.sound.max_voices.title	d7b7d5b04027
 opt.sound.max_voices.blurb	eb040177ae99
 opt.sound.max_voices.details	6f24bc0b133c
@@ -855,6 +861,7 @@ opt.menu.level_up_corner.details	917b7de5729a
 opt.menu.save_search.title	df204cc5e202
 opt.menu.save_search.blurb	a0f7eba96d95
 opt.menu.save_search.details	f2d199ca1985
+opt.menu.save_search.sub.menu.save_scroll	2c7bf664eb75
 opt.menu.wait_instead.title	e3e2c6e72ee1
 opt.menu.wait_instead.blurb	2f22887a501b
 opt.menu.wait_instead.details	ac27b7812ac3
@@ -1150,6 +1157,8 @@ ini.sound.cast_chants	3b4f25d7c431
 ini.sound.container_sounds	8f99ec332d58
 ini.sound.needle_sound	e1e94c7587bd
 ini.sound.footsteps	10f6fc4ce990
+ini.sound.wear_off	0f091c8c98e1
+ini.sound.paralyze	cb1af584fb28
 ini.tbc.enabled	15d8adeb57ac
 ini.tbc.end_turn_key	655799eeb293
 ini.tbc.turn_based	d25a1bccc3e8
@@ -1336,6 +1345,7 @@ ini.menu.reveal_button	5546f6811d4a
 ini.menu.bio_picture	cc6eef71e050
 ini.menu.level_up_corner	9bf2968fcbf3
 ini.menu.save_search	b1ee9eeb7a4e
+ini.menu.save_scroll	9f9cd980934e
 ini.menu.wait_instead	c947a6c989f0
 ini.menu.ingame_options	662ab9ae0505
 ini.menu.start_choice	65fd3c0ac396

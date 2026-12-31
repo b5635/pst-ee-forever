@@ -408,10 +408,14 @@ inline bool StandingSequence(int seq) { return seq == 1 || seq == 6 || seq == 7 
 constexpr int kProneAcPenalty = 4;
 constexpr uint32_t kProneSeconds = 5;  // the round clock steps 75 ticks = 5 s at its turn start
 
-// An AI creature walking to attack that runs out of movement with its action still free runs (spends the
-// action on the extra movement) instead of stopping short.
-inline bool AiRunsWhenShort(const Economy& e, bool attack_intent, bool may_run) {
-  return may_run && !e.party && attack_intent && ActionFree(e) && !e.MoveLeft();
+// An AI creature decides to run before it sets off, by the whole way it has to go. Once it has walked (more than the
+// step or two until its path is known) it never does: a run at the end of a walk only used up its action.
+constexpr double kRunFirstFt = 2.0;
+constexpr bool MayStillRun(double walked_ft) { return walked_ft <= kRunFirstFt; }
+// The way round the crowd is longer than its feet: it runs when that gets it there, or when even the straight way up to
+// the crowd is too long to walk.
+constexpr bool RunsRoundCrowd(double round_ft, double left_ft, double max_ft, double up_ft) {
+  return round_ft > left_ft && (round_ft <= left_ft + max_ft || up_ft > left_ft);
 }
 
 // --- directed AI: which maneuver an AI creature takes this turn (GemRB ChooseAIManeuvers, extended) ------
@@ -423,6 +427,7 @@ struct AiView {
   double path_ft = 0;         // its walk path's length (1 ft = 1 cell; 0 = not walking yet)
   int reach_cells = 2;        // its melee reach to that enemy (ReachCells)
   double move_ft = 31.0;      // movement left (1 ft = 1 cell)
+  double walked_ft = 0;       // walked this turn already
   int adjacent_foes = 0;      // enemies whose reach it stands in
   int hp = 1, max_hp = 1;
   bool may_trip = false, may_block = false, may_knockdown = false;
@@ -452,7 +457,7 @@ inline AiMove ChooseAiMove(const AiView& v) {
   // Run only when a walk cannot close the gap this turn (it then spends the action on the run): the walk path
   // it took (around walls and other creatures), else the straight gap.
   const double need = v.path_ft > 0 ? v.path_ft - (v.reach_cells - 1) : static_cast<double>(v.gap_cells - v.reach_cells);
-  if (!in_reach && need > v.move_ft) return AiMove::Run;
+  if (!in_reach && need > v.move_ft && MayStillRun(v.walked_ft)) return AiMove::Run;
   if (!in_reach) return AiMove::None;
   // Hurt and surrounded: a fighter turns its swings into blocks.
   if (v.may_block && v.adjacent_foes >= 2 && v.hp * 100 < kAiBlockHpPercent * v.max_hp && v.attacks > 0)

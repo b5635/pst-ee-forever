@@ -132,7 +132,7 @@ bool HudOk() {
 
 bool HudAvailable() { return SpritesAvailable() && HudOk(); }
 
-std::vector<std::pair<int, int>> PathPoints(int32_t id) {
+std::vector<std::pair<int, int>> PathPoints(int32_t id, bool own_cell) {
   std::vector<std::pair<int, int>> out;
   const uint64_t p = HudAvailable() ? Lookup(id) : 0;
   if (!p) return out;
@@ -140,13 +140,55 @@ std::vector<std::pair<int, int>> PathPoints(int32_t id) {
   if (!Plausible(cells)) return out;
   const int gx = R<int16_t>(sym::kVaGridActualX), gy = R<int16_t>(sym::kVaGridActualY);
   const int sx = R<uint8_t>(sym::kVaGridSquareX), sy = R<uint8_t>(sym::kVaGridSquareY);
-  const int from = R<int16_t>(p + sym::kOffSpritePathIndex), n = R<int16_t>(p + sym::kOffSpritePathCount);
+  int from = R<int16_t>(p + sym::kOffSpritePathIndex);
+  const int n = R<int16_t>(p + sym::kOffSpritePathCount);
   if (gx <= 0 || from < 0 || n > 4096) return out;
+  // [index] is the point after the one it is walking to (AIUpdateWalk, lin 51FFA0 L371, L469). Left out, everything drawn or
+  // checked from where it stands cut across the next corner, through whom the way goes round.
+  if (from > 0) --from;
   for (int i = from; i < n; ++i) {
     const int32_t c = R<int32_t>(cells + 4ull * i);
-    out.emplace_back((c % gx) * sx + sx / 2, (gy - 1 - c / gx) * sy + sy / 2);
+    const int cx = c % gx, cy = gy - 1 - c / gx;
+    if (i == from && !own_cell && from + 1 < n && cx == R<int32_t>(p + sym::kOffSpritePos) / sx && cy == R<int32_t>(p + sym::kOffSpritePos + 4) / sy)
+      continue;
+    out.emplace_back(cx * sx + sx / 2, cy * sy + sy / 2);
   }
   return out;
+}
+
+// The list is an array of cells the engine allocates and frees (CGameSprite::SetPath, lin 50AC60): a new one from its own
+// operator new takes the place of the old. AIUpdateWalk (lin 51FFA0 L443, L469) takes entry [index] when it reaches the one before.
+bool LayPath(int32_t id, const std::vector<std::pair<int, int>>& pts) {
+  static const bool ok = [] {
+    int found = 0;
+    for (const auto& s : sym::kAll)
+      if ((s.rva == sym::kRvaOperatorNew || s.rva == sym::kRvaDropPath) && CheckSymbol(s)) ++found;
+    return found == 2;
+  }();
+  const uint64_t p = ok && HudAvailable() ? Lookup(id) : 0;
+  if (!p || pts.empty() || pts.size() > 1000) return false;
+  const uint64_t cells = R<uint64_t>(p + sym::kOffSpritePath);
+  if (!Plausible(cells)) return false;
+  const int gx = R<int16_t>(sym::kVaGridActualX), gy = R<int16_t>(sym::kVaGridActualY);
+  const int sx = R<uint8_t>(sym::kVaGridSquareX), sy = R<uint8_t>(sym::kVaGridSquareY);
+  const int index = R<int16_t>(p + sym::kOffSpritePathIndex), n = R<int16_t>(p + sym::kOffSpritePathCount);
+  if (gx <= 0 || gy <= 0 || sx <= 0 || sy <= 0 || index < 1 || index > n || n > 4096) return false;
+  for (const auto& q : pts)
+    if (q.first < 0 || q.second < 0 || q.first / sx >= gx || q.second / sy >= gy) return false;
+  const int32_t next = R<int32_t>(cells + 4ull * (index - 1));  // where it is walking to
+  auto* way = reinterpret_cast<int32_t*(__fastcall*)(uint64_t)>(Va(sym::kRvaOperatorNew))(4 * (pts.size() + 1));
+  if (!way) return false;
+  way[0] = next;
+  int count = 1;
+  for (const auto& q : pts) {  // never the same cell twice: no distance to go = the engine ends the walk there (L494)
+    const int32_t cell = q.first / sx + (gy - 1 - q.second / sy) * gx;
+    if (cell != way[count - 1]) way[count++] = cell;
+  }
+  reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaDropPath))(p);  // frees the old one
+  *reinterpret_cast<int32_t**>(p + sym::kOffSpritePath) = way;
+  *reinterpret_cast<int16_t*>(p + sym::kOffSpritePathCount) = static_cast<int16_t>(count);
+  *reinterpret_cast<int16_t*>(p + sym::kOffSpritePathIndex) = 1;
+  return true;
 }
 
 bool WorldToUi(int x, int y, int* ux, int* uy) {
