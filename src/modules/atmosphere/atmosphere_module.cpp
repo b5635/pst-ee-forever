@@ -72,7 +72,7 @@ size_t g_walk_at = 0;  // cells read so far
 bool g_ready = false, g_failed = false;
 unsigned g_wet_prog = 0, g_drop_prog = 0, g_open_tex = 0;
 struct WetUni {
-  int scene, height, info, cov, air, open, map, origin, size, area, texel, have, weather, ambient, slant;
+  int scene, height, info, cov, air, open, map, origin, size, area, texel, have, weather, ambient, slant, mark, have_mark;
 } g_wu;
 struct DropUni {
   int height, info, air, map, origin, size, texel, have;
@@ -122,7 +122,8 @@ bool SetUp(const engine::Gl& gl) {
   auto w = [&](const char* n) { return gl.GetUniformLocation(g_wet_prog, n); };
   auto d = [&](const char* n) { return gl.GetUniformLocation(g_drop_prog, n); };
   g_wu = {w("u_scene"), w("u_height"), w("u_info"), w("u_cov"), w("u_airLight"), w("u_open"), w("u_map"), w("u_vpOrigin"),
-          w("u_vpSize"), w("u_area"), w("u_texel"), w("u_have"), w("u_weather"), w("u_ambient"), w("u_slant")};
+          w("u_vpSize"), w("u_area"), w("u_texel"), w("u_have"), w("u_weather"), w("u_ambient"), w("u_slant"),
+          w("u_mark"), w("u_haveMark")};
   g_du = {d("u_height"), d("u_info"), d("u_airLight"), d("u_map"), d("u_vpOrigin"), d("u_vpSize"), d("u_texel"), d("u_have")};
   gl.GenTextures(1, &g_open_tex);
   gl.BindTexture(kTex2D, g_open_tex);
@@ -420,13 +421,14 @@ void DrawRain(const engine::Gl& gl, const RainScene& s) {
   gl.CopyTexSubImage2D(kTex2D, 0, 0, 0, s.vx, s.vy, s.vw, s.vh);
   gl.BindFramebuffer(kFramebuffer, s.draw_fbo);
   gl.Viewport(s.vx, s.vy, s.vw, s.vh);
-  bind(1, s.height_tex), bind(2, s.info_tex), bind(3, s.cov_tex), bind(4, s.air_tex), bind(5, open ? g_open_tex : 0);
+  bind(1, s.height_tex), bind(2, s.info_tex), bind(3, s.cov_tex), bind(4, s.air_tex), bind(5, open ? g_open_tex : 0), bind(6, s.mark_tex);
   gl.ActiveTexture(kTexture0);
   const float texel = float(s.height && s.height->texel > 0 ? s.height->texel : 2);
   gl.Disable(kBlend);
   gl.UseProgram(g_wet_prog);
   gl.Uniform1i(g_wu.scene, 0), gl.Uniform1i(g_wu.height, 1), gl.Uniform1i(g_wu.info, 2), gl.Uniform1i(g_wu.cov, 3);
-  gl.Uniform1i(g_wu.air, 4), gl.Uniform1i(g_wu.open, 5);
+  gl.Uniform1i(g_wu.air, 4), gl.Uniform1i(g_wu.open, 5), gl.Uniform1i(g_wu.mark, 6);
+  gl.Uniform1f(g_wu.have_mark, s.mark_tex ? 1.0f : 0.0f);
   gl.Uniform4f(g_wu.map, s.vm.ax, s.vm.ay, s.vm.bx, s.vm.by);
   gl.Uniform2f(g_wu.origin, float(s.vx), float(s.vy));
   gl.Uniform2f(g_wu.size, float(s.vw), float(s.vh));

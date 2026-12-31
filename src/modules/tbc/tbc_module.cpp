@@ -389,6 +389,7 @@ struct State : Turn {
   bool save_sounds = true;           // [tbc] save_sounds: success/fail sound with the engine's "Save vs." line
   int save_sound_ms = 0;             // banner sound delay: 0 = at once (SaveSoundDue keeps the rule testable)
   bool hide_banner = true;           // [tbc] hide_banner: the same for tries to hide
+  bool save_merge = true;            // [tbc] save_merge: one throw checked with several bonuses = one banner
   bool save_banner = false;          // [tbc] save_banner: icon + "Save Success: N (Death)" over every save
   bool save_menu = false, init_menu = false, ct_menu = false;  // their menus are in UI.MENU (made only at the start)
   bool save_silenced = false;        // the engine's own "Save vs." line is patched out
@@ -399,6 +400,7 @@ struct State : Turn {
     uint32_t t0;          // GetTickCount when it appeared
     bool sounded = false; // the verdict sound played
     int ax = 0, ay = 0, slot = 0;  // where it sits: its place in the creature's combat text stack
+    int kind = 0, roll = 0;        // RollEvent::save_type and the natural d20
   };
   std::vector<Banner> banners;       // oldest first, at most kSaveBanners
   int banners_good = 0, banners_bad = 0;  // made since the start (test probe)
@@ -4499,12 +4501,21 @@ void AddSaveBanner(const engine::RollEvent& e) {
   const std::string text = e.save_type == engine::kHideRoll ? HideBannerText(e.success) : SaveBannerText(e.success, e.total, e.save_type);
   for (auto& b : g.banners)
     if (b.id == e.actor && SaveBannerSameRoll(now - b.t0, b.text == text)) return;  // another effect of the same spell
+  for (auto& b : g.banners) {
+    if (b.id != e.actor) continue;
+    const auto m = MergeSave(g.save_merge && e.save_type != engine::kHideRoll, now - b.t0, b.kind == e.save_type, b.roll == e.roll, b.good, e.success);
+    if (m == SaveMerge::New) continue;
+    Log("tbc: save banner %s: %s goes with %s: the same throw (d20 %d)", Who(e.actor).c_str(), text.c_str(), b.text.c_str(), e.roll);
+    if (m == SaveMerge::TurnFailed) b.good = false, b.text = text, --g.banners_good, ++g.banners_bad;
+    return;
+  }
   // A banner of an older save gives way; two different saves at once stay, one above the other (combat text slots).
   g.banners.erase(std::remove_if(g.banners.begin(), g.banners.end(), [&](const State::Banner& b) {
                     return b.id == e.actor && (!g.ctext || now - b.t0 >= kSaveMergeMs);
                   }), g.banners.end());
   if (static_cast<int>(g.banners.size()) >= kSaveBanners) g.banners.erase(g.banners.begin());
   g.banners.push_back({e.actor, e.success, text, now});
+  g.banners.back().kind = e.save_type, g.banners.back().roll = e.roll;
   if (g.ctext) {  // it takes a slot in the creature's combat text stack and sits there
     if (const CtLine* l = CtAdd(e.actor, CtKind::Text, {"", kCtWhite})) {
       g.banners.back().ax = l->ax, g.banners.back().ay = l->ay, g.banners.back().slot = l->slot;
@@ -8714,6 +8725,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.initiative_dice") g.init_dice = on;  // from the next throw
   else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
   else if (id == "tbc.save_banner") ok = SaveBannerPart(on);
+  else if (id == "tbc.save_merge") g.save_merge = on;
   else if (id == "tbc.hide_banner") g.hide_banner = on, ok = SaveBannerPart(g.save_banner);
   else if (id == "tbc.combat_text") ok = CombatTextPart(on);
   else if (id == "tbc.item_names") g.item_names = on;
@@ -8771,7 +8783,7 @@ void RegisterLiveTbc() {
     RegisterLive(id, &LiveTbc);
   for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.camera_action", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
   // menus of their own: made at the start, on or off, when the options panel is there to switch them
-  if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc), RegisterLive("tbc.hide_banner", &LiveTbc);
+  if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc), RegisterLive("tbc.hide_banner", &LiveTbc), RegisterLive("tbc.save_merge", &LiveTbc);
   if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
   if (g.ct_menu) RegisterLive("tbc.combat_text", &LiveTbc);
   if (g.ct_menu && g.item_told) RegisterLive("tbc.item_names", &LiveTbc);
@@ -8898,6 +8910,7 @@ bool InstallTbc(const IniMap& ini) {
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
   g.hide_banner = IniBool(ini, "tbc.hide_banner", true);
+  g.save_merge = IniBool(ini, "tbc.save_merge", true);
   g.wear_sound = IniBool(ini, "sound.wear_off", true);
   g.paralyze_sound = IniBool(ini, "sound.paralyze", true);
   g.item_names = IniBool(ini, "tbc.item_names", true);

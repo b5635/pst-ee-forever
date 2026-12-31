@@ -15,6 +15,7 @@ uniform sampler2D u_info;      // creatures: r = px above the feet, g < 0 = none
 uniform sampler2D u_cov;       // how much of each pixel is a creature (window px)
 uniform sampler2D u_airLight;  // rgb = the light in the air, a = what is to be seen (0 in the black outside a map)
 uniform sampler2D u_open;      // floor under the open sky (Surface::open over the whole area)
+uniform sampler2D u_mark;      // UI marks (circles, movement line; window px): rgb = as drawn, a = the mark's share
 uniform vec4 u_map;
 uniform vec2 u_vpOrigin;
 uniform vec2 u_vpSize;
@@ -24,6 +25,7 @@ uniform vec4 u_have;           // 1 = there: height, info, cov, open
 uniform vec4 u_weather;        // rain, wet, seconds, strength of the picture (a spell's black sky: 0)
 uniform vec3 u_ambient;
 uniform float u_slant;
+uniform float u_haveMark;
 float hash(ivec2 p) {
   uint n = uint(p.x) * 1597334677u ^ uint(p.y) * 3812015801u;
   n = (n ^ (n >> 15u)) * 2246822519u;
@@ -50,6 +52,15 @@ float figureAt(vec2 p) {
   if (u_have.z < 0.5) return g >= 0.0 ? 1.0 : 0.0;
   ivec2 q = ivec2(floor(p + u_vpOrigin)), z = textureSize(u_cov, 0);
   return q.x < z.x && q.y < z.y ? clamp(texelFetch(u_cov, q, 0).a, 0.0, 1.0) : 0.0;
+}
+// How much of a pixel is a UI mark that shows: it keeps its colour, no water over it. The lit picture has the mark mixed in by its share
+// (lighting kMarkShowFs), so a pixel further off than the rest of the share allows was drawn over by something else.
+float markAt(vec2 p, vec3 lit) {
+  if (u_haveMark < 0.5) return 0.0;
+  ivec2 q = ivec2(floor(p + u_vpOrigin)), z = textureSize(u_mark, 0);
+  if (q.x >= z.x || q.y >= z.y) return 0.0;
+  vec4 k = texelFetch(u_mark, q, 0);
+  return any(greaterThan(abs(lit - k.rgb), vec3(1.0 - k.a + 1.5 / 255.0))) ? 0.0 : k.a;
 }
 // Rings where drops hit standing water: xy = slope, z = the bright rim.
 vec3 rings(vec2 q, float t) {
@@ -140,7 +151,7 @@ void main() {
     }
     col += fine * dull * 0.055 * (min(al.rgb, vec3(1.3)) * 0.85 + 0.06) * vec3(0.95, 1.0, 1.06);
   }
-  gl_FragColor = vec4(mix(c.rgb, clamp(col, 0.0, 1.0), u_weather.w), c.a);
+  gl_FragColor = vec4(mix(c.rgb, clamp(col, 0.0, 1.0), u_weather.w * (1.0 - markAt(p, c.rgb))), c.a);
 }
 )";
 

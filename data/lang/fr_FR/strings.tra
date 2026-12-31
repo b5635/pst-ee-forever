@@ -840,6 +840,7 @@ Les nombres d'un même coup d'arme s'additionnent en un seul. Le texte reste imm
 - Se cacher donne le même dé et les mêmes sons, avec « Tentative de Se Cacher dans l'ombre réussie » ou « Tentative de Se Cacher dans l'ombre ratée ».
 - Marche aussi hors des combats.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Sons de réussite et d'échec~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Une seule bannière par jet de sauvegarde~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~Pareil pour se cacher~
 @opt.tbc.conditions.title = ~États~
 @opt.tbc.conditions.blurb = ~Paralysé, inconscient, étourdi, aveuglé et les autres reçoivent un nom. Il apparaît au-dessus de la créature, figure sur sa fiche de survol et à côté des portraits.~
@@ -1684,6 +1685,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.save_sounds = ~Son de réussite/échec (pst_forever\sounds\save_*.wav) quand le résultat d'un jet de sauvegarde s'affiche.~
 @ini.tbc.save_banner = ~Bannière de jet de sauvegarde au-dessus de la créature pour chaque sauvegarde, réussie ou ratée : un d20 roule dans un hexagone et se change en verdict, « Sauvegarde réussie : 18 (Mort) » / « Sauvegarde ratée : 12 (Mort) », affiché environ 3 s, puis il s'efface. Remplace la ligne « Sauvegarde contre la mort : 18 » du moteur (montrée seulement pour une sauvegarde réussie). Désactivé : la ligne du moteur.~
 @ini.tbc.hide_banner = ~Le même dé et les mêmes sons quand quelqu'un tente de se cacher : « Tentative de Se Cacher dans l'ombre réussie » / « Tentative de Se Cacher dans l'ombre ratée ». Nécessite save_banner. 0 = le texte simple du jeu.~
+@ini.tbc.save_merge = ~Un sort peut vérifier le même jet de sauvegarde plusieurs fois avec des malus différents, comme Litanie d'injures. 1 = une seule bannière par jet, qui indique « ratée » si une partie du sort est passée. 0 = une bannière pour chaque résultat différent. Nécessite save_banner.~
 @ini.tbc.combat_text = ~Texte de combat comme dans Baldur's Gate 3 : rien ne monte ; chaque ligne reste là où était la tête de la créature et s'efface. Les dégâts sont un simple nombre (blanc pour les armes, coloré selon le type de dégâts), les soins en vert, « Raté ! » ou « Échec critique ! », « Coup critique ! » en rouge, le nom d'un bonus ou d'un malus quand il commence et barré quand il finit. Désactivé : le texte montant du moteur.~
 @ini.tbc.item_names = ~Le nom d'un objet s'affiche au-dessus de celui qui l'utilise, comme le nom d'un sort lancé. Nécessite combat_text. 0 = sorts seulement.~
 @ini.tbc.conditions = ~Les états reçoivent leur propre nom et une icône : Paralysé, Inconscient, Étourdi, Panique, Aveuglé, Empoisonné et ainsi de suite, quelle qu'en soit la cause. Le nom s'affiche au-dessus de la créature quand l'état commence et est barré quand il finit (avec combat_text), et il figure sous la barre de santé de la créature que vous pointez et à côté des portraits. 0 = seuls les sorts et objets sont listés.~

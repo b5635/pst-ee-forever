@@ -239,7 +239,7 @@ const std::vector<Feature>& RawFeatures() {
        "Every saving throw, made or failed, shows over the creature with its roll and type, like \"Save Success: 18 "
        "(Death)\".",
        Preview::Video, "save_banner", Need::None, "save_success.wav|save_failed.wav", Rec::Default, {},
-       {{"tbc.save_sounds", "Success and failure sounds"}, {"tbc.hide_banner", "The same for hiding"}},
+       {{"tbc.save_sounds", "Success and failure sounds"}, {"tbc.save_merge", "One banner per saving throw"}, {"tbc.hide_banner", "The same for hiding"}},
        "A d20 tumbles in a hexagon over the creature and turns into the result. It stays about 3 seconds, then "
        "fades.\n"
        "\n"
@@ -1371,6 +1371,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.save_sounds", {"tbc.enabled"}},
       {"tbc.save_banner", {"tbc.enabled"}},
       {"tbc.hide_banner", {"tbc.save_banner"}},
+      {"tbc.save_merge", {"tbc.save_banner"}},
       {"tbc.combat_text", {"tbc.enabled"}},
       {"tbc.conditions", {"tbc.enabled"}},
       {"tbc.lie_down", {"tbc.enabled"}},

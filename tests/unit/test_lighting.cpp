@@ -1203,6 +1203,9 @@ TEST_CASE("lighting: the mark shaders and hooks match the logic") {
   CHECK(m.find("smoothstep(2.0 / 255.0, 24.0 / 255.0, max(d3.r, max(d3.g, d3.b)))") != std::string::npos);
   CHECK(m.find("any(greaterThan(abs(c.rgb - k.rgb), vec3(1.5 / 255.0)))") != std::string::npos);
   CHECK(m.find("MarkShow(vx, vy, vw, vh);") != std::string::npos);  // the composite puts them back
+  // the rain's wet floor comes later and leaves them alone
+  CHECK(m.find("r.mark_tex = g_mk_on && g_mk_used ? g_mk_tex : 0;") != std::string::npos);
+  CHECK(read("/src/modules/atmosphere/rain_glsl.h").find("u_weather.w * (1.0 - markAt(p, c.rgb))") != std::string::npos);
   CHECK(m.find("engine::SetUiMarkCallbacks(&MarkBegin, &MarkEnd);") != std::string::npos);
   CHECK(m.find("engine::InstallMarkerHook()") != std::string::npos);
   const size_t done = m.find("g_comp_done = true;"), pump = m.find("PumpDepthPreload();\n  if (!g_run");

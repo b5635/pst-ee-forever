@@ -75,4 +75,13 @@ inline std::string SaveBannerText(bool saved, int total, int save_bit) {
 // (CGameSprite::ProcessEffectList, win 1404231E0), so two recent saves that differ are two rolls.
 inline bool SaveBannerSameRoll(uint32_t since_ms, bool same_text) { return same_text && since_ms < kSaveMergeMs; }
 
+// [tbc] save_merge: one throw checked with several bonuses is one banner (Litany of Curses: five effects at -3, one at +0, so a
+// roll of 18 failed at 15 and saved at 18). The same throw = same creature, same kind of save, same natural d20, just now.
+// The failed one is shown: something of the spell got through.
+enum class SaveMerge : uint8_t { New, Keep, TurnFailed };
+inline SaveMerge MergeSave(bool on, uint32_t since_ms, bool same_kind, bool same_roll, bool shown_saved, bool saved) {
+  if (!on || since_ms >= kSaveMergeMs || !same_kind || !same_roll) return SaveMerge::New;
+  return shown_saved && !saved ? SaveMerge::TurnFailed : SaveMerge::Keep;
+}
+
 }  // namespace pstf::tbc

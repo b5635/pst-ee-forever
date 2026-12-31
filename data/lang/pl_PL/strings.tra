@@ -840,6 +840,7 @@ Liczby z jednego trafienia bronią sumują się w jedną. Tekst stoi w miejscu i
 - Ukrywanie się ma tę samą kość i dźwięki, z napisem „Udane ukrycie się” albo „Nieudane ukrycie się”.
 - Działa też poza walką.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Dźwięki sukcesu i porażki~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Jeden baner na rzut obronny~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~To samo przy ukrywaniu się~
 @opt.tbc.conditions.title = ~Stany~
 @opt.tbc.conditions.blurb = ~Paraliż, nieprzytomność, ogłuszenie, oślepienie i reszta dostają nazwę. Pojawia się nad stworzeniem, na jego karcie podglądu i obok portretów.~
@@ -1684,6 +1685,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.save_sounds = ~Dźwięk sukcesu/porażki (pst_forever\sounds\save_*.wav), gdy pojawia się wynik rzutu obronnego.~
 @ini.tbc.save_banner = ~Baner rzutu obronnego nad stworzeniem przy każdym rzucie, udanym czy nie: k20 toczy się w sześciokącie i zmienia w werdykt, „Rzut obronny udany: 18 (Śmierć)” / „Rzut obronny nieudany: 12 (Śmierć)”, widoczny około 3 s, potem znika. Zastępuje wiersz silnika „Rzut obronny przeciw śmierci : 18” (pokazywany tylko przy udanym rzucie). Wyłączone: wiersz silnika.~
 @ini.tbc.hide_banner = ~Ta sama kość i dźwięki, gdy ktoś próbuje się ukryć: „Udane ukrycie się” / „Nieudane ukrycie się”. Wymaga save_banner. 0 = zwykły tekst gry.~
+@ini.tbc.save_merge = ~Czar może sprawdzić ten sam rzut obronny kilka razy z różnymi karami, jak Litania przekleństw. 1 = jeden baner na rzut, z napisem „nieudany”, jeśli zadziałała choć część czaru. 0 = osobny baner dla każdego innego wyniku. Wymaga save_banner.~
 @ini.tbc.combat_text = ~Tekst walki jak w Baldur's Gate 3: nic nie unosi się w górę; każdy wiersz stoi tam, gdzie była głowa stworzenia, i znika. Obrażenia to sama liczba (białe dla broni, w kolorze rodzaju obrażeń), leczenie na zielono, „Pudło!” albo „Krytyczne pudło!”, „Trafienie krytyczne!” na czerwono, nazwa wzmocnienia lub osłabienia, gdy się zaczyna, i przekreślona, gdy się kończy. Wyłączone: unoszący się tekst silnika.~
 @ini.tbc.item_names = ~Nazwa przedmiotu pokazuje się nad tym, kto go używa, tak jak nazwa rzucanego zaklęcia. Wymaga combat_text. 0 = tylko zaklęcia.~
 @ini.tbc.conditions = ~Stany dostają własną nazwę i ikonę: Sparaliżowany, Nieprzytomny, Ogłuszony, Panika, Oślepiony, Otruty i tak dalej, bez względu na przyczynę. Nazwa pojawia się nad stworzeniem, gdy stan się zaczyna, i jest przekreślana, gdy się kończy (z combat_text), a widnieje też pod paskiem zdrowia stworzenia, na które wskazujesz, i obok portretów. 0 = wymieniane są tylko zaklęcia i przedmioty.~

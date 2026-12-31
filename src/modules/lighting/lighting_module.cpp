@@ -3533,7 +3533,6 @@ void Composite() {
   }
   Quad(-1, -1, 1, 1);
   if (g_mode == DebugMode::Lit && g_mk_on && g_mk_used && g_mk_show_prog) MarkShow(vx, vy, vw, vh);
-  if (g_mk_count_req && g_mode == DebugMode::Lit) MarkCountPixels(saved.draw_fbo, vx, vy, vw, vh);
   if (!g_mk_logged && g_mk_frame.before + g_mk_frame.after > 0) {
     g_mk_logged = true;
     Log("lighting: marks: %d mark draws before the composite (%d kept, shown unlit%s), %d after it", g_mk_frame.before,
@@ -3552,12 +3551,15 @@ void Composite() {
     r.draw_fbo = static_cast<unsigned>(saved.draw_fbo);
     r.scene_tex = g_scene_tex, r.height_tex = has_h ? g_height_tex : 0, r.info_tex = g_sprites_valid ? g_info_tex : 0;
     r.cov_tex = g_cov_used ? g_cov_tex : 0, r.air_tex = g_air_tex[2];
+    r.mark_tex = g_mk_on && g_mk_used ? g_mk_tex : 0;
     r.height = &g_scene.height;
     r.ambient = {g_amb.r * g_air_hour.r, g_amb.g * g_air_hour.g, g_amb.b * g_air_hour.b};
     r.shown = engine::SceneShown(area);
     r.area = area;
     atmosphere::DrawRain(gl, r);
   }
+  // the finished picture, wet ground and all
+  if (g_mk_count_req && g_mode == DebugMode::Lit) MarkCountPixels(saved.draw_fbo, vx, vy, vw, vh);
 
   if (check) {
     gl.BindFramebuffer(0x8CA8 /*read*/, static_cast<unsigned>(saved.draw_fbo));

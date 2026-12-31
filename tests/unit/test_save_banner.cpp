@@ -50,6 +50,16 @@ TEST_CASE("save banner: one spell's effects share a roll, a later save gets its 
   CHECK(!SaveBannerSameRoll(0, false));  // another number: another roll
 }
 
+TEST_CASE("save banner: one throw checked with several bonuses is one banner, failed if any part got through") {
+  CHECK(MergeSave(true, 0, true, true, true, false) == SaveMerge::TurnFailed);  // Litany: 18 saved, then 18 - 3 = 15 failed
+  CHECK(MergeSave(true, 0, true, true, false, true) == SaveMerge::Keep);        // the other way round
+  CHECK(MergeSave(true, 299, true, true, true, true) == SaveMerge::Keep);
+  CHECK(MergeSave(true, 300, true, true, true, false) == SaveMerge::New);  // a later throw
+  CHECK(MergeSave(true, 0, false, true, true, false) == SaveMerge::New);   // another kind of save
+  CHECK(MergeSave(true, 0, true, false, true, false) == SaveMerge::New);   // another d20
+  CHECK(MergeSave(false, 0, true, true, true, false) == SaveMerge::New);   // the option off
+}
+
 // One CheckSave call as the engine makes it: rolls in argument order death, wands, poly, breath, spell.
 static std::string BannerOf(uint32_t flags, int made_arg) {
   uint8_t before[5] = {11, 12, 13, 14, 15}, after[5] = {11, 12, 13, 14, 15};

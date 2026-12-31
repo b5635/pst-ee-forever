@@ -4,7 +4,7 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.7.1 - 2026-12-31
 
 ### Added
 - **Weapon actions.** In turn-based fights each kind of weapon has two special attacks, like in Baldur's Gate 3. Axes get Cleave and Lacerate,
@@ -23,6 +23,9 @@ New ini keys get their defaults the next time the game starts or the options win
 - **A ring under a single target.** Point at someone with an attack, a spell or an item that takes one creature and they get the same ring as in
   an area spell: amber for enemies, green for a friend you help, red for a friend you'd hurt. `[spellarea] single`, on by default, under Spell
   area preview.
+- **One banner per saving throw.** Some spells check the same throw more than once with different penalties. Litany of Curses did, so you could
+  see a failed and a successful save at the same time. Now it's one banner, and it says failed if any part of the spell got through. `[tbc]
+  save_merge`, on by default, under Saving throw banner.
 - **Rogues start fights hidden.** When a fight starts, every thief in your party tries to hide, as if it were dark and nobody had seen them
   yet. It's the game's own stealth roll with its best odds (a skill of 40 hides 60% of the time, 80 nearly always), so a skilled rogue can open
   with a backstab. Works for part-time thieves like Annah, in real time and in turn-based fights. `[gameplay] rogue_stealth`, on by default, on
@@ -76,6 +79,8 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Enemies that ran could still attack.** Running takes the action, but an enemy that ran around someone to reach you could get its attack back.
 - **Your character went for the wrong enemy.** If the way to your target led around somebody, your character could turn to another creature of the
   same kind at the end, even one across the map. They now attack the one you clicked.
+- **Puddles no longer darken selection circles.** On wet ground the circles under creatures, the movement line and the target rings keep their
+  colour.
 
 ### Downloads
 - **The lighting and HD packs changed too.** The lighting pack has new height maps for every area, so roofs and domes no longer show

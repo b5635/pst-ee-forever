@@ -506,6 +506,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test: `tools\launch.ps1 -Save 000000166 -Lua tests\ingame\lighting_markers.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'lighting_markers: ok|TEST FAIL' -Close` (shots `logs\markers_{on,off,vanilla}.bmp`); probe `PSTF_LightMarkers([on])` -> mark draws before
   the composite, after, copied (last frame), mark px, px that show as drawn (asks again), on (0 = copied but lit: the A/B); log `lighting: marks: ..`.
+  The rain's wet floor is drawn after that and leaves them alone (`markAt` in rain_glsl.h, `RainScene::mark_tex`): a new full-view pass after the
+  composite must do the same. `PSTF_LightMarkers` counts in the finished picture. Test: `tests\ingame\rain_markers.lua` (run line in its header).
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_fx: ok|TEST FAIL' -Close` (Dak'kon casts SPWI107).
   Probes: `PSTF_LightFx()` (glows, table hits, fx lights, frames with one, strongest light x/y; logs RenderTexture call
@@ -1367,6 +1369,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   patched out (`engine::SilenceSaveFeedback`, symbols.h kRvaSaveFeedbackRead). Saves are taken out of fights too. Test:
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\save_banner.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'save_banner: ok|TEST FAIL' -Close` (shots `logs\save_banner_NN.bmp`). Probe `PSTF_SaveBanner([i])`.
+  One throw checked with several bonuses (Litany of Curses: -3 five times, +0 once) = one banner, failed if any part got through (`[tbc] save_merge`,
+  live; pure `MergeSave`; log `goes with .. the same throw`). Test: `tests\ingame\save_merge.lua` (run line in its header; its first half = off).
   Save stats in tests: `ChangeStat(Myself,SAVEVSSPELL,1,SET)` always saves, 30 never (-10 does not save).
 - BG3 combat text (`[tbc] combat_text`, rules `src/modules/tbc/combat_text.h`, reference youtube.com/watch?v=mfZz9N57glw):
   nothing rises; a line sits at the world point where the creature's head was (slots from the top down, neighbours

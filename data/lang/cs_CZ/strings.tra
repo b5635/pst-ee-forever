@@ -840,6 +840,7 @@ Každý má stále vlastní pohyb, akci a hody na útok a každý může vyvolat
 - Skrývání má stejnou kostku a zvuky, s textem „Ukrytí úspěšné“ nebo „Ukrytí selhalo“.
 - Funguje i mimo boj.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Zvuky úspěchu a neúspěchu~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Jeden pruh na záchranný hod~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~Totéž pro skrývání~
 @opt.tbc.conditions.title = ~Stavy~
 @opt.tbc.conditions.blurb = ~Ochromení, bezvědomí, omráčení, oslepení a další dostanou název. Objeví se nad tvorem, je na jeho kartě a vedle portrétů.~
@@ -1684,6 +1685,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.save_sounds = ~Zvuk úspěchu/neúspěchu (pst_forever\sounds\save_*.wav), když se ukáže výsledek záchranného hodu.~
 @ini.tbc.save_banner = ~Pruh záchranného hodu nad tvorem při každém hodu, úspěšném i ne: d20 se převaluje v šestiúhelníku a změní se ve verdikt, „Záchranný hod uspěl: 18 (Smrt)“ / „Záchranný hod selhal: 12 (Smrt)“, zůstane asi 3 s a zmizí. Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“ (ukazoval se jen při úspěchu). Vypnuto: řádek enginu.~
 @ini.tbc.hide_banner = ~Stejná kostka a zvuky, když se někdo zkusí skrýt: „Ukrytí úspěšné“ / „Ukrytí selhalo“. Vyžaduje save_banner. 0 = prostý text hry.~
+@ini.tbc.save_merge = ~Kouzlo může jeden záchranný hod ověřit několikrát s různými postihy, třeba Litanie kleteb. 1 = jeden pruh na hod, a hlásí neúspěch, pokud prošla kterákoli část kouzla. 0 = pruh pro každý odlišný výsledek. Vyžaduje save_banner.~
 @ini.tbc.combat_text = ~Bojový text jako v Baldur's Gate 3: nic nestoupá; každý řádek stojí tam, kde byla hlava tvora, a zmizí. Zranění je prosté číslo (bílé pro zbraně, barevné podle typu zranění), léčení zeleně, „Minul!“ nebo „Kritické minutí!“, „Kritický zásah!“ červeně, název posílení nebo oslabení při začátku a přeškrtnutý při konci. Vypnuto: stoupající text enginu.~
 @ini.tbc.item_names = ~Název předmětu se ukáže nad tím, kdo ho použije, stejně jako název sesílaného kouzla. Vyžaduje combat_text. 0 = jen kouzla.~
 @ini.tbc.conditions = ~Stavy dostanou vlastní název a ikonu: Ochromen, V bezvědomí, Omráčen, Panika, Oslepen, Otráven a tak dále, ať je způsobilo cokoli. Název se objeví nad tvorem při začátku a přeškrtne se při konci (s combat_text) a je uveden pod pruhem zdraví tvora, na kterého ukazujete, a vedle portrétů. 0 = uvádějí se jen kouzla a předměty.~

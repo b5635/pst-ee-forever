@@ -840,6 +840,7 @@ Os números de um mesmo golpe de arma se somam num só. O texto fica parado e so
 - Esconder-se tem o mesmo dado e os mesmos sons, com "Ocultar: Sucesso" ou "Ocultar Falhou".
 - Funciona fora das lutas também.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Sons de sucesso e falha~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Uma só faixa por teste de resistência~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~O mesmo para se esconder~
 @opt.tbc.conditions.title = ~Condições~
 @opt.tbc.conditions.blurb = ~Paralisado, inconsciente, atordoado, cego e o resto ganham um nome. Ele aparece sobre a criatura, no cartão de informações e ao lado dos retratos.~
@@ -1684,6 +1685,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.save_sounds = ~Som de sucesso/falha (pst_forever\sounds\save_*.wav) quando o resultado de um teste de resistência aparece.~
 @ini.tbc.save_banner = ~Faixa de teste de resistência sobre a criatura em cada teste, bem-sucedido ou não: um d20 rola num hexágono e vira o veredito, "Teste bem-sucedido: 18 (Morte)" / "Teste falhou: 12 (Morte)", fica uns 3 s e some. Substitui a linha "Resistência contra morte : 18" do motor (mostrada só num teste bem-sucedido). Desligado: a linha do motor.~
 @ini.tbc.hide_banner = ~O mesmo dado e os mesmos sons quando alguém tenta se esconder: "Ocultar: Sucesso" / "Ocultar Falhou". Precisa de save_banner. 0 = o texto simples do jogo.~
+@ini.tbc.save_merge = ~Uma magia pode conferir o mesmo teste de resistência várias vezes com penalidades diferentes, como Litania de Maldições. 1 = uma só faixa por teste, que diz "falhou" se alguma parte da magia passou. 0 = uma faixa para cada resultado diferente. Precisa de save_banner.~
 @ini.tbc.combat_text = ~Texto de combate como em Baldur's Gate 3: nada sobe flutuando; cada linha fica onde a cabeça da criatura estava e some. O dano é um número simples (branco para armas, colorido pelo tipo de dano), curas em verde, "Errou!" ou "Erro crítico!", "Acerto crítico!" em vermelho, o nome de um benefício ou penalidade quando começa e riscado quando acaba. Desligado: o texto que sobe do motor.~
 @ini.tbc.item_names = ~O nome de um item aparece sobre quem o usa, como o nome de uma magia lançada. Precisa de combat_text. 0 = só magias.~
 @ini.tbc.conditions = ~As condições ganham nome e ícone próprios: Paralisado, Inconsciente, Atordoado, Pânico, Cego, Envenenado e assim por diante, seja qual for a causa. O nome aparece sobre a criatura quando começa e é riscado quando acaba (com combat_text), e é listado sob a barra de vida da criatura que você aponta e ao lado dos retratos. 0 = só magias e itens são listados.~

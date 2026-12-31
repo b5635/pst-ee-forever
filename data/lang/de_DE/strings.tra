@@ -840,6 +840,7 @@ Zahlen aus einem Waffentreffer werden zu einer zusammengezählt. Text bleibt sti
 - Beim Verstecken kommen derselbe Würfel und dieselben Klänge, mit „Erfolgreich versteckt“ oder „Verstecken fehlgeschlagen“.
 - Funktioniert auch außerhalb von Kämpfen.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Klänge für Erfolg und Fehlschlag~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Ein Banner pro Rettungswurf~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~Dasselbe fürs Verstecken~
 @opt.tbc.conditions.title = ~Zustände~
 @opt.tbc.conditions.blurb = ~Gelähmt, bewusstlos, betäubt, geblendet und die übrigen bekommen einen Namen. Er erscheint über der Kreatur, steht auf ihrer Infokarte und neben den Porträts.~
@@ -1684,6 +1685,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.save_sounds = ~Klang für Erfolg/Fehlschlag (pst_forever\sounds\save_*.wav), wenn das Ergebnis eines Rettungswurfs erscheint.~
 @ini.tbc.save_banner = ~Rettungswurf-Banner über der Kreatur für jeden Rettungswurf, geschafft oder misslungen: ein W20 purzelt in einem Sechseck und wird zum Ergebnis, „Rettungswurf geschafft: 18 (Tod)“ / „Rettungswurf misslungen: 12 (Tod)“, etwa 3 s gehalten, dann verblasst es. Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine (nur bei einem geschafften Wurf gezeigt). Aus: die Zeile der Engine.~
 @ini.tbc.hide_banner = ~Derselbe Würfel und dieselben Klänge, wenn sich jemand verstecken will: „Erfolgreich versteckt“ / „Verstecken fehlgeschlagen“. Braucht save_banner. 0 = der einfache Text des Spiels.~
+@ini.tbc.save_merge = ~Ein Zauber kann denselben Rettungswurf mehrmals mit verschiedenen Abzügen prüfen, zum Beispiel Litanei der Flüche. 1 = ein Banner pro Wurf; es meldet „misslungen“, wenn irgendein Teil des Zaubers durchkam. 0 = ein Banner für jedes unterschiedliche Ergebnis. Braucht save_banner.~
 @ini.tbc.combat_text = ~Kampftext wie in Baldur's Gate 3: nichts schwebt hoch; jede Zeile steht, wo der Kopf der Kreatur war, und verblasst. Schaden ist eine bloße Zahl (weiß für Waffen, nach Schadensart gefärbt), Heilungen grün, „Verfehlt!“ oder „Kritischer Fehlschlag!“, „Kritischer Treffer!“ in Rot, der Name einer Stärkung oder Schwächung, wenn sie beginnt, und durchgestrichen, wenn sie endet. Aus: der aufsteigende Text der Engine.~
 @ini.tbc.item_names = ~Der Name eines Gegenstands erscheint über dem, der ihn benutzt, so wie der Name eines gewirkten Zaubers. Braucht combat_text. 0 = nur Zauber.~
 @ini.tbc.conditions = ~Zustände bekommen einen eigenen Namen und ein Symbol: Gelähmt, Bewusstlos, Betäubt, Panik, Geblendet, Vergiftet und so weiter, egal was sie verursacht hat. Der Name erscheint über der Kreatur, wenn er beginnt, und wird durchgestrichen, wenn er endet (mit combat_text), und er steht unter der Gesundheitsleiste der Kreatur, auf die du zeigst, und neben den Porträts. 0 = nur Zauber und Gegenstände werden aufgeführt.~

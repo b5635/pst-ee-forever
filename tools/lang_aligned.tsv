@@ -624,6 +624,7 @@ opt.tbc.save_banner.title	8fda098d46e9
 opt.tbc.save_banner.blurb	a4f25be80313
 opt.tbc.save_banner.details	c5d5f689fdf7
 opt.tbc.save_banner.sub.tbc.save_sounds	1d8092bb8400
+opt.tbc.save_banner.sub.tbc.save_merge	13f2496ac848
 opt.tbc.save_banner.sub.tbc.hide_banner	7bfd31ae7124
 opt.tbc.conditions.title	97d4be896069
 opt.tbc.conditions.blurb	f985c28272c1
@@ -1211,6 +1212,7 @@ ini.tbc.initiative_dice_sounds	e88522a3c937
 ini.tbc.save_sounds	d50478a89666
 ini.tbc.save_banner	862360ff90c8
 ini.tbc.hide_banner	2c23e475f384
+ini.tbc.save_merge	7c6f92b3be69
 ini.tbc.combat_text	c574a77017aa
 ini.tbc.item_names	4da7490ce295
 ini.tbc.conditions	422d7bc4a2fe

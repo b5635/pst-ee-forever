@@ -33,6 +33,7 @@ struct RainScene {
   unsigned draw_fbo = 0;
   unsigned scene_tex = 0;  // viewport-sized, ours to copy the lit picture into
   unsigned height_tex = 0, info_tex = 0, cov_tex = 0, air_tex = 0;  // 0 = not there this frame
+  unsigned mark_tex = 0;  // the UI marks shown unlit (window px), 0 = none: the wet ground leaves them as they are
   const lighting::SceneMap* height = nullptr;
   Rgb ambient{1, 1, 1};
   float shown = 1;  // engine::SceneShown

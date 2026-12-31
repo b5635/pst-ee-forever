@@ -840,6 +840,7 @@ I numeri di un solo colpo d'arma si sommano in uno. Il testo resta fermo e svani
 - Per chi si nasconde ci sono lo stesso dado e gli stessi suoni, con "Nascondersi Riuscito" o "Nascondersi Fallito".
 - Funziona anche fuori dagli scontri.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Suoni di successo e fallimento~
+@opt.tbc.save_banner.sub.tbc.save_merge = ~Un solo banner per tiro salvezza~
 @opt.tbc.save_banner.sub.tbc.hide_banner = ~Lo stesso per chi si nasconde~
 @opt.tbc.conditions.title = ~Condizioni~
 @opt.tbc.conditions.blurb = ~Paralizzato, privo di sensi, stordito, accecato e il resto hanno un nome. Compare sopra la creatura, sta sulla sua scheda e accanto ai ritratti.~
@@ -1684,6 +1685,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.save_sounds = ~Suono di successo/fallimento (pst_forever\sounds\save_*.wav) quando compare il risultato di un tiro salvezza.~
 @ini.tbc.save_banner = ~Banner del tiro salvezza sopra la creatura per ogni tiro, riuscito o fallito: un d20 rotola in un esagono e diventa il verdetto, "Tiro salvezza riuscito: 18 (Morte)" / "Tiro salvezza fallito: 12 (Morte)", resta circa 3 s, poi svanisce. Sostituisce la riga del motore "Tiro salvezza contro la morte : 18" (mostrata solo per un tiro riuscito). Spento: la riga del motore.~
 @ini.tbc.hide_banner = ~Lo stesso dado e gli stessi suoni quando qualcuno prova a nascondersi: "Nascondersi Riuscito" / "Nascondersi Fallito". Richiede save_banner. 0 = il testo semplice del gioco.~
+@ini.tbc.save_merge = ~Un incantesimo può controllare lo stesso tiro salvezza più volte con penalità diverse, come Litania di Maledizioni. 1 = un solo banner per tiro, che dice "fallito" se una parte qualsiasi dell'incantesimo è passata. 0 = un banner per ogni risultato diverso. Richiede save_banner.~
 @ini.tbc.combat_text = ~Testo di combattimento come in Baldur's Gate 3: niente sale; ogni riga resta dove era la testa della creatura e svanisce. Il danno è un numero semplice (bianco per le armi, colorato per tipo di danno), cure in verde, "Mancato!" o "Fallimento critico!", "Colpo critico!" in rosso, il nome di un beneficio o di una penalità quando inizia e barrato quando finisce. Spento: il testo che sale del motore.~
 @ini.tbc.item_names = ~Il nome di un oggetto appare sopra chi lo usa, come il nome di un incantesimo lanciato. Richiede combat_text. 0 = solo incantesimi.~
 @ini.tbc.conditions = ~Le condizioni hanno nome e icona propri: Paralizzato, Privo di sensi, Stordito, Panico, Accecato, Avvelenato e così via, qualunque sia la causa. Il nome compare sopra la creatura quando inizia ed è barrato quando finisce (con combat_text), ed è elencato sotto la barra della salute della creatura che indichi e accanto ai ritratti. 0 = sono elencati solo incantesimi e oggetti.~
