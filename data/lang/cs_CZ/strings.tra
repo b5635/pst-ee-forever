@@ -359,19 +359,8 @@ Použití: 2 do příštího odpočinku~
 @move.steady_desc = ~Výstřel má bonus +2 k hodu na útok.~
 @move.piercing = ~Průrazná střela~
 @move.piercing_desc = ~Šipka proletí každým, kdo stojí v cestě k cíli, celkem nejvýš 3 tvory. Na každého se hází zvlášť na útok i na zranění a každý utrpí poloviční zranění. Kruhy ukazují, koho útok zasáhne.~
-@move.turn = ~Zahánění nemrtvých~
-@move.turn_desc = ~Zahánění nemrtvých
-
-Požadavky: kněz
-Akce: 1 (akce kola)
-Dosah: 30 stop
-Trvání: 6 kol
-Záchranný hod: žádný
-
-Kněz se dovolá síly své víry, aby nemrtvé zahnal. Na celý pokus hodí jednou 1d20 a každý nemrtvý nepřítel v dosahu a na dohled má číslo, kterého musí hod dosáhnout. Čím vyšší je knězova úroveň a čím slabší je nemrtvý, tím je číslo nižší. Zasáhne to až 2d6 nemrtvých, nejslabší jako první, a zahnaní prchají 6 kol. Kněz s dostatečně vysokou úrovní zažene slabé nemrtvé bez selhání a na ještě vyšší úrovni je rovnou zničí. Nemrtvé, kteří jsou vysoko nad úrovní kněze, zahnat nelze.
-
-Například kněz 3. úrovně potřebuje 4 proti nemrtvým 1. úrovně, 10 proti 2., 13 proti 3. a 4., 16 proti 5. a 20 proti 6. úrovni.~
-@move.turn_none = ~Zahánění nemrtvých (do 30 stop není žádný nemrtvý nepřítel)~
+@move.turn = ~Odvracení nemrtvých~
+@move.turn_none = ~Odvracení nemrtvých (do 30 stop není žádný nemrtvý nepřítel)~
 @move.turn_turned = ~Zahnán!~
 @move.turn_destroyed = ~Zničen!~
 
@@ -791,16 +780,16 @@ Jen válečníci. Klikněte na něj a zaútočte. Váš první úder má -2 na z
 - Vstane na začátku svého dalšího tahu a to spotřebuje jeho akci.
 - Před úderem klikněte na Podražení znovu pro zrušení.
 
-# Zahánění nemrtvých
+# Odvracení nemrtvých
 Jen pro kněze z tvorby postavy. Hodíš jednou k20 proti nemrtvým nepřátelům do 30 stop. Čím vyšší máš úroveň a čím slabší jsou oni, tím nižší číslo potřebuješ:
 - Zasáhne to až 2d6 z nich, nejslabší jako první.
 - Zahnaní nemrtví utíkají 6 kol.
-- S dostatečně vysokou úrovní slabé rovnou zničíš.
+- S dostatečně vysokou úrovní slabé rovnou zničíš. Zlý kněz je místo toho na 12 kol ovládne a bojují za tebe.
 
 # Nepřátelé
 Nepřátelé běží, když k vám nedojdou krokem, a blokují, když jsou zranění a obklíčení. Silní bojovníci (THAC0 15 nebo lepší) vás mohou stejně srazit, bez -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Prach a kroužky kouře pod Během a Ústupem~
-@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Zahánění nemrtvých pro kněze, které jsi vytvořil~
+@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Odvracení nemrtvých pro kněze, které jsi vytvořil~
 @opt.tbc.shared_turns.title = ~Členové družiny jednají společně~
 @opt.tbc.shared_turns.blurb = ~Členové družiny, kteří jsou v pořadí tahů vedle sebe, mají společný tah. Přepínejte mezi nimi, kdy chcete; nepřítel je na tahu, až skončí všichni.~
 @opt.tbc.shared_turns.details = ~# Přepínání
@@ -1735,7 +1724,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.bar_keys = ~Klávesa každého tlačítka rychlé lišty v jeho levém horním rohu: F1 až F12, pak C-F1 (= Ctrl+F1) a dál. Tlačítko, jehož klávesu jste přiřadili něčemu jinému, žádnou neukazuje. 0 = žádné klávesy na tlačítkách.~
 @ini.tbc.bar_uses = ~Kolikrát lze každé tlačítko rychlé lišty ještě použít, v jeho pravém dolním rohu: kolikrát máte kouzlo zapamatované, velikost hromádky, náboje předmětu, zbývající použití zbraňové akce v souboji. Tlačítko bez omezení nic neukazuje. 0 = žádná čísla.~
 @ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
-@ini.tbc.turn_undead = ~Zahánění nemrtvých v rychlé liště, pro kněze vytvořené v tvorbě postavy (akce: nemrtví nepřátelé do 30 stop prchají 6 kol a slabé zničí kněz s dostatečně vysokou úrovní). Vyžaduje maneuvers. 0 = bez tlačítka.~
+@ini.tbc.turn_undead = ~Odvracení nemrtvých v rychlé liště, pro kněze vytvořené v tvorbě postavy (akce: nemrtví nepřátelé do 30 stop prchají 6 kol a slabé zničí kněz s dostatečně vysokou úrovní, zlý kněz je místo toho na 12 kol ovládne). Vyžaduje maneuvers. 0 = bez tlačítka.~
 @ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
 @ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde. Postava v ukrytí nikoho nevyprovokuje.~
 @ini.tbc.mop_shots = ~Střela trpělivosti (úroveň sesilatele 11+, vznáší se a čeká na cíle): výstřely v boji; tah čeká, dokud se vznáší (Konec tahu ji ukončí). 0 = jak to má engine (libovolně do vypršení).~

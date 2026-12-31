@@ -55,6 +55,18 @@ TEST_CASE("turn undead: one d20 for all, 2d6 of them, the weakest and nearest fi
   CHECK(TurnThem(1, {{1, 11, 1}}, 20, 12, 8)[0].fate == TurnFate::Stands);  // far beyond the priest
 }
 
+TEST_CASE("turn undead: an evil priest controls what a good one destroys") {
+  // ALIGNMEN.IDS as CGameSprite::TryToTurn asks (0x13, 0x23, 0x33), and every alignment the character maker gives
+  for (int i = 0; i < 9; ++i) CHECK(EvilAlignment(pstf::chargen::kAlignments[i]) == (i >= 6));
+  CHECK(EvilAlignment(0x13) && EvilAlignment(0x23) && EvilAlignment(0x33) && !EvilAlignment(0) && !EvilAlignment(-1));
+  const std::vector<UndeadSeen> seen{{1, 1, 1}, {2, 3, 1}, {3, 5, 1}, {4, 11, 1}};  // level 8: D*, T, 4, 20
+  const auto good = TurnThem(8, seen, 10, 12, 8, false), evil = TurnThem(8, seen, 10, 12, 8, true);
+  CHECK(good[0].fate == TurnFate::Destroyed && evil[0].fate == TurnFate::Controlled);
+  for (int i : {1, 2}) CHECK(good[i].fate == TurnFate::Turned && evil[i].fate == TurnFate::Turned);  // the others run from both
+  CHECK(good[3].fate == TurnFate::Stands && evil[3].fate == TurnFate::Stands);
+  CHECK(kControlSeconds == 60);  // TryToTurn's opcode 241
+}
+
 TEST_CASE("turn undead: needs the action and spends it, also when it fails; free with nobody in reach") {
   Economy e(31.0, 51, true);
   Stance s;
@@ -86,6 +98,10 @@ TEST_CASE("turn undead: to the PC that runs the undead creature") {
   const std::string bytes = NetPair{u, p, static_cast<uint32_t>(TurnFate::Destroyed)}.Pack(NetMsg::TurnUndead);
   NetReader r(bytes);
   CHECK(r.type == NetMsg::TurnUndead && o.Read(r) && o.a == u && o.b == p && o.arg == 2);
+  NetPair c;
+  const std::string control = NetPair{u, p, static_cast<uint32_t>(TurnFate::Controlled)}.Pack(NetMsg::TurnUndead);
+  NetReader q(control);
+  CHECK(c.Read(q) && c.arg == 3);
   CHECK(NetSoundName("ACT_06") && !NetSoundName("ACT_07"));  // its sound
 }
 

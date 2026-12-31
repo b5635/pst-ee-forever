@@ -34,7 +34,7 @@ Start the game with ./pst_forever.sh in that folder. The game's own start script
 Options: run ./pst_forever_config in the game folder (it needs Cairo and Pango, which nearly every desktop has).
 Updating: unpack over the old version. Your settings in pst_forever/pst_forever.ini are kept.
 Remove: delete libpst_forever.so, pst_forever.sh, pst_forever_config, the pst_forever folder
-and override/PF*.*, override/ACT_06.WAV (and PORTRT6.BMP, PORTRT7.BMP, PORTRT8.BMP) from the game folder.
+and override/PF*.*, override/ACT_06.WAV, override/SHAIR.BAM (and PORTRT6.BMP, PORTRT7.BMP, PORTRT8.BMP) from the game folder.
 Log: pst_forever/logs/pst_forever.log.
 TXT
 mkdir -p "$out" || exit 1

@@ -76,6 +76,8 @@ override sounds) and ships in both the Windows and Linux packages. `tests/tools/
 checks that the override is the recording. The `SPTURNI2.VVC` visual effect also has an `AFT_M11`
 WAVC, but the modal turn undead does not use that VVC, so it is not included.
 
+The picture on a turned creature, `data/override/SHAIR.BAM`, comes from the same game (opcode 141 asks for it; PST:EE ships none).
+
 ## Extracted with
 
 `D:\pst-ee-forever\build\tmp\bg2_extract_sounds.py` — reads `chitin.key` (EE KEY format),

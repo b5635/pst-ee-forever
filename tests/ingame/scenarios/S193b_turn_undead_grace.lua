@@ -2,7 +2,6 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S193b ([tbc] turn_undead): of the eight members of the 8-Party save nobody may turn undead, Fall-From-Grace least of all: a priest,
 -- but not one from the character maker. The priest who may: S193.
--- Not run yet (written 2026-12-31 on a machine without the game).
 S.steps[10] = function()
 	local priests = 0
 	for i = 0, 7 do

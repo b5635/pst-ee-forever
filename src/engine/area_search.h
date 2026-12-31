@@ -21,6 +21,7 @@ struct AreaSearch {
 };
 
 int CreatureGeneral(int32_t id);     // GENERAL.IDS (4 undead), -1 = no such creature
+int CreatureAlignment(int32_t id);   // ALIGNMEN.IDS (0x11 lawful good .. 0x33 chaotic evil), -1 = no such creature
 int CreatureRace(int32_t id);        // RACE.IDS (27 ghoul), -1 = no such creature
 int CreatureFaction(int32_t id);     // FACTION.IDS (2 Dustmen), -1 = no such creature
 int CreatureFacing(int32_t id);      // 0..15, 0 south, 4 west, 8 north, 12 east; -1 = no such creature

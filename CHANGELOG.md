@@ -9,7 +9,8 @@ New ini keys get their defaults the next time the game starts or the options win
 ### Added
 - **Turn Undead.** Priests you make in the character maker get a new button next to Run, Withdraw and Block in turn-based fights. It takes
   your action. One d20 roll counts against every undead foe within 30 ft that you can see, by the 2nd Edition table, up to 2d6 of them and the
-  weakest first: the ones you turn run from the fight for 6 rounds, and a high-level priest destroys the weak ones outright. The button is greyed
+  weakest first: the ones you turn run from the fight for 6 rounds, and a high-level priest destroys the weak ones outright. An evil priest
+  takes control of those instead: they fight for you for 12 rounds. The button is greyed
   while no undead is near enough, so you can't waste your action. Not for Fall-From-Grace. `[tbc] turn_undead`, on by default, under
   Maneuvers. You can switch it while you play.
 

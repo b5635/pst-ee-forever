@@ -363,17 +363,6 @@ Uses: 2 until the next rest~
 @move.piercing = ~Piercing Shot~
 @move.piercing_desc = ~The bolt passes through whoever stands in its way to the target, up to 3 creatures in all. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.~
 @move.turn = ~Turn Undead~
-@move.turn_desc = ~Turn Undead
-
-Requirements: Priest
-Action: 1 (the round's action)
-Range: 30 feet
-Duration: 6 rounds
-Saving Throw: None
-
-The priest calls on the power of faith to drive off the undead. The priest rolls 1d20 once for the whole attempt, and each undead foe within range and in sight has a number that the roll must reach. The number is lower the higher the priest's level is and the weaker the undead. Up to 2d6 undead are affected, the weakest first, and those that are turned flee for 6 rounds. A priest of high enough level turns weak undead without fail, and one of still higher level destroys them outright. Undead far beyond the priest's level cannot be turned.
-
-For example, a priest of 3rd level needs a 4 against undead of 1st level, a 10 against 2nd, a 13 against 3rd and 4th, a 16 against 5th and a 20 against 6th.~
 @move.turn_none = ~Turn Undead (no undead foe within 30 ft)~
 @move.turn_turned = ~Turned!~
 @move.turn_destroyed = ~Destroyed!~
@@ -800,7 +789,7 @@ Fighters only. Click it, then attack. Your first swing gets -2 to hit and does n
 Priests from the character maker only. You roll one d20 against the undead enemies within 30 ft. The higher your level and the weaker they are, the lower the number you need:
 - Up to 2d6 of them are affected, the weakest first.
 - Turned undead run away for 6 rounds.
-- At a high enough level you destroy weak ones outright.
+- At a high enough level you destroy weak ones outright. An evil priest takes control of them for 12 rounds instead, and they fight for you.
 
 # Enemies
 Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough fighters (THAC0 15 or better) can knock you down the same way, without the -2.~
@@ -1740,7 +1729,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.bar_keys = ~The key of each hotbar button in its top-left corner: F1 to F12, then C-F1 (= Ctrl+F1) and on. A button whose key you bound to something else shows none. 0 = no keys on the buttons.~
 @ini.tbc.bar_uses = ~How often each hotbar button can still be used, in its bottom right corner: the times a spell is memorised, a stack's size, an item's charges, a weapon action's uses left in the fight. A button without a limit shows none. 0 = no numbers.~
 @ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
-@ini.tbc.turn_undead = ~Turn Undead on the hotbar, for priests you made in the character maker (action: undead foes within 30 ft run for 6 rounds, and weak ones are destroyed by a priest of high enough level). Needs maneuvers. 0 = no such button.~
+@ini.tbc.turn_undead = ~Turn Undead on the hotbar, for priests you made in the character maker (action: undead foes within 30 ft run for 6 rounds, and weak ones are destroyed by a priest of high enough level, or controlled for 12 rounds if the priest is evil). Needs maneuvers. 0 = no such button.~
 @ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
 @ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks. A character in stealth provokes nobody.~
 @ini.tbc.mop_shots = ~Missile of Patience (caster level 11+, it hovers for targets): shots in a fight; the turn waits while it hovers (End Turn ends it). 0 = the engine's own (any number until it expires).~

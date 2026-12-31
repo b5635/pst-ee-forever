@@ -264,6 +264,7 @@ kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
 kOffSpriteRace	0x3a	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xa
 kOffSpriteFacing	0x446e	CGameSprite: m_nDirection
 kOffSpriteGeneral	0x39	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x9
+kOffSpriteAlignment	0x47	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x17
 kOffSpriteFaction	0x5df	CGameSprite: m_baseStats._ptpad_7c+0xb
 kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
 kOffSpriteRenderable	0x3910	CGameSprite: _ptpad_3910

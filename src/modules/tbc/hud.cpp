@@ -450,7 +450,7 @@ pstfMoves = {
 	{id = 'withdraw', icon = 'PFWITHDR', tip = pstfTx('move.withdraw'), desc = pstfTx('move.withdraw_desc')},
 	{id = 'trip', icon = 'PFTRIP', tip = pstfTx('move.trip'), desc = pstfTx('move.trip_desc')},
 	{id = 'block', icon = 'PFBLOCK', tip = pstfTx('move.block'), desc = pstfTx('move.block_desc')},
-	{id = 'turn', icon = 'PFTURN', tip = pstfTx('move.turn'), desc = pstfTx('move.turn_desc')},
+	{id = 'turn', icon = 'PFTURN', tip = pstfTx('move.turn')},  -- the game has the name (dialog.tlk 106520) but no description: none
 }
 -- Weapon actions (weapon_actions.h): what the weapon in hand can do comes from C++ as pstfMv.acts, with the uses left in
 -- pstfMv.left; the button works as a maneuver's.
@@ -460,6 +460,7 @@ end
 -- the description panel of a maneuver (right-click on its hotbar button)
 pstfDesc = {icon = '', name = '', text = ''}
 function pstfMoveDesc(m)
+	if not m.desc then return end
 	local name, rest = string.match(m.desc, '^([^\n]*)\n\n(.*)$')
 	pstfDesc = {icon = m.icon, name = name or m.tip, text = rest or m.desc}
 	Infinity_PushMenu('PSTF_DESC')

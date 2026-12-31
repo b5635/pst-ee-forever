@@ -45,7 +45,7 @@ end
 -- for each that was not asked for, or not heard, since `before` (an earlier S.sounds()).
 function S.sounds()
 	local t = {}
-	for res, asked, heard in string.gmatch(PSTF_ActSounds(), '(%w+):(%d+):(%d+);') do t[res] = {tonumber(asked), tonumber(heard)} end
+	for res, asked, heard in string.gmatch(PSTF_ActSounds(), '([%w_]+):(%d+):(%d+);') do t[res] = {tonumber(asked), tonumber(heard)} end
 	return t
 end
 function S.heard(what, before, ...)

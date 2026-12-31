@@ -328,7 +328,6 @@ PSTF_TEXT(move, steady_desc, "The shot is made with a +2 bonus to the attack rol
 PSTF_TEXT(move, piercing, "Piercing Shot")
 PSTF_TEXT(move, piercing_desc, "The bolt passes through whoever stands in its way to the target, up to 3 creatures in all. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.")
 PSTF_TEXT(move, turn, "Turn Undead")
-PSTF_TEXT(move, turn_desc, "Turn Undead\n\nRequirements: Priest\nAction: 1 (the round's action)\nRange: 30 feet\nDuration: 6 rounds\nSaving Throw: None\n\nThe priest calls on the power of faith to drive off the undead. The priest rolls 1d20 once for the whole attempt, and each undead foe within range and in sight has a number that the roll must reach. The number is lower the higher the priest's level is and the weaker the undead. Up to 2d6 undead are affected, the weakest first, and those that are turned flee for 6 rounds. A priest of high enough level turns weak undead without fail, and one of still higher level destroys them outright. Undead far beyond the priest's level cannot be turned.\n\nFor example, a priest of 3rd level needs a 4 against undead of 1st level, a 10 against 2nd, a 13 against 3rd and 4th, a 16 against 5th and a 20 against 6th.")
 PSTF_TEXT(move, turn_none, "Turn Undead (no undead foe within 30 ft)")
 PSTF_TEXT(move, turn_turned, "Turned!")
 PSTF_TEXT(move, turn_destroyed, "Destroyed!")

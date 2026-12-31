@@ -359,19 +359,8 @@ Utilisations : 2 jusqu'au prochain repos~
 @move.steady_desc = ~Le tir bénéficie d'un bonus de +2 au jet d'attaque.~
 @move.piercing = ~Tir perforant~
 @move.piercing_desc = ~Le carreau traverse quiconque se trouve sur le chemin de la cible, jusqu'à 3 créatures en tout. Chacune a son propre jet d'attaque et de dégâts, et chacune subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
-@move.turn = ~Renvoi des morts-vivants~
-@move.turn_desc = ~Renvoi des morts-vivants
-
-Conditions : prêtre
-Action : 1 (l'action du round)
-Portée : 30 pieds
-Durée : 6 rounds
-Jet de sauvegarde : aucun
-
-Le prêtre en appelle à la force de sa foi pour chasser les morts-vivants. Il lance 1d20 une seule fois pour toute la tentative, et chaque ennemi mort-vivant à portée et en vue a un nombre que le jet doit atteindre. Ce nombre est d'autant plus bas que le niveau du prêtre est élevé et que le mort-vivant est faible. Jusqu'à 2d6 morts-vivants sont affectés, les plus faibles d'abord, et ceux qui sont renvoyés fuient pendant 6 rounds. Un prêtre de niveau assez élevé renvoie les morts-vivants faibles à coup sûr, et à un niveau encore plus élevé il les détruit sur-le-champ. Les morts-vivants bien au-dessus du niveau du prêtre ne peuvent pas être renvoyés.
-
-Par exemple, un prêtre de niveau 3 doit faire 4 contre des morts-vivants de niveau 1, 10 contre le niveau 2, 13 contre les niveaux 3 et 4, 16 contre le niveau 5 et 20 contre le niveau 6.~
-@move.turn_none = ~Renvoi des morts-vivants (aucun ennemi mort-vivant à moins de 30 pieds)~
+@move.turn = ~Repousser les morts-vivants~
+@move.turn_none = ~Repousser les morts-vivants (aucun ennemi mort-vivant à moins de 30 pieds)~
 @move.turn_turned = ~Renvoyé !~
 @move.turn_destroyed = ~Détruit !~
 
@@ -791,16 +780,16 @@ Guerriers seulement. Cliquez dessus, puis attaquez. Votre premier coup a -2 pour
 - Elle se relève au début de son tour suivant, et cela utilise son action.
 - Cliquez de nouveau sur Croc-en-jambe avant de frapper pour l'annuler.
 
-# Renvoi des morts-vivants
+# Repousser les morts-vivants
 Seulement pour les prêtres faits dans la création de personnage. Vous lancez un d20 contre les ennemis morts-vivants à moins de 30 pieds. Plus votre niveau est élevé et plus ils sont faibles, plus le nombre à atteindre est bas :
 - Jusqu'à 2d6 d'entre eux sont affectés, les plus faibles d'abord.
 - Les morts-vivants renvoyés s'enfuient pendant 6 rounds.
-- À un niveau assez élevé, vous détruisez les faibles sur-le-champ.
+- À un niveau assez élevé, vous détruisez les faibles sur-le-champ. Un prêtre mauvais en prend plutôt le contrôle pendant 12 rounds, et ils se battent pour vous.
 
 # Ennemis
 Les ennemis courent quand ils ne peuvent pas vous atteindre en marchant, et parent quand ils sont blessés et encerclés. Les guerriers coriaces (TAC0 de 15 ou mieux) peuvent vous renverser de la même manière, sans le -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Anneaux de poussière et de fumée sous Course et Repli~
-@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Renvoi des morts-vivants pour les prêtres que vous avez créés~
+@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Repousser les morts-vivants pour les prêtres que vous avez créés~
 @opt.tbc.shared_turns.title = ~Les membres du groupe agissent ensemble~
 @opt.tbc.shared_turns.blurb = ~Les membres du groupe qui se suivent dans l'ordre des tours partagent leur tour. Passez de l'un à l'autre quand vous voulez ; l'ennemi joue une fois que tous ont fini.~
 @opt.tbc.shared_turns.details = ~# Changer de personnage
@@ -1735,7 +1724,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.bar_keys = ~La touche de chaque bouton de la barre d'action, dans son coin supérieur gauche : F1 à F12, puis C-F1 (= Ctrl+F1) et la suite. Un bouton dont vous avez attribué la touche à autre chose n'en montre pas. 0 = pas de touches sur les boutons.~
 @ini.tbc.bar_uses = ~Combien de fois chaque bouton de la barre d'action peut encore servir, dans son coin inférieur droit : le nombre de fois qu'un sort est mémorisé, la taille d'une pile, les charges d'un objet, les utilisations restantes d'une action d'arme dans le combat. Un bouton sans limite n'affiche rien. 0 = aucun nombre.~
 @ini.tbc.maneuvers = ~Manœuvres dans la barre d'action et pour l'IA : Course (action : +mouvement maximal), Repli (action : un tiers du mouvement restant, en marchant, pas d'attaques d'opportunité), Croc-en-jambe (guerriers : premier coup de mêlée à -2, un coup réussi renverse au lieu de blesser, sauvegarde contre la mort ou renversé jusqu'à son tour suivant : +4 pour le toucher), Parade (guerriers sauf Morte : les attaques du round deviennent des parades contre les coups de mêlée). Les créatures IA avec un TAC0 de 15 ou mieux renversent aussi.~
-@ini.tbc.turn_undead = ~Renvoi des morts-vivants dans la barre d'action, pour les prêtres que vous avez faits dans la création de personnage (action : les ennemis morts-vivants à moins de 30 pieds fuient pendant 6 rounds, et les faibles sont détruits par un prêtre de niveau assez élevé). Nécessite maneuvers. 0 = pas de bouton.~
+@ini.tbc.turn_undead = ~Repousser les morts-vivants dans la barre d'action, pour les prêtres que vous avez faits dans la création de personnage (action : les ennemis morts-vivants à moins de 30 pieds fuient pendant 6 rounds, et les faibles sont détruits par un prêtre de niveau assez élevé, ou contrôlés pendant 12 rounds s'il est mauvais). Nécessite maneuvers. 0 = pas de bouton.~
 @ini.tbc.ground_fx = ~Effets au sol de Course/Repli (anneaux, poussière, fumée) doux et translucides sous les créatures (0 = lignes du moteur dessinées par-dessus).~
 @ini.tbc.opportunity_attacks = ~Un déplacement qui commence dans l'allonge de mêlée d'un ennemi et en sort (sans Repli) : le marcheur se tourne vers son chemin et attend, chaque ennemi concerné frappe une fois (l'un après l'autre, une fois jusqu'à son tour suivant), puis il marche. Un personnage caché n'en provoque aucune.~
 @ini.tbc.mop_shots = ~Projectile de patience (niveau de lanceur 11+, il plane en attendant des cibles) : tirs en combat ; le tour attend pendant qu'il plane (Fin du tour le termine). 0 = celui du moteur (n'importe quel nombre jusqu'à expiration).~

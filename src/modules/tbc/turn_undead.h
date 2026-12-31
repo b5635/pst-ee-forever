@@ -5,6 +5,8 @@
 // at most, the weakest first. The attempt is the turn's action, whatever comes of it; there is no other limit.
 //   Turned     the engine's own panic (opcode 24) for kTurnedRounds rounds: it runs on its own turns.
 //   Destroyed  the engine's own death (opcode 13), the priest being the killer.
+//   Controlled an evil priest's instead of Destroyed: the engine's own control (opcode 241) for kControlSeconds, as its
+//              CGameSprite::TryToTurn does it (lin 4F1750 / win 140435750: alignment 0x13, 0x23, 0x33). It fights for the party.
 // Whom: undead foes in the fight (GENERAL.IDS 4) within kTurnFeet and in sight that are not running already.
 #pragma once
 #include <algorithm>
@@ -23,6 +25,7 @@ constexpr int kTurnGeneralUndead = 4;     // GENERAL.IDS
 constexpr uint32_t kStatePanicBit = 0x4;  // STATE.IDS
 constexpr double kTurnFeet = 30.0;
 constexpr uint32_t kTurnedRounds = 6;     // as long as Horror (30 s)
+constexpr uint32_t kControlSeconds = 60;  // TryToTurn's own: 12 rounds
 constexpr int kTurnDice = 2, kTurnSides = 6, kTurnMoreDice = 2, kTurnMoreSides = 4;
 
 // `made`: from the character maker. Fall-from-Grace is a priest too, but not one of ours.
@@ -44,7 +47,10 @@ constexpr int TurnNeeds(int priest_level, int undead_level) {
   return i < 0 ? kTurnNever : i > 10 ? kTurnDestroysMore : k[i];
 }
 
-enum class TurnFate : uint8_t { Stands, Turned, Destroyed };  // sent to the other PCs (NetMsg::TurnUndead)
+// ALIGNMEN.IDS: the low half is 1 good, 2 neutral, 3 evil.
+constexpr bool EvilAlignment(int alignment) { return alignment >= 0 && (alignment & 0xF) == 3; }
+
+enum class TurnFate : uint8_t { Stands, Turned, Destroyed, Controlled };  // sent to the other PCs (NetMsg::TurnUndead)
 struct UndeadSeen {
   int32_t id = -1;
   int level = 1;
@@ -55,8 +61,9 @@ struct UndeadTurned {
   int level = 1, needs = kTurnNever;
   TurnFate fate = TurnFate::Stands;
 };
-// Everybody in reach and what becomes of them, the weakest first, the nearer of two alike. `many` = the 2d6, `more` = the 2d4.
-inline std::vector<UndeadTurned> TurnThem(int priest_level, std::vector<UndeadSeen> seen, int d20, int many, int more) {
+// Everybody in reach and what becomes of them, the weakest first, the nearer of two alike. `evil` = the priest is.
+// `many` = the 2d6, `more` = the 2d4.
+inline std::vector<UndeadTurned> TurnThem(int priest_level, std::vector<UndeadSeen> seen, int d20, int many, int more, bool evil = false) {
   std::stable_sort(seen.begin(), seen.end(), [](const UndeadSeen& a, const UndeadSeen& b) {
     return a.level != b.level ? a.level < b.level : a.feet < b.feet;
   });
@@ -66,7 +73,7 @@ inline std::vector<UndeadTurned> TurnThem(int priest_level, std::vector<UndeadSe
     const bool works = t.needs <= 0 || (t.needs != kTurnNever && d20 >= t.needs);
     if (works) {
       int& left = t.needs == kTurnDestroysMore && more > 0 ? more : many;
-      if (left > 0) --left, t.fate = t.needs < 0 ? TurnFate::Destroyed : TurnFate::Turned;
+      if (left > 0) --left, t.fate = t.needs >= 0 ? TurnFate::Turned : evil ? TurnFate::Controlled : TurnFate::Destroyed;
     }
     out.push_back(t);
   }

@@ -360,17 +360,6 @@ Użycia: 2 do następnego odpoczynku~
 @move.piercing = ~Przebijający strzał~
 @move.piercing_desc = ~Bełt przebija każdego, kto stoi na drodze do celu, łącznie do 3 stworzeń. Dla każdego jest osobny rzut na atak i na obrażenia, a każde otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
 @move.turn = ~Odpędzanie nieumarłych~
-@move.turn_desc = ~Odpędzanie nieumarłych
-
-Wymagania: kapłan
-Akcja: 1 (akcja rundy)
-Zasięg: 30 stóp
-Czas trwania: 6 rund
-Rzut obronny: brak
-
-Kapłan odwołuje się do siły swojej wiary, by przegnać nieumarłych. Na całą próbę rzuca raz 1k20, a każdy nieumarły wróg w zasięgu i w polu widzenia ma liczbę, którą rzut musi osiągnąć. Jest ona tym niższa, im wyższy jest poziom kapłana i im słabszy nieumarły. Działa to na maksymalnie 2k6 nieumarłych, od najsłabszych, a odpędzeni uciekają przez 6 rund. Kapłan o dość wysokim poziomie odpędza słabych nieumarłych niezawodnie, a na jeszcze wyższym od razu ich niszczy. Nieumarłych znacznie przewyższających poziom kapłana nie da się odpędzić.
-
-Na przykład kapłan 3. poziomu potrzebuje 4 przeciw nieumarłym 1. poziomu, 10 przeciw 2., 13 przeciw 3. i 4., 16 przeciw 5. i 20 przeciw 6. poziomowi.~
 @move.turn_none = ~Odpędzanie nieumarłych (brak nieumarłych wrogów w promieniu 30 stóp)~
 @move.turn_turned = ~Odpędzony!~
 @move.turn_destroyed = ~Zniszczony!~
@@ -795,7 +784,7 @@ Tylko wojownicy. Kliknij, a potem zaatakuj. Twój pierwszy cios ma -2 do trafien
 Tylko dla kapłanów z kreatora postaci. Rzucasz jedną k20 przeciw nieumarłym wrogom w promieniu 30 stóp. Im wyższy masz poziom i im oni są słabsi, tym niższej liczby potrzebujesz:
 - Działa to na maksymalnie 2k6 z nich, od najsłabszych.
 - Odpędzeni nieumarli uciekają przez 6 rund.
-- Na dość wysokim poziomie słabych od razu niszczysz.
+- Na dość wysokim poziomie słabych od razu niszczysz. Zły kapłan zamiast tego przejmuje nad nimi kontrolę na 12 rund i walczą dla ciebie.
 
 # Wrogowie
 Wrogowie biegną, gdy nie mogą cię dosięgnąć idąc, i blokują, gdy są ranni i otoczeni. Twardzi wojownicy (THAC0 15 lub lepsze) mogą cię powalić tak samo, bez -2.~
@@ -1735,7 +1724,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.bar_keys = ~Klawisz każdego przycisku paska szybkiego dostępu w jego lewym górnym rogu: od F1 do F12, potem C-F1 (= Ctrl+F1) i dalej. Przycisk, którego klawisz przypisano do czegoś innego, nie pokazuje żadnego. 0 = bez klawiszy na przyciskach.~
 @ini.tbc.bar_uses = ~Ile razy można jeszcze użyć każdego przycisku paska szybkiego dostępu, w jego prawym dolnym rogu: ile razy czar jest zapamiętany, wielkość stosu, ładunki przedmiotu, pozostałe w walce użycia akcji broni. Przycisk bez limitu nic nie pokazuje. 0 = bez liczb.~
 @ini.tbc.maneuvers = ~Manewry na pasku szybkiego dostępu i dla SI: Bieg (akcja: +maksymalny ruch), Odwrót (akcja: jedna trzecia pozostałego ruchu, marsz, bez ataków okazyjnych), Podcięcie (wojownicy: pierwszy cios wręcz -2, trafienie przewraca zamiast ranić, rzut obronny przeciw śmierci albo powalenie do następnej tury: +4 do trafienia go), Blok (wojownicy oprócz Mortego: ataki rundy stają się blokami przeciw trafieniom wręcz). Stworzenia SI z THAC0 15 lub lepszym też powalają.~
-@ini.tbc.turn_undead = ~Odpędzanie nieumarłych na pasku szybkiego dostępu, dla kapłanów stworzonych w kreatorze postaci (akcja: nieumarli wrogowie w promieniu 30 stóp uciekają przez 6 rund, a słabych niszczy kapłan o dość wysokim poziomie). Wymaga maneuvers. 0 = bez przycisku.~
+@ini.tbc.turn_undead = ~Odpędzanie nieumarłych na pasku szybkiego dostępu, dla kapłanów stworzonych w kreatorze postaci (akcja: nieumarli wrogowie w promieniu 30 stóp uciekają przez 6 rund, a słabych niszczy kapłan o dość wysokim poziomie, a zły kapłan przejmuje nad nimi kontrolę na 12 rund). Wymaga maneuvers. 0 = bez przycisku.~
 @ini.tbc.ground_fx = ~Efekty naziemne Biegu/Odwrotu (pierścienie, kurz, dym) miękkie i półprzezroczyste pod stworzeniami (0 = linie silnika rysowane na nich).~
 @ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie. Ukryta postać nikogo nie prowokuje.~
 @ini.tbc.mop_shots = ~Pocisk cierpliwości (poziom rzucającego 11+, unosi się w poszukiwaniu celów): strzały w walce; tura czeka, dopóki się unosi (Zakończ turę go kończy). 0 = zachowanie silnika (dowolna liczba, dopóki nie wygaśnie).~

@@ -96,6 +96,12 @@ int CreatureGeneral(int32_t id) {
   return p ? *reinterpret_cast<const uint8_t*>(p + sym::kOffSpriteGeneral) : -1;
 }
 
+// The Nameless One's is worked out from his deeds instead (CGameSprite::GetAlignment lin 5139C0 / win 1403C4FE0).
+int CreatureAlignment(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  return p ? *reinterpret_cast<const uint8_t*>(p + sym::kOffSpriteAlignment) : -1;
+}
+
 int CreatureRace(int32_t id) {
   const uint64_t p = LookupSprite(id);
   return p ? *reinterpret_cast<const uint8_t*>(p + sym::kOffSpriteRace) : -1;
