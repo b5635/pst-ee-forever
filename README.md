@@ -11,7 +11,6 @@
 
 [![Latest release](https://img.shields.io/github/v/release/b5635/pst-ee-forever?label=Latest&color=8A6D3F)](https://github.com/b5635/pst-ee-forever/releases/latest)
 [![GitHub downloads](https://img.shields.io/github/downloads/b5635/pst-ee-forever/total?label=GitHub%20downloads&color=8A6D3F)](https://github.com/b5635/pst-ee-forever/releases)
-[![Lighting and HD art downloads](https://img.shields.io/github/downloads/b5635/pst-ee-forever-assets/total?label=Lighting%20%26%20HD%20art%20downloads&color=8A6D3F)](https://github.com/b5635/pst-ee-forever-assets/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/b5635/pst-ee-forever/ci.yml?branch=main&label=Build)](https://github.com/b5635/pst-ee-forever/actions/workflows/ci.yml)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20(beta)-8A6D3F)
 [![License](https://img.shields.io/github/license/b5635/pst-ee-forever?label=License&color=8A6D3F)](COPYING)
