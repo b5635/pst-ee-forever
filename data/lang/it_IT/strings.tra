@@ -650,8 +650,6 @@ Requisito primario: Saggezza~
 @cat.combat.blurb = ~Gli scontri si svolgono un turno alla volta, con un'interfaccia adatta.~
 @cat.gameplay.title = ~Regole di gioco~
 @cat.gameplay.blurb = ~Modifiche alle regole del gioco, in tempo reale e nei combattimenti a turni.~
-@cat.foeitems.title = ~Oggetti dei nemici~
-@cat.foeitems.blurb = ~Che cosa hanno in tasca le persone contro cui combatti, e che cosa ne resta per te.~
 @cat.hd.title = ~Grafica HD~
 @cat.hd.blurb = ~Aree, creature, effetti degli incantesimi e ritratti ingranditi.~
 @cat.light.title = ~Illuminazione~
@@ -850,11 +848,10 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 @opt.spellarea.preview.sub.spellarea.marks = ~Anelli sotto le creature che raggiungerà~
 @opt.gameplay.ghoul_paralysis.title = ~I ghoul paralizzano~
 @opt.gameplay.ghoul_paralysis.blurb = ~Il colpo di un ghoul ha il 25% di probabilità di paralizzare, come in Baldur's Gate 1 e 2. Chi viene colpito ha prima un tiro salvezza.~
-@opt.gameplay.ghoul_paralysis.details = ~- Quando un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte. Se fallisce, resta paralizzata per 30 secondi. In un combattimento a turni perde 5 turni.
+@opt.gameplay.ghoul_paralysis.details = ~- Quando un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte. Se fallisce, resta paralizzata per 5 secondi. In un combattimento a turni perde 1 turno.
 - Chi è paralizzato non può agire, e ogni attacco contro di lui va a segno.
 - Non ha effetto sui non morti né su chi è immune alla paralisi.
-- Funziona in tempo reale e nei combattimenti a turni.
-- I colpi dei membri del tuo gruppo non paralizzano mai, nemmeno se ne hai creato uno ghoul.~
+- Funziona in tempo reale e nei combattimenti a turni.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
 @opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende, caramelle e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
 @opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, ratti mannari, animali e costrutti mai.
@@ -1737,8 +1734,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.rolls = ~Tiri per le serrature in stile BG3: un membro del gruppo che raggiunge una porta o un forziere chiuso per scassinarlo (abilità da ladro) o sfondarlo (cursore d'attacco) riceve il pannello del tiro d20 (il gioco va in pausa). Scasso: d20 + scassinare serrature / 5 + fortuna contro 10 + difficoltà / 5. Sfondamento: d20 + (FOR - 10) / 2 (da +1 a +3 per 18/xx) + fortuna contro 12 + difficoltà / 4. 20 naturale apre, 1 fallisce. Le serrature di difficoltà 100 richiedono la loro chiave (originale). 0 = originale.~
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
-@ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 30 secondi (5 turni persi in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
-@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende, caramelle e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Oggetti dei nemici di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
+@ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 5 secondi (1 turno perso in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
+@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende, caramelle e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Regole di gioco di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
 @ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
 @ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~

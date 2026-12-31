@@ -650,8 +650,6 @@ Requisito principal: Sabedoria~
 @cat.combat.blurb = ~As lutas acontecem um turno por vez, com uma interface à altura.~
 @cat.gameplay.title = ~Regras do jogo~
 @cat.gameplay.blurb = ~Mudanças nas regras do jogo, em tempo real e nos combates por turnos.~
-@cat.foeitems.title = ~Itens dos inimigos~
-@cat.foeitems.blurb = ~O que as pessoas que você enfrenta levam nos bolsos, e o que sobra disso para você.~
 @cat.hd.title = ~Arte HD~
 @cat.hd.blurb = ~Áreas, criaturas, efeitos de magia e retratos ampliados.~
 @cat.light.title = ~Iluminação~
@@ -850,11 +848,10 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 @opt.spellarea.preview.sub.spellarea.marks = ~Anéis sob as criaturas que ela alcançará~
 @opt.gameplay.ghoul_paralysis.title = ~Carniçais paralisam~
 @opt.gameplay.ghoul_paralysis.blurb = ~O golpe de um carniçal tem 25% de chance de paralisar, como em Baldur's Gate 1 e 2. Quem é atingido faz antes um teste de resistência.~
-@opt.gameplay.ghoul_paralysis.details = ~- Quando um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte. Se falhar, fica paralisada por 30 segundos. Num combate por turnos, perde 5 turnos.
+@opt.gameplay.ghoul_paralysis.details = ~- Quando um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte. Se falhar, fica paralisada por 5 segundos. Num combate por turnos, perde 1 turno.
 - Um personagem paralisado não pode agir, e todo ataque contra ele acerta.
 - Não funciona em mortos-vivos nem em quem é imune a paralisia.
-- Funciona em tempo real e nos combates por turnos.
-- Os golpes dos membros do seu grupo nunca paralisam, mesmo que você tenha criado um carniçal.~
+- Funciona em tempo real e nos combates por turnos.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~
 @opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras, doces e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
 @opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, homens-rato, animais e constructos nunca.
@@ -1737,8 +1734,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.rolls = ~Jogadas de fechadura estilo BG3: um membro do grupo que chega a uma porta ou baú trancado para arrombar a fechadura (habilidade de ladrão) ou forçá-lo (cursor de ataque) recebe o painel de jogada d20 (o jogo pausa). Arrombar: d20 + arrombar fechaduras / 5 + sorte contra 10 + dificuldade / 5. Forçar: d20 + (FOR - 10) / 2 (+1 a +3 para 18/xx) + sorte contra 12 + dificuldade / 4. 20 natural abre, 1 falha. Fechaduras de dificuldade 100 precisam da chave (original). 0 = original.~
 @ini.locks.retry_hours = ~Depois de uma jogada falha, esse personagem pode tentar a mesma fechadura de novo após tantas horas de jogo (um descanso passa 8). 0 = tentar de novo na hora.~
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
-@ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 30 segundos (5 turnos perdidos num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
-@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras, doces e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Itens dos inimigos das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
+@ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 5 segundos (1 turno perdido num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
+@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras, doces e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Regras do jogo das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
 @ini.gameplay.enemy_items_chance = ~Com que frequência têm itens, em porcentagem da tabela: 100 = como está, 50 = metade das vezes, 200 = o dobro.~
 @ini.gameplay.enemy_items_recover = ~A chance, em porcentagem, de você poder pegar um item que um inimigo recebeu e não usou. O resto se perde com o dono. 0 = você nunca encontra nenhum, 100 = sempre. Os itens do jogo original não são afetados.~
 @ini.hires.areas = ~Áreas HD: áreas com uma versão ampliada em pst_forever\assets\hires (TIS + páginas PVRZ, x4) a desenham em vez dos ladrilhos originais de 64 px. Áreas sem uma ficam como estão. 0 = original.~

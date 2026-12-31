@@ -650,8 +650,6 @@ Primární vlastnost: Moudrost~
 @cat.combat.blurb = ~Boje probíhají tah po tahu, s odpovídajícím rozhraním.~
 @cat.gameplay.title = ~Pravidla hry~
 @cat.gameplay.blurb = ~Změny pravidel hry, v reálném čase i v tahových soubojích.~
-@cat.foeitems.title = ~Předměty nepřátel~
-@cat.foeitems.blurb = ~Co mají v kapsách lidé, se kterými bojuješ, a co z toho zbude na tebe.~
 @cat.hd.title = ~HD grafika~
 @cat.hd.blurb = ~Zvětšené oblasti, tvorové, efekty kouzel a portréty.~
 @cat.light.title = ~Osvětlení~
@@ -850,11 +848,10 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 @opt.spellarea.preview.sub.spellarea.marks = ~Kruhy pod tvory, které zasáhne~
 @opt.gameplay.ghoul_paralysis.title = ~Ghúlové ochromují~
 @opt.gameplay.ghoul_paralysis.blurb = ~Zásah ghúla má 25% šanci ochromit, jako v Baldur's Gate 1 a 2. Zasažený si nejdřív hodí záchranný hod.~
-@opt.gameplay.ghoul_paralysis.details = ~- Když ghúl zasáhne, je 25% šance, že si oběť musí hodit záchranný hod proti smrti. Neúspěch ji na 30 sekund ochromí. V tahovém souboji přijde o 5 tahů.
+@opt.gameplay.ghoul_paralysis.details = ~- Když ghúl zasáhne, je 25% šance, že si oběť musí hodit záchranný hod proti smrti. Neúspěch ji na 5 sekund ochromí. V tahovém souboji přijde o 1 tah.
 - Ochromená postava nemůže jednat a každý útok na ni zasáhne.
 - Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní.
-- Funguje v reálném čase i v tahových soubojích.
-- Zásahy členů vaší družiny nikdy neochromují, ani když jste některého vytvořili jako ghúla.~
+- Funguje v reálném čase i v tahových soubojích.~
 @opt.gameplay.enemy_items.title = ~Nepřátelé používají předměty~
 @opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany, obvazy, bonbony a triky, a taky je používají. Co mají, záleží na jejich úrovni, povolání a na tom, co jsou zač.~
 @opt.gameplay.enemy_items.details = ~- Předměty mají jen lidé a jim podobní: lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové a Thokola. Ghúlové a další nemrtví, běsi, krysodlaci, zvířata a konstrukty nikdy.
@@ -1737,8 +1734,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.locks.rolls = ~Hody na zámky ve stylu BG3: člen družiny, který dojde k zamčeným dveřím nebo truhle, aby je vypáčil (zlodějská dovednost) nebo vyrazil (kurzor útoku), dostane panel hodu d20 (hra se pozastaví). Páčení: d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost / 5. Vyrážení: d20 + (SÍL - 10) / 2 (+1 až +3 pro 18/xx) + štěstí proti 12 + obtížnost / 4. Přirozená 20 otevře, 1 selže. Zámky s obtížností 100 potřebují svůj klíč (původní). 0 = původní.~
 @ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
-@ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 30 sekund ochromená (5 ztracených tahů v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
-@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy, bonbony a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Předměty nepřátel v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
+@ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 5 sekund ochromená (1 ztracený tah v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
+@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy, bonbony a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Pravidla hry v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
 @ini.gameplay.enemy_items_chance = ~Jak často mají předměty, v procentech tabulky: 100 = jak je uvedeno, 50 = o polovinu méně často, 200 = dvakrát častěji.~
 @ini.gameplay.enemy_items_recover = ~Šance v procentech, že si můžeš vzít předmět, který nepřítel dostal a nepoužil. Zbytek zmizí s majitelem. 0 = nikdy žádný nenajdeš, 100 = vždycky. Předmětů z původní hry se to netýká.~
 @ini.hires.areas = ~HD oblasti: oblasti se zvětšenou verzí v pst_forever\assets\hires (TIS + stránky PVRZ, x4) ji kreslí místo původních dlaždic 64 px. Oblasti bez ní zůstanou, jak jsou. 0 = původní.~

@@ -158,7 +158,7 @@ void InstallGameplay(const IniMap& ini) {
   RegisterLive("gameplay.ghoul_paralysis", &LiveGhouls);
   net::On(net::NetMsg::GhoulTouch, &OnGhoulTouch);
   g.on = on && Hook();
-  Log("gameplay: ghouls' hits %s", g.on ? "can paralyze (25%, save vs death, 30 s)"
+  Log("gameplay: ghouls' hits %s", g.on ? "can paralyze (25%, save vs death, 5 s)"
                                  : on  ? "do NOT paralyze: the engine's bytes differ"
                                        : "do not paralyze (off in ini)");
 }

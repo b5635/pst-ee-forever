@@ -1,7 +1,7 @@
 # Enemies use items
 
 `[gameplay] enemy_items` lets the people you fight carry charms, bandages, candies and tricks, and use them, in real time and in
-turn-based fights. On by default, off in both Vanilla presets, live in both options windows (page Enemy items).
+turn-based fights. On by default, off in both Vanilla presets, live in both options windows (page Gameplay).
 
 The idea comes from "Potions for NPC" in [Sword Coast Stratagems](https://gibberlings3.github.io/Documentation/readmes/readme-stratagems.html)
 by DavidW: enemies get potions by class and level when they appear, not when they need one, so what they drink is what you could have

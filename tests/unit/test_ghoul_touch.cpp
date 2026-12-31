@@ -51,13 +51,17 @@ TEST_CASE("ghoul touch: a hold with a save vs death that the rest of the mod kno
   CHECK(pstf::tbc::IsParalysisOpcode(kOpParalyze));
 }
 
-TEST_CASE("ghoul touch: 30 s are 5 lost turns on the round clock, as Baldur's Gate's 5 rounds") {
-  // each of the victim's turn starts takes a round off, then the turn is lost if the hold is still there
+TEST_CASE("ghoul touch: 5 s are 1 lost turn on the round clock, and 5 s in real time") {
+  CHECK(kParalyzeSeconds == 5);
+  // each of the victim's turn starts takes a round off, then the turn is lost if the hold is still there; the first start
+  // takes nothing off a hold that landed in somebody else's turn (the ghoul's)
   int left = static_cast<int>(kParalyzeSeconds) * 15, lost = 0;
+  bool grace = pstf::tbc::EffectCoversFirstTurn(true, 4096, left, pstf::tbc::IsPresentationOpcode(kOpParalyze));
   for (int turn = 0; turn < 20; ++turn) {
-    left -= pstf::tbc::kRoundTicks5s;
+    if (!grace) left -= pstf::tbc::kRoundTicks5s;
+    grace = false;
     if (left <= 0) break;
     ++lost;
   }
-  CHECK(lost == 5);
+  CHECK(lost == 1);
 }

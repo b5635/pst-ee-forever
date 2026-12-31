@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S189 ([gameplay] ghoul_paralysis): the Drowned Nations ghouls of S33 with a chance of 100 %, so every hit asks for the save vs
 -- death. The first party member who fails it is paralyzed (op109); no more touches from then on (chance 0), and it must lose
--- exactly 5 of its own turns, then be free. Toggle check: tools\with_ini.ps1 -Set 'gameplay.ghoul_paralysis=0' must fail it.
+-- exactly 1 of its own turns (5 s), then be free. Toggle check: tools\with_ini.ps1 -Set 'gameplay.ghoul_paralysis=0' must fail it.
 local on = PSTF_GhoulTouch(-1, 100)
 S.brawl{name = 'Ghoul', provoke = false, partyHp = true, maxFrames = 9000}
 local inner, who, lost, mine, last = S.tick, nil, 0, false, -1
@@ -25,7 +25,7 @@ S.tick = function(frame, cur, started)
 		if last == who and mine then  -- the turn that just ended began after the touch
 			if held(who) then lost = lost + 1 else
 				PSTF_GhoulTouch(-1, 25)
-				if lost ~= 5 then S.issue(string.format('%s lost %d turns, 5 wanted', S.hx(who), lost)) end
+				if lost ~= 1 then S.issue(string.format('%s lost %d turns, 1 wanted', S.hx(who), lost)) end
 				return S.finish(string.format('%s lost %d turns and acted in the next', S.hx(who), lost))
 			end
 		end

@@ -4,7 +4,7 @@
 //
 // Baldur's Gate: every hit of a ghoul (its weapon GHOUL1.ITM) asks for a save vs death or holds the victim for 30 s, 5 of
 // that game's 6 s rounds (forums.beamdog.com/discussion/17345, pihwiki.bgforge.net on ghouls); undead are not affected.
-// Ours: the same save and time, but only one hit in four asks for the save (the user's number).
+// Ours: the same save, but only one hit in four asks for it, and the hold is one round (both the user's numbers).
 #pragma once
 #include <cstdint>
 
@@ -14,9 +14,9 @@ constexpr int kGhoulChance = 25;           // percent of the hits that ask for t
 constexpr uint16_t kOpParalyze = 109;      // CGameEffectHoldCreature: sets STATE_HELPLESS 0x20
 constexpr uint32_t kParalyzeWhom = 2;      // its parameter 2 = EA.IDS with parameter 1 = 0: anyone (conditions.lua ran it in game)
 constexpr uint32_t kSaveVsDeath = 4;       // feature block save bits: paralyzation, poison and death are one save
-// 30 game seconds = 450 ticks. On the round clock (75 ticks a round, a round off at the victim's own turn start) that is 5
-// lost turns: Baldur's Gate's 5 rounds. 25 s would be 4: the first turn start takes a round off at once.
-constexpr uint32_t kParalyzeSeconds = 30;
+// 5 game seconds = 75 ticks = one round. In a turn-based fight that is 1 lost turn: a hold that lands outside the victim's turn
+// takes nothing off at its first turn start (EffectCoversFirstTurn), the turn is lost, and the next start ends it.
+constexpr uint32_t kParalyzeSeconds = 5;
 
 constexpr int kRaceGhoul = 27;             // RACE.IDS (data/chargen/races.tsv: what the game's own ghouls have)
 constexpr int kGeneralUndead = 4;          // GENERAL.IDS

@@ -271,15 +271,23 @@ TEST_CASE("options window: every page has a row in the list, inside the panel, o
   }
 }
 
-TEST_CASE("options window: the enemy items page draws its table inside the panel, above the details, and it follows the slider") {
+TEST_CASE("options window: the enemy items card on the Gameplay page draws its table inside the panel, above the details, and it follows the slider") {
   const auto pages = BuildPages(Shipped());
   const std::vector<std::pair<float, float>> sizes = {{1366.0f, 768.0f}, {1024.0f, 768.0f}, {1920.0f, 1080.0f}};
   for (const auto& size : sizes) {
     const float w = size.first, h = size.second;
     View v(pages);
-    CHECK(v.PageOf("foeitems") == v.PageOf("gameplay") + 1);
-    v.Open(v.PageOf("foeitems"));
+    v.Open(v.PageOf("gameplay"));
+    const auto& cards = pages[v.PageOf("gameplay")].features;
+    int card = -1;
+    for (int c = 0; c < int(cards.size()); ++c)
+      if (cards[c].id == pstf::foe::kKeyOn) card = c;
+    CHECK(card > 0);
     Fake fk;
+    v.Build(At(w, h, -1, -1, false), fk.Make());
+    v.Build(At(w, h, -1, -1, false), fk.Make());
+    Click(v, fk, "card:" + std::to_string(card), w, h);
+    CHECK(v.Selected() == card);
     Values val = fk.Make();
     const auto get = val.get;
     int chance = 100;

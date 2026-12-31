@@ -17,6 +17,12 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Used items show their name.** Charms, bandages and the rest now show their name over whoever uses them, like a spell does. `[tbc]
   item_names`, on by default, under Floating combat text.
 
+### Changed
+- **Ghouls paralyze for one round.** A failed save now holds the victim for 5 seconds, or 1 lost turn in a turn-based fight. It used to be 30
+  seconds.
+- **Enemy items moved to the Gameplay page.** The switch, both sliders and the table are now on the Gameplay page in both options windows. The
+  Enemy items page is gone.
+
 ### Downloads
 - **The lighting and HD packs changed too.** The lighting pack has new height maps for every area, so roofs and domes no longer show
   rectangles in the light. The HD packs have less flicker in sprites, spell effects and area animations. If you use either, download the current

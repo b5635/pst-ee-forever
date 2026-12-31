@@ -655,8 +655,6 @@ Prime Requisite: Wisdom~
 @cat.combat.blurb = ~Fights play out one turn at a time, with a HUD to match.~
 @cat.gameplay.title = ~Gameplay~
 @cat.gameplay.blurb = ~Changes to the game's rules, in real time and in turn-based fights.~
-@cat.foeitems.title = ~Enemy items~
-@cat.foeitems.blurb = ~What the people you fight carry in their pockets, and what's left of it for you.~
 @cat.hd.title = ~HD art~
 @cat.hd.blurb = ~Upscaled areas, creatures, spell effects and portraits.~
 @cat.light.title = ~Lighting~
@@ -855,11 +853,10 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 @opt.spellarea.preview.sub.spellarea.marks = ~Rings under the creatures it will reach~
 @opt.gameplay.ghoul_paralysis.title = ~Ghouls paralyze~
 @opt.gameplay.ghoul_paralysis.blurb = ~A ghoul's hit has a 25% chance to paralyze, like in Baldur's Gate 1 and 2. Whoever is hit gets a saving throw first.~
-@opt.gameplay.ghoul_paralysis.details = ~- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 30 seconds. In a turn-based fight they lose 5 turns.
+@opt.gameplay.ghoul_paralysis.details = ~- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 5 seconds. In a turn-based fight they lose 1 turn.
 - A paralyzed character can't act, and every attack on them hits.
 - It doesn't work on the undead or on anyone immune to paralysis.
-- Works in real time and in turn-based fights.
-- Hits by your own party members never paralyze, even if you made one a ghoul.~
+- Works in real time and in turn-based fights.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~
 @opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on their level, class and what they are.~
 @opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, wererats, animals and constructs never do.
@@ -1743,8 +1740,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.locks.rolls = ~BG3 style lock rolls: a party member who reaches a locked door or chest to pick it (thief ability) or bash it (attack cursor) gets the d20 roll panel (the game pauses). Lockpicking: d20 + lockpicking / 5 + luck against 10 + difficulty / 5. Bashing: d20 + (STR - 10) / 2 (+1..+3 for 18/xx) + luck against 12 + difficulty / 4. Natural 20 opens, 1 fails. Difficulty 100 locks need their key (vanilla). 0 = vanilla.~
 @ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
-@ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 30 seconds (5 lost turns in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
-@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages, candies and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Enemy items page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
+@ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 5 seconds (1 lost turn in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
+@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages, candies and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Gameplay page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
 @ini.gameplay.enemy_items_chance = ~How often they carry items, in percent of the table: 100 = as it stands, 50 = half as often, 200 = twice as often.~
 @ini.gameplay.enemy_items_recover = ~The chance, in percent, that you can take an item an enemy was given and didn't use. The rest is lost with its owner. 0 = you never find any, 100 = always. Items from the original game are not affected.~
 @ini.hires.areas = ~HD areas: areas with an upscaled version in pst_forever\assets\hires (TIS + PVRZ pages, x4) draw it instead of the original 64 px tiles. Areas without one stay as they are. 0 = vanilla.~

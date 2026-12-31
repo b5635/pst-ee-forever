@@ -121,7 +121,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, gameplay, foeitems, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, gameplay, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -1379,14 +1379,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\conditions.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'conditions: ok|TEST FAIL' -Close` (`tbc.conditions=0` fails it:
   the toggle check). Probes `PSTF_Conditions(id)`, `PSTF_StatusFxPulse([on])` -> on, paralyzed, marks, frames, ids. Log `tbc: X: condition N on|off`.
 - Ghouls paralyze (`[gameplay] ghoul_paralysis`, live, on; page Gameplay; pure rules `src/modules/gameplay/ghoul_touch.h`, `gameplay_module.cpp`): a
-  landed melee hit of a ghoul (RACE.IDS 27 or bodies 0xF019/1A/1C, not a party member) has a 25 % chance to put op 109 (param2 2) for 30 s with a save
+  landed melee hit of a ghoul (RACE.IDS 27 or bodies 0xF019/1A/1C, not a party member) has a 25 % chance to put op 109 (param2 2) for 5 s with a save
   vs death on its victim, one frame later through `engine::ApplyEffect`, in real time too. Not on undead (GENERAL.IDS 4); immunities are the engine's.
-  30 s = BG's GHOUL1.ITM; on the round clock 5 lost turns. Hook `engine::SetMeleeHitListener` (Swing's melee Hit, after the block/trip filter).
+  5 s = one round, 1 lost turn on the round clock (the user's call, 2026-12-30; BG's GHOUL1.ITM has 30 s). Hook `engine::SetMeleeHitListener` (Swing's melee Hit, after the block/trip filter).
   Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
   ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
   (turn-based and real time; not run yet, written without the game).
 - Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
-  party can take; page Enemy items with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
+  party can take; page Gameplay with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
   `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
   through a LOCALS mark `PFSTOCK` (= had its roll, also when it got nothing; written and read back first, no mark = no items), then `CreateItem`
   (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)

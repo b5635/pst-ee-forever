@@ -423,13 +423,17 @@ TEST_CASE("enemy items: the options' table has a title for each group and one li
   CHECK(BandText(0) == "1-2" && BandText(1) == "3-5" && BandText(2) == "6-8" && BandText(3) == "9+");
 }
 
-TEST_CASE("enemy items: one page of its own with the switch, both sliders and the table") {
-  const auto fs = pstf::FeaturesOf("foeitems");
-  CHECK(fs.size() == 1);
-  if (fs.empty()) return;
-  CHECK(std::string(fs[0]->id) == kKeyOn && HasTable(fs[0]->id));
+TEST_CASE("enemy items: a card on the Gameplay page with the switch, both sliders and the table") {
+  CHECK(pstf::FeaturesOf("foeitems").empty());  // the page of its own is gone
+  const pstf::Feature* card = nullptr;
+  for (const auto* f : pstf::FeaturesOf("gameplay"))
+    if (std::string(f->id) == kKeyOn) card = f;
+  CHECK(card != nullptr);
+  if (!card) return;
+  CHECK(HasTable(card->id));
+  CHECK(pstf::AdvancedCategory(kKeyChance) == "gameplay" && pstf::AdvancedCategory(kKeyRecover) == "gameplay");
   std::set<std::string> keys;
-  for (const auto& t : fs[0]->tune) keys.insert(t.id);
+  for (const auto& t : card->tune) keys.insert(t.id);
   CHECK(keys.count(kKeyChance) && keys.count(kKeyRecover));
   CHECK(pstf::OptionValueName(kKeyRecover, 0) == "Never" && pstf::OptionValueName(kKeyRecover, 25).empty());
 }

@@ -650,8 +650,6 @@ Główny atrybut: Mądrość~
 @cat.combat.blurb = ~Walki toczą się tura po turze, z pasującym interfejsem.~
 @cat.gameplay.title = ~Zasady gry~
 @cat.gameplay.blurb = ~Zmiany w zasadach gry, w czasie rzeczywistym i w walkach turowych.~
-@cat.foeitems.title = ~Przedmioty wrogów~
-@cat.foeitems.blurb = ~Co mają w kieszeniach ludzie, z którymi walczysz, i co z tego zostaje dla ciebie.~
 @cat.hd.title = ~Grafika HD~
 @cat.hd.blurb = ~Powiększone lokacje, stworzenia, efekty zaklęć i portrety.~
 @cat.light.title = ~Oświetlenie~
@@ -850,11 +848,10 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 @opt.spellarea.preview.sub.spellarea.marks = ~Pierścienie pod istotami, których sięgnie~
 @opt.gameplay.ghoul_paralysis.title = ~Ghule paraliżują~
 @opt.gameplay.ghoul_paralysis.blurb = ~Trafienie ghula ma 25% szans na paraliż, jak w Baldur's Gate 1 i 2. Trafiony najpierw wykonuje rzut obronny.~
-@opt.gameplay.ghoul_paralysis.details = ~- Gdy ghul trafi, jest 25% szans, że ofiara musi wykonać rzut obronny przeciw śmierci. Nieudany rzut paraliżuje ją na 30 sekund. W walce turowej traci 5 tur.
+@opt.gameplay.ghoul_paralysis.details = ~- Gdy ghul trafi, jest 25% szans, że ofiara musi wykonać rzut obronny przeciw śmierci. Nieudany rzut paraliżuje ją na 5 sekund. W walce turowej traci 1 turę.
 - Sparaliżowana postać nie może działać, a każdy atak na nią trafia.
 - Nie działa na nieumarłych ani na nikogo odpornego na paraliż.
-- Działa w czasie rzeczywistym i w walkach turowych.
-- Trafienia członków twojej drużyny nigdy nie paraliżują, nawet jeśli któryś jest stworzonym przez ciebie ghulem.~
+- Działa w czasie rzeczywistym i w walkach turowych.~
 @opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~
 @opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany, bandaże, cukierki i sztuczki, i używają ich. To, co noszą, zależy od ich poziomu, klasy i od tego, kim są.~
 @opt.gameplay.enemy_items.details = ~- Przedmioty noszą tylko ludzie i im podobni: ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury i Thokola. Ghule i inni nieumarli, czarty, szczurołaki, zwierzęta i konstrukty nigdy.
@@ -1737,8 +1734,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.locks.rolls = ~Rzuty przy zamkach w stylu BG3: członek drużyny, który dochodzi do zamkniętych drzwi lub skrzyni, by je otworzyć (zdolność złodzieja) lub wyważyć (kursor ataku), dostaje panel rzutu k20 (gra się zatrzymuje). Otwieranie zamków: k20 + otwieranie zamków / 5 + szczęście przeciw 10 + trudność / 5. Wyważanie: k20 + (SIŁ - 10) / 2 (+1..+3 przy 18/xx) + szczęście przeciw 12 + trudność / 4. Naturalna 20 otwiera, 1 zawodzi. Zamki o trudności 100 wymagają klucza (oryginał). 0 = oryginał.~
 @ini.locks.retry_hours = ~Po nieudanym rzucie ta postać może spróbować tego samego zamka ponownie po tylu godzinach gry (odpoczynek mija 8). 0 = ponowna próba od razu.~
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
-@ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 30 sekund (5 straconych tur w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
-@ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, Githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany, bandaże, cukierki i sztuczki zależnie od poziomu i klasy, i używają ich: leczenie (najpierw ci, którym jest gorzej), ochrona, siła dla odpowiedniego sojusznika, Grabarze balsamują nieumarłych, Githzerai używają Szepczących butelek i sztuczek przeciwko twojej drużynie. Dostają je, gdy drużyna pierwszy raz się zbliży. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Przedmioty wrogów w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
+@ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 5 sekund (1 stracona tura w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
+@ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, Githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany, bandaże, cukierki i sztuczki zależnie od poziomu i klasy, i używają ich: leczenie (najpierw ci, którym jest gorzej), ochrona, siła dla odpowiedniego sojusznika, Grabarze balsamują nieumarłych, Githzerai używają Szepczących butelek i sztuczek przeciwko twojej drużynie. Dostają je, gdy drużyna pierwszy raz się zbliży. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Zasady gry w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
 @ini.gameplay.enemy_items_chance = ~Jak często mają przedmioty, w procentach tabeli: 100 = jak podano, 50 = o połowę rzadziej, 200 = dwa razy częściej.~
 @ini.gameplay.enemy_items_recover = ~Szansa w procentach, że możesz zabrać przedmiot, który wróg dostał i którego nie użył. Reszta przepada razem z właścicielem. 0 = nigdy żadnego nie znajdziesz, 100 = zawsze. Nie dotyczy przedmiotów z oryginalnej gry.~
 @ini.hires.areas = ~Lokacje HD: lokacje z powiększoną wersją w pst_forever\assets\hires (TIS + strony PVRZ, x4) rysują ją zamiast oryginalnych kafelków 64 px. Lokacje bez niej zostają takie, jakie są. 0 = oryginał.~

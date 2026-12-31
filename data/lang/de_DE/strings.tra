@@ -650,8 +650,6 @@ Hauptattribut: Weisheit~
 @cat.combat.blurb = ~Kämpfe laufen Zug um Zug ab, mit passender Oberfläche.~
 @cat.gameplay.title = ~Spielregeln~
 @cat.gameplay.blurb = ~Änderungen an den Regeln des Spiels, in Echtzeit und in rundenbasierten Kämpfen.~
-@cat.foeitems.title = ~Gegenstände der Gegner~
-@cat.foeitems.blurb = ~Was die Leute, gegen die du kämpfst, in den Taschen haben und was davon für dich übrig bleibt.~
 @cat.hd.title = ~HD-Grafik~
 @cat.hd.blurb = ~Hochskalierte Gebiete, Kreaturen, Zaubereffekte und Porträts.~
 @cat.light.title = ~Beleuchtung~
@@ -850,11 +848,10 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 @opt.spellarea.preview.sub.spellarea.marks = ~Ringe unter den Kreaturen, die er erreicht~
 @opt.gameplay.ghoul_paralysis.title = ~Ghule lähmen~
 @opt.gameplay.ghoul_paralysis.blurb = ~Der Treffer eines Ghuls lähmt mit einer Chance von 25 %, wie in Baldur's Gate 1 und 2. Wer getroffen wird, bekommt vorher einen Rettungswurf.~
-@opt.gameplay.ghoul_paralysis.details = ~- Trifft ein Ghul, muss sein Opfer mit einer Chance von 25 % einen Rettungswurf gegen Tod schaffen. Misslingt er, ist es 30 Sekunden lang gelähmt. In einem rundenbasierten Kampf verliert es 5 Züge.
+@opt.gameplay.ghoul_paralysis.details = ~- Trifft ein Ghul, muss sein Opfer mit einer Chance von 25 % einen Rettungswurf gegen Tod schaffen. Misslingt er, ist es 5 Sekunden lang gelähmt. In einem rundenbasierten Kampf verliert es 1 Zug.
 - Wer gelähmt ist, kann nicht handeln, und jeder Angriff auf ihn trifft.
 - Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht.
-- Funktioniert in Echtzeit und in rundenbasierten Kämpfen.
-- Treffer deiner eigenen Gruppenmitglieder lähmen nie, auch wenn du eines als Ghul erstellt hast.~
+- Funktioniert in Echtzeit und in rundenbasierten Kämpfen.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
 @opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
 @opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Werratten, Tiere und Konstrukte nie.
@@ -1737,8 +1734,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.rolls = ~Schlosswürfe im Stil von BG3: ein Gruppenmitglied, das eine verschlossene Tür oder Truhe erreicht, um sie zu knacken (Diebesfertigkeit) oder aufzubrechen (Angriffszeiger), bekommt das W20-Wurffenster (das Spiel pausiert). Schlossknacken: W20 + Schlossknacken / 5 + Glück gegen 10 + Schwierigkeit / 5. Aufbrechen: W20 + (STÄ - 10) / 2 (+1..+3 bei 18/xx) + Glück gegen 12 + Schwierigkeit / 4. Natürliche 20 öffnet, 1 misslingt. Schlösser mit Schwierigkeit 100 brauchen ihren Schlüssel (Original). 0 = Original.~
 @ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
-@ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 30 Sekunden lang gelähmt dasteht (5 verlorene Züge in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
-@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Gegenstände der Gegner in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
+@ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 5 Sekunden lang gelähmt dasteht (1 verlorener Zug in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
+@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Spielregeln in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
 @ini.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben, in Prozent der Tabelle: 100 = wie angegeben, 50 = halb so oft, 200 = doppelt so oft.~
 @ini.gameplay.enemy_items_recover = ~Die Chance in Prozent, dass du einen Gegenstand nehmen kannst, den ein Gegner bekommen und nicht benutzt hat. Der Rest geht mit seinem Besitzer verloren. 0 = du findest nie einen, 100 = immer. Gegenstände aus dem Originalspiel betrifft das nicht.~
 @ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~

@@ -1,7 +1,7 @@
 -- scenario: save=000700073 env=PSTF_TBC_NOFIGHT=1 timeout=400
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S189b: the real-time run of S189 (no turn-based fight). The ghouls hit with a chance of 100 %; the first party member who fails
--- the save vs death is paralyzed for 30 s (450 ticks). Then the option goes off and no further ghoul hit is counted.
+-- the save vs death is paralyzed for 5 s (75 ticks). Then the option goes off and no further ghoul hit is counted.
 local on = PSTF_GhoulTouch(-1, 100)
 S.maxFrames = 6000
 local who, from, off, seen0 = nil, nil, nil, 0
@@ -24,7 +24,7 @@ S.tick = function(frame)
 	elseif who and not off and not held(who) then
 		local t = frame - from
 		S.note(string.format('%s was paralyzed for %d ticks (%.1f s)', S.hx(who), t, t / 15))
-		if math.abs(t - 450) > 10 then S.issue('not 30 seconds') end
+		if math.abs(t - 75) > 10 then S.issue('not 5 seconds') end
 		off = frame
 		PSTF_GhoulTouch(0)
 		seen0 = select(3, PSTF_GhoulTouch())

@@ -35,7 +35,6 @@ const std::vector<Category>& RawCategories() {
       {"start", "Start here", "Check your install and set up the basics."},
       {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
       {"gameplay", "Gameplay", "Changes to the game's rules, in real time and in turn-based fights."},
-      {"foeitems", "Enemy items", "What the people you fight carry in their pockets, and what's left of it for you."},
       {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
       {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
       {"atmosphere", "Atmosphere", "Fog, haze and rain."},
@@ -289,14 +288,13 @@ const std::vector<Feature>& RawFeatures() {
       {"gameplay.ghoul_paralysis", "gameplay", "Ghouls paralyze",
        "A ghoul's hit has a 25% chance to paralyze, like in Baldur's Gate 1 and 2. Whoever is hit gets a saving throw first.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
-       "- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 30 "
-       "seconds. In a turn-based fight they lose 5 turns.\n"
+       "- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 5 "
+       "seconds. In a turn-based fight they lose 1 turn.\n"
        "- A paralyzed character can't act, and every attack on them hits.\n"
        "- It doesn't work on the undead or on anyone immune to paralysis.\n"
-       "- Works in real time and in turn-based fights.\n"
-       "- Hits by your own party members never paralyze, even if you made one a ghoul."},
-      // ---- enemy items (the table is core/foe_items.h)
-      {"gameplay.enemy_items", "foeitems", "Enemies use items",
+       "- Works in real time and in turn-based fights."},
+      // the card draws the table of core/foe_items.h
+      {"gameplay.enemy_items", "gameplay", "Enemies use items",
        "The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on "
        "their level, class and what they are.",
        Preview::None, "", Need::None, "", Rec::Default,
@@ -1572,7 +1570,6 @@ std::string AdvancedCategory(std::string_view id) {
   if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
   const std::string_view sec = id.substr(0, id.find('.'));
   if (sec == "tbc" || sec == "spellarea") return "combat";
-  if (id.substr(0, 20) == "gameplay.enemy_items") return "foeitems";
   if (sec == "gameplay") return "gameplay";
   if (sec == "hires") return "hd";
   if (id.substr(0, 19) == "lighting.atmosphere" || sec == "atmosphere") return "atmosphere";

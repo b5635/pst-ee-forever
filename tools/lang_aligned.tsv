@@ -525,8 +525,6 @@ cat.combat.title	0545b176e4f5
 cat.combat.blurb	7b2d52f6da2c
 cat.gameplay.title	31bcb8940fff
 cat.gameplay.blurb	cef6dee94bea
-cat.foeitems.title	42e1791f8285
-cat.foeitems.blurb	bc271aff303b
 cat.hd.title	0cbd1c7cace5
 cat.hd.blurb	b66ab0e290a3
 cat.light.title	07607d609f9a
@@ -623,7 +621,7 @@ opt.spellarea.preview.sub.spellarea.dim_outside	fc66c0ce90e9
 opt.spellarea.preview.sub.spellarea.marks	1063bda0ef46
 opt.gameplay.ghoul_paralysis.title	ef0f7ed15932
 opt.gameplay.ghoul_paralysis.blurb	f2dec779ee4e
-opt.gameplay.ghoul_paralysis.details	6894112e87fd
+opt.gameplay.ghoul_paralysis.details	6fd990bc7792
 opt.gameplay.enemy_items.title	dc5bc4aafb2b
 opt.gameplay.enemy_items.blurb	c61fe484d650
 opt.gameplay.enemy_items.details	8670fbc2eb8d
@@ -1320,8 +1318,8 @@ ini.dialogue.one_per_stat	7a52bb024e5d
 ini.locks.rolls	b4951bb8d300
 ini.locks.retry_hours	08ff83019161
 ini.locks.container_colors	c60429c1189b
-ini.gameplay.ghoul_paralysis	c2a680b36165
-ini.gameplay.enemy_items	8609c99a439f
+ini.gameplay.ghoul_paralysis	18e8bb2cadcd
+ini.gameplay.enemy_items	364cfee08dce
 ini.gameplay.enemy_items_chance	a96a1456501e
 ini.gameplay.enemy_items_recover	9d353621b9eb
 ini.hires.areas	a947c8ab5071
