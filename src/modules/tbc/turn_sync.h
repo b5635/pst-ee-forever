@@ -156,7 +156,7 @@ struct NetStance {
 // And Turn Undead: the priest's owner tells the undead's what the roll did to it.
 struct NetPair {
   NetId a, b;        // React/ReactDone: reactor, mover. Trip: target, attacker. TurnUndead: undead, priest
-  uint32_t arg = 0;  // React: 1 = the engine's extra cell of reach. ReactDone: 1 = it swung. Trip: the Takedown. TurnUndead: the TurnFate
+  uint32_t arg = 0;  // React: 1 = the engine's extra cell of reach. ReactDone: 1 = it swung. Trip: the Takedown. TurnUndead: PackTurn
   std::string Pack(NetMsg m) const {
     NetWriter w(m);
     w.Id(a), w.Id(b), w.U8(arg);

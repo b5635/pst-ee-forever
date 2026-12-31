@@ -144,9 +144,11 @@
 @win.setup_run_text = ~Les personnages courent au lieu de marcher.~
 @win.setup_cosmetic = ~Désactiver les attaques décoratives~
 @win.setup_cosmetic_text = ~Plus de coups qui ne lancent aucun dé. Chaque coup que vous voyez est un jet d'attaque.~
+@win.setup_footsteps = ~Bruits de pas en combat~
+@win.setup_footsteps_text = ~Vous entendez aussi les pas en combat. Le jeu les coupe sinon.~
 @win.setup_welcome = ~Bienvenue. Commencez par la configuration recommandée~
 @win.setup_head = ~Configuration recommandée~
-@win.setup_intro = ~Trois réglages dans les fichiers du jeu qui le font mieux fonctionner avec Planescape: Torment Forever. Ils sont enregistrés avec le bouton Enregistrer.~
+@win.setup_intro = ~Quatre réglages dans les fichiers du jeu qui le font mieux fonctionner avec Planescape: Torment Forever. Ils sont enregistrés avec le bouton Enregistrer.~
 @win.setup_no_lua = ~Baldur.lua est introuvable. Lancez le jeu une fois pour qu'il en crée un. Sous Linux (Proton ou Wine), il se trouve dans le préfixe du jeu : utilisez Trouver Baldur.lua pour l'indiquer.~
 @win.not_set = ~Non défini~
 @win.all_set = ~Tout est prêt~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Rechercher un réglage  (Ctrl+F)~
 @win.lua_cosmetic = ~Recommandé : activé. Option propre au moteur (Baldur.lua, aussi dans l'écran d'options du jeu). Entre ses vraies attaques, un guerrier joue des animations de coups en plus qui ne lancent aucun dé et n'infligent rien. En combat au tour par tour, chaque coup visible devrait être un jet d'attaque, et les coups en plus allongent aussi un tour ; les couper garde le combat lisible. Enregistré dans Baldur.lua : fermez d'abord le jeu, il réécrit le fichier en quittant.~
 @win.lua_run = ~Recommandé : activé. Option propre au moteur (Baldur.lua). Les personnages courent au lieu de marcher. La touche de bascule l'inverse pendant que vous jouez.~
+@win.lua_footsteps = ~Recommandé : désactivé. Option propre au moteur (Baldur.lua), absente de l'écran d'options du jeu et activée tant que vous n'y touchez pas. Quand elle est activée, personne ne fait de bruit de pas pendant un combat. Enregistrée dans Baldur.lua : fermez d'abord le jeu, il réécrit le fichier en quittant.~
 @win.lua_spacebar = ~Facultatif. Option propre au moteur (Baldur.lua), cachée de l'écran d'options du jeu. Espace fonctionne comme le bouton Continuer dans les conversations. Enregistré dans Baldur.lua : fermez d'abord le jeu, il réécrit le fichier en quittant.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Utilisations : 2 jusqu'au prochain repos~
 @move.piercing = ~Tir perforant~
 @move.piercing_desc = ~Le carreau traverse quiconque se trouve sur le chemin de la cible, jusqu'à 3 créatures en tout. Chacune a son propre jet d'attaque et de dégâts, et chacune subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
 @move.turn = ~Repousser les morts-vivants~
-@move.turn_none = ~Repousser les morts-vivants (aucun ennemi mort-vivant à moins de 30 pieds)~
+@move.turn_none = ~Repousser les morts-vivants (aucun ennemi mort-vivant assez proche)~
 @move.turn_turned = ~Renvoyé !~
 @move.turn_destroyed = ~Détruit !~
 
@@ -781,10 +784,9 @@ Guerriers seulement. Cliquez dessus, puis attaquez. Votre premier coup a -2 pour
 - Cliquez de nouveau sur Croc-en-jambe avant de frapper pour l'annuler.
 
 # Repousser les morts-vivants
-Seulement pour les prêtres faits dans la création de personnage. Vous lancez un d20 contre les ennemis morts-vivants à moins de 30 pieds. Plus votre niveau est élevé et plus ils sont faibles, plus le nombre à atteindre est bas :
-- Jusqu'à 2d6 d'entre eux sont affectés, les plus faibles d'abord.
-- Les morts-vivants renvoyés s'enfuient pendant 6 rounds.
-- À un niveau assez élevé, vous détruisez les faibles sur-le-champ. Un prêtre mauvais en prend plutôt le contrôle pendant 12 rounds, et ils se battent pour vous.
+Seulement pour les prêtres faits dans la création de personnage. Agit sur les ennemis morts-vivants proches que vous voyez. Pointez le bouton pour voir jusqu'où il porte et qui il pourrait affecter. Chacun d'eux tire de 0 à 3 et ajoute son niveau :
+- Si le total ne dépasse pas votre niveau, il s'enfuit, un round par niveau que vous avez.
+- S'il est inférieur d'au moins 5 à votre niveau, il est détruit. Un prêtre mauvais en prend plutôt le contrôle pendant 12 rounds, et il se bat pour vous.
 
 # Ennemis
 Les ennemis courent quand ils ne peuvent pas vous atteindre en marchant, et parent quand ils sont blessés et encerclés. Les guerriers coriaces (TAC0 de 15 ou mieux) peuvent vous renverser de la même manière, sans le -2.~
@@ -1290,6 +1292,13 @@ Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogu
 - Les cottes de mailles et les armures de plaques tintent à chaque pas.
 - Ceux qui flottent, volent ou rampent n'en font pas, comme Morte et Ignus.
 - Prend effet au prochain démarrage du jeu.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Désactiver les bruits de pas en combat~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~Le jeu coupe les bruits de pas dès qu'un combat commence. Désactivez cette option pour les entendre aussi en combat.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Une des options propres au moteur que l'écran d'options du jeu n'affiche pas. Elle est activée tant que vous n'y touchez pas, et enregistrée dans Baldur.lua.
+
+- Désactivée : vous entendez les pas tout le temps, dans les combats au tour par tour et en temps réel.
+- Activée : personne ne fait de bruit de pas avant la fin du combat.
+- La changer ici prend effet immédiatement. Dans la fenêtre d'options, fermez d'abord le jeu : il réécrit Baldur.lua en quittant.~
 @opt.sound.wear_off.title = ~Son de fin d'effet~
 @opt.sound.wear_off.blurb = ~On l'entend quand un bonus ou un malus prend fin sur quelqu'un du groupe ou du combat.~
 @opt.sound.wear_off.details = ~Il vaut pour les bons comme pour les mauvais effets : bénédiction, armure, malédiction, cécité, poison, paralysie, etc.
@@ -1724,7 +1733,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.bar_keys = ~La touche de chaque bouton de la barre d'action, dans son coin supérieur gauche : F1 à F12, puis C-F1 (= Ctrl+F1) et la suite. Un bouton dont vous avez attribué la touche à autre chose n'en montre pas. 0 = pas de touches sur les boutons.~
 @ini.tbc.bar_uses = ~Combien de fois chaque bouton de la barre d'action peut encore servir, dans son coin inférieur droit : le nombre de fois qu'un sort est mémorisé, la taille d'une pile, les charges d'un objet, les utilisations restantes d'une action d'arme dans le combat. Un bouton sans limite n'affiche rien. 0 = aucun nombre.~
 @ini.tbc.maneuvers = ~Manœuvres dans la barre d'action et pour l'IA : Course (action : +mouvement maximal), Repli (action : un tiers du mouvement restant, en marchant, pas d'attaques d'opportunité), Croc-en-jambe (guerriers : premier coup de mêlée à -2, un coup réussi renverse au lieu de blesser, sauvegarde contre la mort ou renversé jusqu'à son tour suivant : +4 pour le toucher), Parade (guerriers sauf Morte : les attaques du round deviennent des parades contre les coups de mêlée). Les créatures IA avec un TAC0 de 15 ou mieux renversent aussi.~
-@ini.tbc.turn_undead = ~Repousser les morts-vivants dans la barre d'action, pour les prêtres que vous avez faits dans la création de personnage (action : les ennemis morts-vivants à moins de 30 pieds fuient pendant 6 rounds, et les faibles sont détruits par un prêtre de niveau assez élevé, ou contrôlés pendant 12 rounds s'il est mauvais). Nécessite maneuvers. 0 = pas de bouton.~
+@ini.tbc.turn_undead = ~Repousser les morts-vivants dans la barre d'action, pour les prêtres que vous avez faits dans la création de personnage (action : le renvoi du moteur lui-même sur chaque ennemi mort-vivant proche. Les renvoyés fuient un round par niveau du prêtre ; les beaucoup plus faibles sont détruits, ou contrôlés pendant 12 rounds si le prêtre est mauvais). Nécessite maneuvers. 0 = pas de bouton.~
 @ini.tbc.ground_fx = ~Effets au sol de Course/Repli (anneaux, poussière, fumée) doux et translucides sous les créatures (0 = lignes du moteur dessinées par-dessus).~
 @ini.tbc.opportunity_attacks = ~Un déplacement qui commence dans l'allonge de mêlée d'un ennemi et en sort (sans Repli) : le marcheur se tourne vers son chemin et attend, chaque ennemi concerné frappe une fois (l'un après l'autre, une fois jusqu'à son tour suivant), puis il marche. Un personnage caché n'en provoque aucune.~
 @ini.tbc.mop_shots = ~Projectile de patience (niveau de lanceur 11+, il plane en attendant des cibles) : tirs en combat ; le tour attend pendant qu'il plane (Fin du tour le termine). 0 = celui du moteur (n'importe quel nombre jusqu'à expiration).~

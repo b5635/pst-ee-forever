@@ -24,6 +24,7 @@ struct Row {
   std::string help;
   IniKind kind = IniKind::Text;
   std::string def, value, saved;  // def = shipped default (Baldur.lua rows: our recommendation)
+  std::string unset = "0";  // Baldur.lua rows: the engine's value with no line there
   bool available = true;
   std::string Id() const { return lua_section.empty() ? section + "." + key : "lua:" + lua_section + "/" + key; }
 };
@@ -32,6 +33,7 @@ struct LuaOption {
   const char* section;
   const char* key;
   const char* recommended;
+  const char* unset;  // what the engine takes when Baldur.lua has no such line
   pstf::T help;  // core/text_en.h
 };
 extern const LuaOption kLuaOptions[];

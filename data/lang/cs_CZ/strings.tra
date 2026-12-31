@@ -144,9 +144,11 @@
 @win.setup_run_text = ~Postavy běhají místo chůze.~
 @win.setup_cosmetic = ~Vypnout kosmetické útoky~
 @win.setup_cosmetic_text = ~Už žádné máchnutí bez hodu. Každé máchnutí, které vidíte, je jeden hod na útok.~
+@win.setup_footsteps = ~Kroky v boji~
+@win.setup_footsteps_text = ~Kroky uslyšíte i v boji. Hra je tam jinak ztlumí.~
 @win.setup_welcome = ~Vítejte. Začněte doporučeným nastavením~
 @win.setup_head = ~Doporučené nastavení~
-@win.setup_intro = ~Tři nastavení ve vlastních souborech hry, se kterými funguje s Planescape: Torment Forever lépe. Ukládají se tlačítkem Uložit.~
+@win.setup_intro = ~Čtyři nastavení ve vlastních souborech hry, se kterými funguje s Planescape: Torment Forever lépe. Ukládají se tlačítkem Uložit.~
 @win.setup_no_lua = ~Baldur.lua nebyl nalezen. Spusťte hru jednou, aby ho vytvořila. Na Linuxu (Proton nebo Wine) leží v prefixu hry: ukažte na něj tlačítkem Najít Baldur.lua.~
 @win.not_set = ~Nenastaveno~
 @win.all_set = ~Vše připraveno~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Hledat nastavení  (Ctrl+F)~
 @win.lua_cosmetic = ~Doporučeno: zapnuto. Vlastní volba enginu (Baldur.lua, je i na obrazovce nastavení hry). Mezi skutečnými útoky přehrává bojovník navíc máchnutí, která nic nehází a nic nezpůsobí. V tahovém boji by každé viditelné máchnutí mělo být jedním hodem na útok, a máchnutí navíc tah ještě prodlužují; jejich vypnutím zůstane boj přehledný. Ukládá se do Baldur.lua: nejprve zavřete hru, při ukončení soubor přepisuje.~
 @win.lua_run = ~Doporučeno: zapnuto. Vlastní volba enginu (Baldur.lua). Postavy běhají místo chůze. Přepínací klávesa to během hry mění.~
+@win.lua_footsteps = ~Doporučeno: vypnuto. Vlastní volba enginu (Baldur.lua), kterou obrazovka nastavení hry neukazuje a která je zapnutá, dokud ji nezměníte. Když je zapnutá, během boje nikdo nevydává zvuk kroků. Ukládá se do Baldur.lua: nejprve zavřete hru, při ukončení soubor přepisuje.~
 @win.lua_spacebar = ~Volitelné. Vlastní volba enginu (Baldur.lua), skrytá na obrazovce nastavení hry. Mezerník funguje v rozhovorech jako tlačítko Pokračovat. Ukládá se do Baldur.lua: nejprve zavřete hru, při ukončení soubor přepisuje.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Použití: 2 do příštího odpočinku~
 @move.piercing = ~Průrazná střela~
 @move.piercing_desc = ~Šipka proletí každým, kdo stojí v cestě k cíli, celkem nejvýš 3 tvory. Na každého se hází zvlášť na útok i na zranění a každý utrpí poloviční zranění. Kruhy ukazují, koho útok zasáhne.~
 @move.turn = ~Odvracení nemrtvých~
-@move.turn_none = ~Odvracení nemrtvých (do 30 stop není žádný nemrtvý nepřítel)~
+@move.turn_none = ~Odvracení nemrtvých (žádný nemrtvý nepřítel není dost blízko)~
 @move.turn_turned = ~Zahnán!~
 @move.turn_destroyed = ~Zničen!~
 
@@ -781,10 +784,9 @@ Jen válečníci. Klikněte na něj a zaútočte. Váš první úder má -2 na z
 - Před úderem klikněte na Podražení znovu pro zrušení.
 
 # Odvracení nemrtvých
-Jen pro kněze z tvorby postavy. Hodíš jednou k20 proti nemrtvým nepřátelům do 30 stop. Čím vyšší máš úroveň a čím slabší jsou oni, tím nižší číslo potřebuješ:
-- Zasáhne to až 2d6 z nich, nejslabší jako první.
-- Zahnaní nemrtví utíkají 6 kol.
-- S dostatečně vysokou úrovní slabé rovnou zničíš. Zlý kněz je místo toho na 12 kol ovládne a bojují za tebe.
+Jen pro kněze z tvorby postavy. Působí na nemrtvé nepřátele poblízku, které vidíš. Najeď myší na tlačítko a uvidíš, kam dosáhne a na koho může zapůsobit. Každý z nich hodí 0 až 3 a přičte svou úroveň:
+- Není-li to víc než tvoje úroveň, utíká jedno kolo za každou tvoji úroveň.
+- Je-li to aspoň o 5 méně než tvoje úroveň, je zničen. Zlý kněz ho místo toho na 12 kol ovládne a on bojuje za tebe.
 
 # Nepřátelé
 Nepřátelé běží, když k vám nedojdou krokem, a blokují, když jsou zranění a obklíčení. Silní bojovníci (THAC0 15 nebo lepší) vás mohou stejně srazit, bez -2.~
@@ -1290,6 +1292,13 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 - Kroužková a plátová zbroj cinká při každém kroku.
 - Kdo se vznáší, létá nebo se plazí, nemá žádné, třeba Morte a Ignus.
 - Projeví se při příštím spuštění hry.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Vypnout kroky v boji~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~Jakmile začne boj, hra kroky ztlumí. Vypněte tuhle volbu a uslyšíte je i v boji.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Jedna z vlastních voleb enginu, kterou obrazovka nastavení hry neukazuje. Je zapnutá, dokud ji nezměníte, a ukládá se do Baldur.lua.
+
+- Vypnuto: kroky slyšíte pořád, v boji na tahy i v reálném čase.
+- Zapnuto: dokud boj neskončí, nikdo nevydává zvuk kroků.
+- Změna zde platí ihned. V okně nastavení nejprve zavřete hru: při ukončení přepisuje Baldur.lua.~
 @opt.sound.wear_off.title = ~Zvuk konce účinku~
 @opt.sound.wear_off.blurb = ~Uslyšíš, když někomu z družiny nebo z boje skončí posílení či oslabení.~
 @opt.sound.wear_off.details = ~Hraje u dobrých i špatných účinků: požehnání, zbroj, kletba, slepota, jed, ochromení a tak dále.
@@ -1724,7 +1733,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.bar_keys = ~Klávesa každého tlačítka rychlé lišty v jeho levém horním rohu: F1 až F12, pak C-F1 (= Ctrl+F1) a dál. Tlačítko, jehož klávesu jste přiřadili něčemu jinému, žádnou neukazuje. 0 = žádné klávesy na tlačítkách.~
 @ini.tbc.bar_uses = ~Kolikrát lze každé tlačítko rychlé lišty ještě použít, v jeho pravém dolním rohu: kolikrát máte kouzlo zapamatované, velikost hromádky, náboje předmětu, zbývající použití zbraňové akce v souboji. Tlačítko bez omezení nic neukazuje. 0 = žádná čísla.~
 @ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
-@ini.tbc.turn_undead = ~Odvracení nemrtvých v rychlé liště, pro kněze vytvořené v tvorbě postavy (akce: nemrtví nepřátelé do 30 stop prchají 6 kol a slabé zničí kněz s dostatečně vysokou úrovní, zlý kněz je místo toho na 12 kol ovládne). Vyžaduje maneuvers. 0 = bez tlačítka.~
+@ini.tbc.turn_undead = ~Odvracení nemrtvých v rychlé liště, pro kněze vytvořené v tvorbě postavy (akce: vlastní odvracení enginu na každého nemrtvého nepřítele poblízku. Zahnaní prchají jedno kolo za úroveň kněze; mnohem slabší jsou zničeni, nebo na 12 kol ovládnuti, je-li kněz zlý). Vyžaduje maneuvers. 0 = bez tlačítka.~
 @ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
 @ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde. Postava v ukrytí nikoho nevyprovokuje.~
 @ini.tbc.mop_shots = ~Střela trpělivosti (úroveň sesilatele 11+, vznáší se a čeká na cíle): výstřely v boji; tah čeká, dokud se vznáší (Konec tahu ji ukončí). 0 = jak to má engine (libovolně do vypršení).~

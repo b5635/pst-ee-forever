@@ -46,6 +46,7 @@ TEST_CASE("options panel: rows are ini keys of the right kind, each once") {
   CHECK(seen.count("menu.ingame_options") == 1);
   CHECK(seen.count("tbc.end_turn_key") == 0);  // Advanced rows stay in the options window
   CHECK(seen.count("lua:Game Options/Allow Spacebar In Dialog") == 1);
+  CHECK(seen.count("lua:Game Options/Disable Foot Steps During Combat") == 1);
   CHECK(seen.count("lua:Game Options/Always Run") == 0);  // on the game's own options screen
   CHECK(seen.count("locks.container_colors") == 1);
   CHECK(seen.count("menu.reveal_button") == 1);
@@ -353,6 +354,7 @@ TEST_CASE("options: a switch that needs another one says which, and takes no cli
   const std::vector<IniEntry> ini = Shipped();
   std::set<std::string> ids;
   for (const IniEntry& e : ini) ids.insert(e.Id());
+  for (const std::string& id : PanelLuaKeys()) ids.insert(id);
   for (const Dependency& d : Dependencies()) {  // no stale or mistyped key
     CHECK_MSG(ids.count(d.id), d.id);
     for (const char* p : d.any) CHECK_MSG(ids.count(p), p);

@@ -144,9 +144,11 @@
 @win.setup_run_text = ~Os personagens correm em vez de andar.~
 @win.setup_cosmetic = ~Desativar ataques decorativos~
 @win.setup_cosmetic_text = ~Chega de golpes que não rolam nada. Cada golpe que você vê é uma jogada de ataque.~
+@win.setup_footsteps = ~Passos em combate~
+@win.setup_footsteps_text = ~Você ouve os passos também nas lutas. O jogo normalmente os silencia.~
 @win.setup_welcome = ~Bem-vindo. Comece pela configuração recomendada~
 @win.setup_head = ~Configuração recomendada~
-@win.setup_intro = ~Três ajustes nos arquivos do próprio jogo que o fazem funcionar melhor com o Planescape: Torment Forever. Eles são salvos com o botão Salvar.~
+@win.setup_intro = ~Quatro ajustes nos arquivos do próprio jogo que o fazem funcionar melhor com o Planescape: Torment Forever. Eles são salvos com o botão Salvar.~
 @win.setup_no_lua = ~Baldur.lua não foi encontrado. Abra o jogo uma vez para ele criar um. No Linux (Proton ou Wine), ele fica no prefixo do jogo: use Encontrar Baldur.lua para apontá-lo.~
 @win.not_set = ~Não definido~
 @win.all_set = ~Tudo pronto~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Buscar ajustes  (Ctrl+F)~
 @win.lua_cosmetic = ~Recomendado: ligado. Opção do próprio motor (Baldur.lua, também na tela de opções do jogo). Entre os ataques de verdade, um guerreiro faz animações extras de golpe que não rolam nada e não causam nada. No combate por turnos, cada golpe visível deveria ser uma jogada de ataque, e os golpes extras ainda esticam o turno; desligá-los deixa a luta legível. Salvo no Baldur.lua: feche o jogo antes, ele reescreve o arquivo ao sair.~
 @win.lua_run = ~Recomendado: ligado. Opção do próprio motor (Baldur.lua). Os personagens correm em vez de andar. A tecla de alternar inverte isso enquanto você joga.~
+@win.lua_footsteps = ~Recomendado: desligado. Opção do próprio motor (Baldur.lua), que a tela de opções do jogo não mostra e que fica ligada até você mudar. Enquanto está ligada, ninguém faz barulho de passos durante uma luta. Salva no Baldur.lua: feche o jogo antes, ele reescreve o arquivo ao sair.~
 @win.lua_spacebar = ~Opcional. Opção do próprio motor (Baldur.lua), escondida da tela de opções do jogo. Espaço funciona como o botão Continuar nas conversas. Salvo no Baldur.lua: feche o jogo antes, ele reescreve o arquivo ao sair.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Usos: 2 até o próximo descanso~
 @move.piercing = ~Tiro perfurante~
 @move.piercing_desc = ~O virote atravessa quem estiver no caminho até o alvo, até 3 criaturas ao todo. Cada uma tem sua própria jogada de ataque e de dano, e cada uma sofre metade do dano. Anéis mostram quem será atingido.~
 @move.turn = ~Expulsar mortos-vivos~
-@move.turn_none = ~Expulsar mortos-vivos (nenhum inimigo morto-vivo a até 30 pés)~
+@move.turn_none = ~Expulsar mortos-vivos (nenhum inimigo morto-vivo perto o bastante)~
 @move.turn_turned = ~Expulso!~
 @move.turn_destroyed = ~Destruído!~
 
@@ -781,10 +784,9 @@ Só guerreiros. Clique nela e depois ataque. Seu primeiro golpe tem -2 para acer
 - Clique em Rasteira de novo antes de golpear para cancelar.
 
 # Expulsar mortos-vivos
-Só para sacerdotes feitos na criação de personagem. Você rola um d20 contra os inimigos mortos-vivos a até 30 pés. Quanto maior o seu nível e mais fracos eles forem, menor o número de que você precisa:
-- Até 2d6 deles são afetados, os mais fracos primeiro.
-- Mortos-vivos expulsos fogem por 6 rodadas.
-- Com nível alto o bastante, você destrói os fracos na hora. Um sacerdote mau, em vez disso, assume o controle deles por 12 rodadas, e eles lutam por você.
+Só para sacerdotes feitos na criação de personagem. Funciona nos inimigos mortos-vivos próximos que você vê. Aponte para o botão para ver até onde alcança e quem pode ser afetado. Cada um deles rola de 0 a 3 e soma o próprio nível:
+- Se isso não passar do seu nível, ele foge por uma rodada para cada nível seu.
+- Se for pelo menos 5 a menos que o seu nível, ele é destruído. Um sacerdote mau, em vez disso, assume o controle dele por 12 rodadas, e ele luta por você.
 
 # Inimigos
 Os inimigos correm quando não conseguem alcançar você andando, e bloqueiam quando estão feridos e cercados. Guerreiros duros (TAC0 15 ou melhor) podem derrubar você do mesmo jeito, sem o -2.~
@@ -1290,6 +1292,13 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 - Cotas de malha e armaduras de placas tilintam a cada passo.
 - Quem flutua, voa ou rasteja não faz nenhum, como Morte e Ignus.
 - Vale a partir da próxima vez que o jogo iniciar.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Desativar passos em combate~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~O jogo silencia os passos assim que uma luta começa. Desligue isto para ouvi-los nas lutas também.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Uma das opções do próprio motor que a tela de opções do jogo não mostra. Ela fica ligada até você mudar e é salva no Baldur.lua.
+
+- Desligado: você ouve os passos o tempo todo, em lutas por turnos e em tempo real.
+- Ligado: ninguém faz barulho de passos até a luta acabar.
+- Mudar aqui vale na hora. Na janela de opções, feche o jogo antes: ele reescreve o Baldur.lua ao sair.~
 @opt.sound.wear_off.title = ~Som de fim de efeito~
 @opt.sound.wear_off.blurb = ~Dá para ouvir quando um bônus ou uma penalidade acaba em alguém do grupo ou da luta.~
 @opt.sound.wear_off.details = ~Vale para efeitos bons e ruins: bênção, armadura, maldição, cegueira, veneno, paralisia e assim por diante.
@@ -1724,7 +1733,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.bar_keys = ~A tecla de cada botão da barra de atalhos no canto superior esquerdo: F1 a F12, depois C-F1 (= Ctrl+F1) em diante. Um botão cuja tecla você atribuiu a outra coisa não mostra nenhuma. 0 = sem teclas nos botões.~
 @ini.tbc.bar_uses = ~Quantas vezes cada botão da barra de atalhos ainda pode ser usado, no canto inferior direito: quantas vezes uma magia está memorizada, o tamanho de uma pilha, as cargas de um item, os usos restantes de uma ação de arma no combate. Um botão sem limite não mostra nada. 0 = sem números.~
 @ini.tbc.maneuvers = ~Manobras na barra de atalhos e para a IA: Correr (ação: +movimento máximo), Recuar (ação: um terço do movimento restante, anda, sem ataques de oportunidade), Rasteira (guerreiros: primeiro golpe corpo a corpo -2, um acerto derruba em vez de causar dano, teste contra morte ou fica derrubado até o próximo turno: +4 para acertá-lo), Bloquear (guerreiros exceto Morte: os ataques da rodada viram bloqueios contra golpes corpo a corpo). Criaturas da IA com TAC0 15 ou melhor também derrubam.~
-@ini.tbc.turn_undead = ~Expulsar mortos-vivos na barra de atalhos, para sacerdotes feitos na criação de personagem (ação: inimigos mortos-vivos a até 30 pés fogem por 6 rodadas, e os fracos são destruídos por um sacerdote de nível alto o bastante, ou controlados por 12 rodadas se ele for mau). Precisa de maneuvers. 0 = sem esse botão.~
+@ini.tbc.turn_undead = ~Expulsar mortos-vivos na barra de atalhos, para sacerdotes feitos na criação de personagem (ação: a expulsão do próprio motor em cada inimigo morto-vivo próximo. Os expulsos fogem por uma rodada por nível do sacerdote; os muito mais fracos são destruídos, ou controlados por 12 rodadas se o sacerdote for mau). Precisa de maneuvers. 0 = sem esse botão.~
 @ini.tbc.ground_fx = ~Efeitos no chão de Correr/Recuar (anéis, poeira, fumaça) suaves e translúcidos sob as criaturas (0 = linhas do motor desenhadas por cima delas).~
 @ini.tbc.opportunity_attacks = ~Uma caminhada que começa ao alcance corpo a corpo de um inimigo e sai dele (sem Recuar): quem anda se vira para o caminho e espera, cada inimigo assim golpeia uma vez (um depois do outro, uma vez até o próximo turno dele), e então anda. Um personagem escondido não provoca nenhum.~
 @ini.tbc.mop_shots = ~Míssil da Paciência (nível de conjurador 11+, paira à espera de alvos): tiros numa luta; o turno espera enquanto ele paira (Encerrar turno o encerra). 0 = o do próprio motor (qualquer número até expirar).~

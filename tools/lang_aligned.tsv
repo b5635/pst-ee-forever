@@ -124,9 +124,11 @@ win.setup_run	96955e45bfdf
 win.setup_run_text	f6a3e16189a8
 win.setup_cosmetic	8b6d94f60324
 win.setup_cosmetic_text	10bcc3930d64
+win.setup_footsteps	3acc5ac35425
+win.setup_footsteps_text	f09e384598eb
 win.setup_welcome	1ddc5016d3ea
 win.setup_head	1f9851785769
-win.setup_intro	eaecc648cc40
+win.setup_intro	fbabd4df2ddd
 win.setup_no_lua	5d8e134b55dc
 win.not_set	4895f73177ab
 win.all_set	e3650cf20604
@@ -192,6 +194,7 @@ win.rechecked	31064d7071f6
 win.search_cue	2b910f879c61
 win.lua_cosmetic	7231fea7379f
 win.lua_run	a64a5ff4e8fe
+win.lua_footsteps	96cf1510ff87
 win.lua_spacebar	5929f26d916d
 upd.no_connection	109ecfefbc96
 upd.network_error	56cef6b2a9de
@@ -306,7 +309,7 @@ move.steady_desc	97a498db8f99
 move.piercing	6bdf1ae84933
 move.piercing_desc	b89ad47c375b
 move.turn	fdaf4c326c78
-move.turn_none	967720969802
+move.turn_none	cb5d46f27c5d
 move.turn_turned	ebbca5323261
 move.turn_destroyed	0d4b0ef9efcf
 ct.miss	5927ffcee4c4
@@ -603,7 +606,7 @@ opt.tbc.opportunity_attacks.blurb	6f5b439fb999
 opt.tbc.opportunity_attacks.details	f089b65d3954
 opt.tbc.maneuvers.title	3291bfc0e42e
 opt.tbc.maneuvers.blurb	353145533bd1
-opt.tbc.maneuvers.details	3d94235fd0e2
+opt.tbc.maneuvers.details	d2cae36d5a79
 opt.tbc.maneuvers.sub.tbc.ground_fx	6cfe4d810312
 opt.tbc.maneuvers.sub.tbc.turn_undead	43d709bf7d62
 opt.tbc.shared_turns.title	67016858eea3
@@ -860,6 +863,9 @@ opt.sound.needle_sound.details	fc4457ba884a
 opt.sound.footsteps.title	054731f81b29
 opt.sound.footsteps.blurb	41841d1244a4
 opt.sound.footsteps.details	c973ed1dd7d6
+opt.lua_game_options_disable_foot_steps_during_combat.title	2cf9e152a725
+opt.lua_game_options_disable_foot_steps_during_combat.blurb	5841ec4d6d85
+opt.lua_game_options_disable_foot_steps_during_combat.details	be6e3608fe70
 opt.sound.wear_off.title	f229ac2d16dc
 opt.sound.wear_off.blurb	3a320e3ec528
 opt.sound.wear_off.details	323b06e68caa
@@ -1245,7 +1251,7 @@ ini.tbc.bar_moves_only	ca310b3253c1
 ini.tbc.bar_keys	011472dc06e6
 ini.tbc.bar_uses	5e61f060344b
 ini.tbc.maneuvers	fa3e3db4bc10
-ini.tbc.turn_undead	6ebe759c2ee2
+ini.tbc.turn_undead	ef01d49dd5e3
 ini.tbc.ground_fx	745ff6f7d203
 ini.tbc.opportunity_attacks	5280d0eb503c
 ini.tbc.mop_shots	bd4ba5b726f2

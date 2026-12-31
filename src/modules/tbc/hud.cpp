@@ -697,6 +697,8 @@ local function iconArea(k, e, x, y, size)
 	local fw, fh = math.max(1, math.floor(w * s + 0.5)), math.max(1, math.floor(h * s + 0.5))
 	Infinity_SetArea('pstfBarBtn' .. k, x + math.floor((size - fw) / 2), y + math.floor((size - fh) / 2), fw, fh)
 	Infinity_SetArea('pstfBarHit' .. k, x, y, size, size)
+	-- the mouse on Turn Undead: its reach and whom it may turn are drawn (tbc::TurnUndeadAim)
+	if e and e.move and e.id == 'turn' and PSTF_TurnHover then PSTF_TurnHover(x, y, size) end
 	Infinity_SetArea('pstfBarTag' .. k, x, y, 5 + 6 * #pstfBarKeyTag(k), 13)  -- its dark backing is as wide as the key's name
 	local uw = 7 + 6 * #pstfBarUse(k)
 	Infinity_SetArea('pstfBarUse' .. k, x + size - uw, y + size - 14, uw, 14)

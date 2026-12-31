@@ -174,6 +174,14 @@ Shown Look() {
     Show(&s, g_fake.caster, u, UseOf(g_fake.caster, u), at);
     return s;
   }
+  if (const tbc::TurnAim t = tbc::TurnUndeadAim(); t.priest != -1) {
+    engine::SpriteInfo me;
+    if (!engine::GetSprite(t.priest, &me)) return s;
+    s.on = true, s.caster = t.priest, s.res = "Turn Undead";
+    s.area.circles.push_back({{me.x, me.y}, t.reach});
+    for (int32_t id : t.takes) s.taken.push_back({id, false});
+    return s;
+  }
   const std::vector<int32_t> party = engine::PartyIds();
   if (engine::GameCursorState() != 0 && AimsASpell(engine::GameCursorMode()) && !engine::CursorOverUi()) {
     Pos at;

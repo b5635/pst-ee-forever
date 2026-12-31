@@ -162,12 +162,11 @@ const std::vector<Feature>& RawFeatures() {
        "- Click Trip again before you swing to cancel it.\n"
        "\n"
        "# Turn Undead\n"
-       "Priests from the character maker only. You roll one d20 against the undead enemies within 30 ft. The higher your level "
-       "and the weaker they are, the lower the number you need:\n"
-       "- Up to 2d6 of them are affected, the weakest first.\n"
-       "- Turned undead run away for 6 rounds.\n"
-       "- At a high enough level you destroy weak ones outright. An evil priest takes control of them for 12 rounds instead, and they "
-       "fight for you.\n"
+       "Priests from the character maker only. It works on the undead enemies near you that you can see. Point at the button to see how "
+       "far it reaches and which ones it could affect. Each of them rolls 0 to 3 and adds its level:\n"
+       "- If that isn't more than your level, it runs away, for one round per level you have.\n"
+       "- If it's at least 5 less than your level, it's destroyed. An evil priest takes control of it for 12 rounds instead, and it "
+       "fights for you.\n"
        "\n"
        "# Enemies\n"
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
@@ -851,6 +850,16 @@ const std::vector<Feature>& RawFeatures() {
        "- Chain and plate armor clink with every step.\n"
        "- Whoever floats, flies or crawls makes none, such as Morte and Ignus.\n"
        "- Takes effect the next time the game starts."},
+      {"lua:Game Options/Disable Foot Steps During Combat", "sound", "Disable footsteps in combat",
+       "The game goes silent on footsteps as soon as a fight starts. Turn this off to hear them in fights too.",
+       Preview::None, "", Need::None, "", Rec::NotRecommended, {}, {},
+       "One of the engine's own options that the game's options screen doesn't show. It's on unless you change it, and it's "
+       "saved in Baldur.lua.\n"
+       "\n"
+       "- Off: you hear footsteps all the time, in turn-based and real-time fights.\n"
+       "- On: nobody makes a footstep sound until the fight is over.\n"
+       "- Changing it here takes effect at once. In the options window, close the game first: it rewrites "
+       "Baldur.lua when it exits."},
       {"sound.wear_off", "sound", "Sound when an effect wears off",
        "You hear it when a buff or debuff ends on anyone in your party or in the fight.",
        Preview::None, "", Need::None, "buff_wear_off.wav", Rec::Default, {}, {},
@@ -1361,6 +1370,7 @@ const Feature* FindFeature(std::string_view id) {
 const std::vector<Dependency>& Dependencies() {
   // From what each module's install and draw code checks: a switch is listed here only when the code needs the parent.
   static const std::vector<Dependency> kDeps = {
+      {"lua:Game Options/Disable Foot Steps During Combat", {"sound.footsteps"}},
       {"mp.character_maker", {"mp.enabled"}},
       {"dev.starting_gear", {"mp.character_maker"}},
       {"tbc.end_turn_key", {"tbc.enabled"}},

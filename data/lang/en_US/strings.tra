@@ -146,9 +146,11 @@
 @win.setup_run_text = ~Characters run instead of walk.~
 @win.setup_cosmetic = ~Disable cosmetic attacks~
 @win.setup_cosmetic_text = ~No more swings that roll nothing. Every swing you see is one attack roll.~
+@win.setup_footsteps = ~Footsteps in combat~
+@win.setup_footsteps_text = ~You hear people walk in fights too. The game silences them there.~
 @win.setup_welcome = ~Welcome. Start with the recommended setup~
 @win.setup_head = ~Recommended setup~
-@win.setup_intro = ~Three settings in the game's own files that make it play better with Planescape: Torment Forever. They're saved with the Save button.~
+@win.setup_intro = ~Four settings in the game's own files that make it play better with Planescape: Torment Forever. They're saved with the Save button.~
 @win.setup_no_lua = ~Baldur.lua wasn't found. Start the game once so it makes one. On Linux (Proton or Wine) it sits in the game's prefix: use Find Baldur.lua to point at it.~
 @win.not_set = ~Not set~
 @win.all_set = ~All set~
@@ -214,6 +216,7 @@
 @win.search_cue = ~Search settings  (Ctrl+F)~
 @win.lua_cosmetic = ~Recommended: on. The engine's own option (Baldur.lua, also on the game's options screen). Between its real attacks a fighter plays extra swing animations that roll nothing and deal nothing. With turn-based combat every swing you see should be one attack roll, and the extra swings also stretch a turn; turning them off keeps the fight readable. Saved to Baldur.lua: close the game first, it rewrites the file when it exits.~
 @win.lua_run = ~Recommended: on. The engine's own option (Baldur.lua). Characters run instead of walk. The toggle key flips it while you play.~
+@win.lua_footsteps = ~Recommended: off. The engine's own option (Baldur.lua), hidden from the game's options screen and on unless you change it. While it's on, nobody makes a footstep sound during a fight. Saved to Baldur.lua: close the game first, it rewrites the file when it exits.~
 @win.lua_spacebar = ~Optional. The engine's own option (Baldur.lua), hidden from the game's options screen. Space works like the Continue button in conversations. Saved to Baldur.lua: close the game first, it rewrites the file when it exits.~
 
 // ---- upd: the options window: updates
@@ -363,7 +366,7 @@ Uses: 2 until the next rest~
 @move.piercing = ~Piercing Shot~
 @move.piercing_desc = ~The bolt passes through whoever stands in its way to the target, up to 3 creatures in all. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.~
 @move.turn = ~Turn Undead~
-@move.turn_none = ~Turn Undead (no undead foe within 30 ft)~
+@move.turn_none = ~Turn Undead (no undead foe close enough)~
 @move.turn_turned = ~Turned!~
 @move.turn_destroyed = ~Destroyed!~
 
@@ -786,10 +789,9 @@ Fighters only. Click it, then attack. Your first swing gets -2 to hit and does n
 - Click Trip again before you swing to cancel it.
 
 # Turn Undead
-Priests from the character maker only. You roll one d20 against the undead enemies within 30 ft. The higher your level and the weaker they are, the lower the number you need:
-- Up to 2d6 of them are affected, the weakest first.
-- Turned undead run away for 6 rounds.
-- At a high enough level you destroy weak ones outright. An evil priest takes control of them for 12 rounds instead, and they fight for you.
+Priests from the character maker only. It works on the undead enemies near you that you can see. Point at the button to see how far it reaches and which ones it could affect. Each of them rolls 0 to 3 and adds its level:
+- If that isn't more than your level, it runs away, for one round per level you have.
+- If it's at least 5 less than your level, it's destroyed. An evil priest takes control of it for 12 rounds instead, and it fights for you.
 
 # Enemies
 Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough fighters (THAC0 15 or better) can knock you down the same way, without the -2.~
@@ -1295,6 +1297,13 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 - Chain and plate armor clink with every step.
 - Whoever floats, flies or crawls makes none, such as Morte and Ignus.
 - Takes effect the next time the game starts.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Disable footsteps in combat~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~The game goes silent on footsteps as soon as a fight starts. Turn this off to hear them in fights too.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~One of the engine's own options that the game's options screen doesn't show. It's on unless you change it, and it's saved in Baldur.lua.
+
+- Off: you hear footsteps all the time, in turn-based and real-time fights.
+- On: nobody makes a footstep sound until the fight is over.
+- Changing it here takes effect at once. In the options window, close the game first: it rewrites Baldur.lua when it exits.~
 @opt.sound.wear_off.title = ~Sound when an effect wears off~
 @opt.sound.wear_off.blurb = ~You hear it when a buff or debuff ends on anyone in your party or in the fight.~
 @opt.sound.wear_off.details = ~It plays for good and bad effects alike: Blessing, Armor, Curse, blindness, poison, paralysis and so on.
@@ -1729,7 +1738,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.bar_keys = ~The key of each hotbar button in its top-left corner: F1 to F12, then C-F1 (= Ctrl+F1) and on. A button whose key you bound to something else shows none. 0 = no keys on the buttons.~
 @ini.tbc.bar_uses = ~How often each hotbar button can still be used, in its bottom right corner: the times a spell is memorised, a stack's size, an item's charges, a weapon action's uses left in the fight. A button without a limit shows none. 0 = no numbers.~
 @ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
-@ini.tbc.turn_undead = ~Turn Undead on the hotbar, for priests you made in the character maker (action: undead foes within 30 ft run for 6 rounds, and weak ones are destroyed by a priest of high enough level, or controlled for 12 rounds if the priest is evil). Needs maneuvers. 0 = no such button.~
+@ini.tbc.turn_undead = ~Turn Undead on the hotbar, for priests you made in the character maker (action: the engine's own turning on each undead foe close by. Turned ones run for one round per priest level; much weaker ones are destroyed, or controlled for 12 rounds if the priest is evil). Needs maneuvers. 0 = no such button.~
 @ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
 @ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks. A character in stealth provokes nobody.~
 @ini.tbc.mop_shots = ~Missile of Patience (caster level 11+, it hovers for targets): shots in a fight; the turn waits while it hovers (End Turn ends it). 0 = the engine's own (any number until it expires).~

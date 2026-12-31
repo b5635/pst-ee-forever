@@ -1,7 +1,7 @@
 -- scenario: save=000700013 env=PSTF_FEEDBACK_LOG=1 timeout=200
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S193c / S193d ([tbc] turn_undead; the same file twice): a priest from the character maker raised to level 8 turns undead against two
--- zombies of level 1 (D* in the table) and one raised to level 12, which needs a 20: the die is a 10, so that one stands.
+-- zombies of level 1 and one raised to level 12. The rolls are 0: the engine destroys (or controls) the two and leaves the third alone.
 --   S193c, lawful evil (the necromancer's look): the two are controlled as the engine's own turning does it (opcode 241, 60 s): on the party's side at once, they
 --          swing at the third, and are hostile again 12 rounds later.
 --   S193d, lawful good (the paladin's look): the two are destroyed.
@@ -59,7 +59,7 @@ S.tick = function(frame, cur)
 		before = counts()
 		if before.may ~= 1 or before.near ~= 3 then return S.fail('may ' .. before.may .. ', ' .. before.near .. ' undead in reach') end
 		if used == 1 or used == true then return S.fail('her action was used before she did anything') end
-		PSTF_TurnUndead(priest, 10)
+		PSTF_TurnUndead(priest, 0)
 		sounds = S.sounds()
 		if not PSTF_Maneuver('turn') then return S.fail('Turn Undead was refused') end
 		turnedAt, turnedRound = frame, round
@@ -71,7 +71,7 @@ S.tick = function(frame, cur)
 		local d = {}
 		for _, k in ipairs({'turned', 'destroyed', 'controlled', 'immune'}) do d[k] = now[k] - before[k] end
 		S.note(string.format('%d turned, %d destroyed, %d controlled, %d immune', d.turned, d.destroyed, d.controlled, d.immune))
-		if d.turned ~= 0 or d.immune ~= 0 or d.destroyed ~= (evil and 0 or 2) or d.controlled ~= (evil and 2 or 0) then S.issue('not what the table says') end
+		if d.turned ~= 0 or d.immune ~= 0 or d.destroyed ~= (evil and 0 or 2) or d.controlled ~= (evil and 2 or 0) then S.issue('not what TryToTurn does with these levels') end
 		for _, z in ipairs(weak) do
 			local side, _, _, ea = PSTF_Side(z)
 			S.note(string.format('zombie %s: side %d, EA %d, dead %s, state %X', S.hx(z), side, ea, tostring(S.dead(z)), PSTF_State(z, 1)))

@@ -144,9 +144,11 @@
 @win.setup_run_text = ~I personaggi corrono invece di camminare.~
 @win.setup_cosmetic = ~Disattiva gli attacchi estetici~
 @win.setup_cosmetic_text = ~Niente più colpi che non tirano nulla. Ogni colpo che vedi è un tiro per colpire.~
+@win.setup_footsteps = ~Passi in combattimento~
+@win.setup_footsteps_text = ~Senti i passi anche in combattimento. Altrimenti il gioco li silenzia.~
 @win.setup_welcome = ~Benvenuto. Inizia con la configurazione consigliata~
 @win.setup_head = ~Configurazione consigliata~
-@win.setup_intro = ~Tre impostazioni nei file del gioco stesso che lo fanno funzionare meglio con Planescape: Torment Forever. Vengono salvate con il pulsante Salva.~
+@win.setup_intro = ~Quattro impostazioni nei file del gioco stesso che lo fanno funzionare meglio con Planescape: Torment Forever. Vengono salvate con il pulsante Salva.~
 @win.setup_no_lua = ~Baldur.lua non è stato trovato. Avvia il gioco una volta perché lo crei. Su Linux (Proton o Wine) si trova nel prefisso del gioco: usa Trova Baldur.lua per indicarlo.~
 @win.not_set = ~Non impostato~
 @win.all_set = ~Tutto a posto~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Cerca impostazioni  (Ctrl+F)~
 @win.lua_cosmetic = ~Consigliato: attivo. Opzione del motore stesso (Baldur.lua, anche nella schermata opzioni del gioco). Tra i suoi attacchi veri un guerriero esegue animazioni di colpi extra che non tirano nulla e non infliggono nulla. Con il combattimento a turni ogni colpo che vedi dovrebbe essere un tiro per colpire, e i colpi extra allungano anche il turno; disattivarli mantiene lo scontro leggibile. Salvato in Baldur.lua: chiudi prima il gioco, riscrive il file quando esce.~
 @win.lua_run = ~Consigliato: attivo. Opzione del motore stesso (Baldur.lua). I personaggi corrono invece di camminare. Il tasto dedicato lo inverte mentre giochi.~
+@win.lua_footsteps = ~Consigliato: disattivo. Opzione del motore stesso (Baldur.lua), assente dalla schermata opzioni del gioco e attiva finché non la cambi. Quando è attiva, nessuno fa rumore di passi durante un combattimento. Salvata in Baldur.lua: chiudi prima il gioco, riscrive il file quando esce.~
 @win.lua_spacebar = ~Facoltativo. Opzione del motore stesso (Baldur.lua), nascosta nella schermata opzioni del gioco. Lo spazio funziona come il pulsante Continua nelle conversazioni. Salvato in Baldur.lua: chiudi prima il gioco, riscrive il file quando esce.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Usi: 2 fino al prossimo riposo~
 @move.piercing = ~Tiro perforante~
 @move.piercing_desc = ~Il dardo attraversa chiunque si trovi sulla strada del bersaglio, fino a 3 creature in tutto. Ognuna ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuna subisce metà danni. Degli anelli mostrano chi verrà colpito.~
 @move.turn = ~Scacciare Non morti~
-@move.turn_none = ~Scacciare Non morti (nessun nemico non morto entro 30 piedi)~
+@move.turn_none = ~Scacciare Non morti (nessun nemico non morto abbastanza vicino)~
 @move.turn_turned = ~Scacciato!~
 @move.turn_destroyed = ~Distrutto!~
 
@@ -781,10 +784,9 @@ Solo combattenti. Cliccalo, poi attacca. Il tuo primo colpo ha -2 per colpire e 
 - Clicca di nuovo Sgambetto prima di colpire per annullarlo.
 
 # Scacciare Non morti
-Solo per i sacerdoti fatti nella creazione del personaggio. Tiri un d20 contro i nemici non morti entro 30 piedi. Più alto è il tuo livello e più deboli sono loro, più basso è il numero che ti serve:
-- Ne vengono colpiti fino a 2d6, i più deboli per primi.
-- I non morti scacciati scappano per 6 round.
-- A un livello abbastanza alto distruggi all'istante quelli deboli. Un sacerdote malvagio invece ne prende il controllo per 12 round, e combattono per te.
+Solo per i sacerdoti fatti nella creazione del personaggio. Agisce sui nemici non morti vicini che vedi. Punta il pulsante per vedere fin dove arriva e chi potrebbe colpire. Ognuno di loro tira da 0 a 3 e aggiunge il suo livello:
+- Se il totale non supera il tuo livello, scappa per un round per ogni tuo livello.
+- Se è inferiore di almeno 5 al tuo livello, viene distrutto. Un sacerdote malvagio invece ne prende il controllo per 12 round, e combatte per te.
 
 # Nemici
 I nemici corrono quando non possono raggiungerti camminando, e parano quando sono feriti e circondati. I combattenti forti (THAC0 15 o migliore) possono atterrarti allo stesso modo, senza il -2.~
@@ -1290,6 +1292,13 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 - Le armature di maglia e di piastre tintinnano a ogni passo.
 - Chi fluttua, vola o striscia non ne fa, come Morte e Ignus.
 - Ha effetto al prossimo avvio del gioco.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Disattiva i passi in combattimento~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~Il gioco silenzia i passi appena inizia un combattimento. Disattiva questa opzione per sentirli anche lì.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Una delle opzioni del motore che la schermata opzioni del gioco non mostra. È attiva finché non la cambi e viene salvata in Baldur.lua.
+
+- Disattiva: senti sempre i passi, nei combattimenti a turni e in tempo reale.
+- Attiva: nessuno fa rumore di passi finché il combattimento non finisce.
+- Cambiarla qui ha effetto subito. Nella finestra opzioni, chiudi prima il gioco: riscrive Baldur.lua quando esce.~
 @opt.sound.wear_off.title = ~Suono di fine effetto~
 @opt.sound.wear_off.blurb = ~Si sente quando un potenziamento o un malus finisce su qualcuno del gruppo o dello scontro.~
 @opt.sound.wear_off.details = ~Vale per gli effetti buoni e per quelli cattivi: benedizione, armatura, maledizione, cecità, veleno, paralisi e così via.
@@ -1724,7 +1733,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.bar_keys = ~Il tasto di ogni pulsante della barra rapida nel suo angolo in alto a sinistra: da F1 a F12, poi C-F1 (= Ctrl+F1) e così via. Un pulsante il cui tasto hai assegnato ad altro non ne mostra. 0 = nessun tasto sui pulsanti.~
 @ini.tbc.bar_uses = ~Quante volte si può ancora usare ogni pulsante della barra rapida, nel suo angolo in basso a destra: quante volte un incantesimo è memorizzato, la quantità di una pila, le cariche di un oggetto, gli usi rimasti di un'azione dell'arma nel combattimento. Un pulsante senza limite non mostra nulla. 0 = nessun numero.~
 @ini.tbc.maneuvers = ~Manovre nella barra rapida e per l'IA: Corsa (azione: +movimento massimo), Ritirata (azione: un terzo del movimento rimasto, cammina, niente attacchi di opportunità), Sgambetto (combattenti: primo colpo in mischia -2, un colpo atterra invece di ferire, tiro salvezza contro la morte o a terra fino al suo prossimo turno: +4 per colpirlo), Parata (combattenti tranne Morte: gli attacchi del round diventano parate contro i colpi in mischia). Le creature dell'IA con THAC0 15 o migliore atterrano anch'esse.~
-@ini.tbc.turn_undead = ~Scacciare Non morti nella barra rapida, per i sacerdoti fatti nella creazione del personaggio (azione: i nemici non morti entro 30 piedi fuggono per 6 round, e quelli deboli vengono distrutti da un sacerdote di livello abbastanza alto, o controllati per 12 round se è malvagio). Richiede maneuvers. 0 = nessun pulsante.~
+@ini.tbc.turn_undead = ~Scacciare Non morti nella barra rapida, per i sacerdoti fatti nella creazione del personaggio (azione: lo scacciare del motore stesso su ogni nemico non morto vicino. Quelli scacciati fuggono per un round per livello del sacerdote; quelli molto più deboli vengono distrutti, o controllati per 12 round se il sacerdote è malvagio). Richiede maneuvers. 0 = nessun pulsante.~
 @ini.tbc.ground_fx = ~Effetti a terra di Corsa/Ritirata (anelli, polvere, fumo) morbidi e traslucidi sotto le creature (0 = linee del motore disegnate sopra di esse).~
 @ini.tbc.opportunity_attacks = ~Una camminata che inizia nella portata in mischia di un nemico e ne esce (senza Ritirata): chi cammina si gira verso la sua strada e aspetta, ogni nemico simile colpisce una volta (uno dopo l'altro, una volta fino al suo turno successivo), poi cammina. Un personaggio nascosto non ne provoca.~
 @ini.tbc.mop_shots = ~Dardo della Pazienza (livello dell'incantatore 11+, resta sospeso in attesa di bersagli): colpi in uno scontro; il turno aspetta mentre è sospeso (Fine turno lo termina). 0 = quello del motore stesso (qualsiasi numero finché non scade).~

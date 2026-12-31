@@ -144,9 +144,11 @@
 @win.setup_run_text = ~Figuren rennen statt zu gehen.~
 @win.setup_cosmetic = ~Kosmetische Angriffe abschalten~
 @win.setup_cosmetic_text = ~Keine Schläge mehr, die nichts würfeln. Jeder Schlag, den du siehst, ist ein Angriffswurf.~
+@win.setup_footsteps = ~Schritte im Kampf~
+@win.setup_footsteps_text = ~Du hörst Schritte auch im Kampf. Das Spiel schaltet sie dort sonst stumm.~
 @win.setup_welcome = ~Willkommen. Fang mit der empfohlenen Einrichtung an~
 @win.setup_head = ~Empfohlene Einrichtung~
-@win.setup_intro = ~Drei Einstellungen in den Dateien des Spiels, mit denen es besser mit Planescape: Torment Forever zusammenspielt. Sie werden mit der Schaltfläche Speichern gesichert.~
+@win.setup_intro = ~Vier Einstellungen in den Dateien des Spiels, mit denen es besser mit Planescape: Torment Forever zusammenspielt. Sie werden mit der Schaltfläche Speichern gesichert.~
 @win.setup_no_lua = ~Baldur.lua wurde nicht gefunden. Starte das Spiel einmal, damit es eine anlegt. Unter Linux (Proton oder Wine) liegt sie im Präfix des Spiels: zeig mit Baldur.lua suchen darauf.~
 @win.not_set = ~Nicht gesetzt~
 @win.all_set = ~Alles gesetzt~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Einstellungen suchen  (Strg+F)~
 @win.lua_cosmetic = ~Empfohlen: an. Die eigene Option der Engine (Baldur.lua, auch im Optionsmenü des Spiels). Zwischen ihren echten Angriffen spielt eine Kämpferin oder ein Kämpfer zusätzliche Schlaganimationen, die nichts würfeln und keinen Schaden machen. Im rundenbasierten Kampf sollte jeder sichtbare Schlag ein Angriffswurf sein, und die zusätzlichen Schläge ziehen einen Zug auch noch in die Länge; abgeschaltet bleibt der Kampf lesbar. Wird in Baldur.lua gespeichert: schließe zuerst das Spiel, es schreibt die Datei beim Beenden neu.~
 @win.lua_run = ~Empfohlen: an. Die eigene Option der Engine (Baldur.lua). Figuren rennen statt zu gehen. Die Umschalttaste kehrt es während des Spielens um.~
+@win.lua_footsteps = ~Empfohlen: aus. Die eigene Option der Engine (Baldur.lua), die das Optionsmenü des Spiels nicht zeigt und die an ist, bis du sie änderst. Solange sie an ist, macht im Kampf niemand Schrittgeräusche. Wird in Baldur.lua gespeichert: schließ zuerst das Spiel, es schreibt die Datei beim Beenden neu.~
 @win.lua_spacebar = ~Optional. Die eigene Option der Engine (Baldur.lua), im Optionsmenü des Spiels versteckt. Leertaste wirkt in Gesprächen wie die Schaltfläche Weiter. Wird in Baldur.lua gespeichert: schließe zuerst das Spiel, es schreibt die Datei beim Beenden neu.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Einsätze: 2 bis zur nächsten Rast~
 @move.piercing = ~Durchschlagender Schuss~
 @move.piercing_desc = ~Der Bolzen durchschlägt alle, die auf dem Weg zum Ziel stehen, insgesamt bis zu 3 Kreaturen. Für jede wird eigens auf Angriff und Schaden gewürfelt, und jede nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
 @move.turn = ~Untote bannen~
-@move.turn_none = ~Untote bannen (kein untoter Feind innerhalb von 30 Fuß)~
+@move.turn_none = ~Untote bannen (kein untoter Feind nah genug)~
 @move.turn_turned = ~Vertrieben!~
 @move.turn_destroyed = ~Vernichtet!~
 
@@ -781,10 +784,9 @@ Nur Kämpfer. Klick darauf, dann greif an. Dein erster Schlag bekommt -2 auf den
 - Klick vor dem Schlag erneut auf Zu Fall bringen, um es abzubrechen.
 
 # Untote bannen
-Nur Priester aus der Charaktererstellung. Du würfelst einen W20 gegen die untoten Feinde innerhalb von 30 Fuß. Je höher deine Stufe und je schwächer sie sind, desto niedriger ist die Zahl, die du brauchst:
-- Bis zu 2W6 von ihnen sind betroffen, die schwächsten zuerst.
-- Vertriebene Untote laufen 6 Runden lang weg.
-- Ist deine Stufe hoch genug, vernichtest du schwache sofort. Ein böser Priester übernimmt stattdessen 12 Runden lang die Kontrolle über sie, und sie kämpfen für dich.
+Nur Priester aus der Charaktererstellung. Es wirkt auf die untoten Feinde in deiner Nähe, die du siehst. Zeig auf den Knopf, um zu sehen, wie weit es reicht und wen es treffen könnte. Jeder von ihnen würfelt 0 bis 3 und zählt seine Stufe dazu:
+- Ist das nicht mehr als deine Stufe, läuft er weg, eine Runde pro Stufe, die du hast.
+- Ist es mindestens 5 weniger als deine Stufe, wird er vernichtet. Ein böser Priester übernimmt stattdessen 12 Runden lang die Kontrolle über ihn, und er kämpft für dich.
 
 # Feinde
 Feinde rennen, wenn sie dich zu Fuß nicht erreichen, und wehren ab, wenn sie verletzt und umzingelt sind. Zähe Kämpfer (ETW0 15 oder besser) können dich genauso niederwerfen, ohne die -2.~
@@ -1290,6 +1292,13 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 - Ketten- und Plattenrüstungen klirren bei jedem Schritt.
 - Wer schwebt, fliegt oder kriecht, macht keine, etwa Morte und Ignus.
 - Wirkt beim nächsten Start des Spiels.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Schritte im Kampf abschalten~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~Sobald ein Kampf beginnt, schaltet das Spiel die Schritte stumm. Schalte das hier aus, um sie auch im Kampf zu hören.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Eine der eigenen Optionen der Engine, die das Optionsmenü des Spiels nicht zeigt. Sie ist an, bis du sie änderst, und wird in Baldur.lua gespeichert.
+
+- Aus: Du hörst Schritte immer, im rundenbasierten Kampf und in Echtzeit.
+- An: Niemand macht Schrittgeräusche, bis der Kampf vorbei ist.
+- Hier geändert wirkt es sofort. Im Optionsfenster schließ zuerst das Spiel: es schreibt Baldur.lua beim Beenden neu.~
 @opt.sound.wear_off.title = ~Klang beim Ende eines Effekts~
 @opt.sound.wear_off.blurb = ~Man hört es, wenn bei jemandem aus der Gruppe oder im Kampf eine Stärkung oder Schwächung endet.~
 @opt.sound.wear_off.details = ~Er ertönt bei guten und schlechten Effekten: Segen, Rüstung, Fluch, Blindheit, Gift, Lähmung und so weiter.
@@ -1724,7 +1733,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.bar_keys = ~Die Taste jedes Knopfs der Schnellleiste in seiner linken oberen Ecke: F1 bis F12, dann C-F1 (= Strg+F1) und weiter. Ein Knopf, dessen Taste du anders belegt hast, zeigt keine. 0 = keine Tasten auf den Knöpfen.~
 @ini.tbc.bar_uses = ~Wie oft sich jeder Knopf der Schnellleiste noch benutzen lässt, in seiner rechten unteren Ecke: wie oft ein Zauber eingeprägt ist, die Größe eines Stapels, die Ladungen eines Gegenstands, die übrigen Anwendungen einer Waffenaktion im Kampf. Ein Knopf ohne Grenze zeigt nichts. 0 = keine Zahlen.~
 @ini.tbc.maneuvers = ~Manöver in der Schnellleiste und für die KI: Rennen (Aktion: +maximale Bewegung), Rückzug (Aktion: ein Drittel der übrigen Bewegung, gehend, keine Gelegenheitsangriffe), Zu Fall bringen (Kämpfer: erster Nahkampfschlag -2, ein Treffer bringt zu Fall statt Schaden, Rettungswurf gegen Todesmagie oder bis zum nächsten Zug niedergeworfen: +4, um es zu treffen), Abwehr (Kämpfer außer Morte: die Angriffe der Runde werden zu Abwehren gegen Nahkampftreffer). KI-Kreaturen mit ETW0 15 oder besser werfen ebenfalls nieder.~
-@ini.tbc.turn_undead = ~Untote bannen in der Schnellleiste, für Priester, die du in der Charaktererstellung gemacht hast (Aktion: untote Feinde innerhalb von 30 Fuß fliehen 6 Runden lang, und schwache werden von einem Priester mit genügend hoher Stufe vernichtet oder, wenn er böse ist, 12 Runden lang kontrolliert). Braucht maneuvers. 0 = kein solcher Knopf.~
+@ini.tbc.turn_undead = ~Untote bannen in der Schnellleiste, für Priester, die du in der Charaktererstellung gemacht hast (Aktion: das Bannen der Engine selbst auf jeden untoten Feind in der Nähe. Vertriebene fliehen eine Runde pro Stufe des Priesters; viel schwächere werden vernichtet oder, wenn der Priester böse ist, 12 Runden lang kontrolliert). Braucht maneuvers. 0 = kein solcher Knopf.~
 @ini.tbc.ground_fx = ~Bodeneffekte von Rennen/Rückzug (Ringe, Staub, Rauch) weich und durchscheinend unter den Kreaturen (0 = Linien der Engine darüber gezeichnet).~
 @ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er. Wer sich versteckt hält, löst keinen aus.~
 @ini.tbc.mop_shots = ~Geschoss der Geduld (Zauberstufe 11+, es schwebt auf der Suche nach Zielen): Schüsse in einem Kampf; der Zug wartet, solange es schwebt (Zug beenden beendet es). 0 = das der Engine (beliebig viele, bis es abläuft).~

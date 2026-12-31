@@ -24,7 +24,8 @@ size_t BlockEnd(const std::string& ui, size_t from) {
 }  // namespace
 
 const std::vector<std::string>& PanelLuaKeys() {
-  static const std::vector<std::string> k = {"lua:Game Options/Allow Spacebar In Dialog"};
+  static const std::vector<std::string> k = {"lua:Game Options/Allow Spacebar In Dialog",
+                                             "lua:Game Options/Disable Foot Steps During Combat"};
   return k;
 }
 

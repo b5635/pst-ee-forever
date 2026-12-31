@@ -20,9 +20,10 @@ constexpr int kResTemplate = 101;
 
 
 const LuaOption kLuaOptions[] = {
-    {"Program Options", "Disable Cosmetic Attacks", "1", T::win_lua_cosmetic},
-    {"Game Options", "Always Run", "1", T::win_lua_run},
-    {"Game Options", "Allow Spacebar In Dialog", "0", T::win_lua_spacebar},
+    {"Program Options", "Disable Cosmetic Attacks", "1", "0", T::win_lua_cosmetic},
+    {"Game Options", "Always Run", "1", "0", T::win_lua_run},
+    {"Game Options", "Allow Spacebar In Dialog", "0", "0", T::win_lua_spacebar},
+    {"Game Options", "Disable Foot Steps During Combat", "0", "1", T::win_lua_footsteps},
 };
 const size_t kLuaOptionCount = sizeof(kLuaOptions) / sizeof(kLuaOptions[0]);
 
@@ -150,7 +151,7 @@ bool UseBaldurLua(const std::wstring& path) {
   for (Row& r : g_rows) {
     if (r.lua_section.empty()) continue;
     r.available = true;
-    r.value = r.saved = LuaProfileGet(g_lua_text, r.lua_section, r.key, "0");
+    r.value = r.saved = LuaProfileGet(g_lua_text, r.lua_section, r.key, r.unset);
   }
   g_wasd_want = WasdApplied();
   return true;
@@ -181,8 +182,9 @@ void LoadModel() {
     r.help = Tx(o.help);
     r.kind = IniKind::Bool;
     r.def = o.recommended;
+    r.unset = o.unset;
     r.available = g_lua_found;
-    r.value = r.saved = g_lua_found ? LuaProfileGet(g_lua_text, o.section, o.key, "0") : "0";
+    r.value = r.saved = g_lua_found ? LuaProfileGet(g_lua_text, o.section, o.key, o.unset) : o.unset;
     g_rows.push_back(r);
   }
   g_user_ini_text.clear();

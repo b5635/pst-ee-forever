@@ -21,6 +21,14 @@ bool TurnBasedMode();
 // attack of the turn is on its way to. -1: none, or its ring is drawn already (Cleave, Piercing Shot).
 int32_t AttackAim();
 
+// Turn Undead's button is under the mouse in its owner's turn: how far it reaches (area px) and whom it may turn or destroy.
+struct TurnAim {
+  int32_t priest = -1;  // -1: not hovered
+  int reach = 0;
+  std::vector<int32_t> takes;
+};
+TurnAim TurnUndeadAim();
+
 // The spells and items whose effects are on a creature, those of nameless effects too (Strength's, status.h). Empty with combat off.
 std::vector<std::string> RunningSpells(int32_t id);
 

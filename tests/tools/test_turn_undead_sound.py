@@ -39,4 +39,4 @@ def test_the_picture_on_a_turned_creature():
     """Opcode 141 with param2 0 shows SHAIR, which PST:EE does not have: it must be a BAM in data/override."""
     assert (ROOT / "data" / "override" / "SHAIR.BAM").read_bytes()[:4] in (b"BAM ", b"BAMC")
     code = (ROOT / "src" / "modules" / "tbc" / "turn_undead.inl").read_text(encoding="utf-8")
-    assert "look.opcode = 141;" in code
+    assert "engine::TryToTurn(" in code  # the engine shows it

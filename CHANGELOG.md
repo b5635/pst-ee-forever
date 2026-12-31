@@ -4,15 +4,17 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.7.2 - 2026-12-31
 
 ### Added
 - **Turn Undead.** Priests you make in the character maker get a new button next to Run, Withdraw and Block in turn-based fights. It takes
-  your action. One d20 roll counts against every undead foe within 30 ft that you can see, by the 2nd Edition table, up to 2d6 of them and the
-  weakest first: the ones you turn run from the fight for 6 rounds, and a high-level priest destroys the weak ones outright. An evil priest
-  takes control of those instead: they fight for you for 12 rounds. The button is greyed
-  while no undead is near enough, so you can't waste your action. Not for Fall-From-Grace. `[tbc] turn_undead`, on by default, under
-  Maneuvers. You can switch it while you play.
+  your action and uses the engine's own turning on every undead foe near you that you can see. Turned ones run for one round per level of
+  the priest, and much weaker ones are destroyed. An evil priest takes control of those instead, and they fight for you for 12 rounds.
+  Point at the button to see how far it reaches and whom it could affect. It's greyed while no undead is close enough, so you can't waste
+  your action. Not for Fall-From-Grace. `[tbc] turn_undead`, on by default, under Maneuvers. You can switch it while you play.
+- **Footsteps in combat.** The game has a hidden setting that silences footsteps as soon as a fight starts, and it's on unless you change it.
+  You can now turn it off: "Disable footsteps in combat" on the Sound page of both options windows, and it's part of the recommended setup.
+  It works at once when you change it in the game.
 
 ## v0.7.1 - 2026-12-31
 

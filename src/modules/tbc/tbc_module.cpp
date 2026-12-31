@@ -68,6 +68,7 @@
 #include "engine/screens.h"
 #include "engine/sprites.h"
 #include "engine/stealth.h"
+#include "engine/turning.h"
 #include "engine/symbols.h"
 #include "engine/ui_point.h"
 #include "engine/world.h"
@@ -4429,7 +4430,7 @@ void DrawManeuverFx() {
         break;
       }
       case State::FxKind::TurnLight:
-        TurnUndeadFx(f.seed, ms, x, y, &glows);
+        TurnUndeadFx(f.seed, ms, x, y, engine::TurnReachPx(f.id) / kPxPerFootX, &glows);
         break;
       default:
         break;
@@ -8756,7 +8757,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "sound.paralyze") g.paralyze_sound = on, g.ct_status = {};
   else if (id == "tbc.lie_down") g.lie_down = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.opportunity_attacks") g.opportunity = on;
-  else if (id == "tbc.turn_undead") g_tu.on = on, g.bar_t0 = 0;  // the hotbar is collected again at once
+  else if (id == "tbc.turn_undead") g_tu.on = on && engine::InstallTurning(), ok = g_tu.on == on, g.bar_t0 = 0;  // the hotbar is collected again at once
   else if (id == "tbc.camera_follow") CameraPart(on);
   else if (id == "tbc.camera_smooth") g.cam_smooth = on;
   else if (id == "tbc.camera_action") g.cam_both = on;
@@ -8842,6 +8843,14 @@ int32_t AttackAim() {
   }
   if (turn && engine::GetSprite(g.current, &s) && IsAttackAction(s.action) && Foes(s.target, g.current)) return s.target;
   return -1;
+}
+TurnAim TurnUndeadAim() {
+  TurnAim a;
+  if (!g.installed || !TurnHovered()) return a;
+  a.priest = g.current, a.reach = engine::TurnReachPx(g.current);
+  for (int32_t u : UndeadInReach(g.current))
+    if (CanBeTurned(TurnLevelOf(g.current), UndeadLevelOf(u))) a.takes.push_back(u);
+  return a;
 }
 bool TurnBasedMode() { return g.running || (g.installed && !NoFights()); }
 
@@ -8943,7 +8952,7 @@ bool InstallTbc(const IniMap& ini) {
   g.no_bored = IniBool(ini, "tbc.no_bored", true);
   g.maneuvers = IniBool(ini, "tbc.maneuvers", true);
   g.opportunity = IniBool(ini, "tbc.opportunity_attacks", true);
-  g_tu.on = IniBool(ini, "tbc.turn_undead", true);
+  g_tu.on = IniBool(ini, "tbc.turn_undead", true) && IniBool(ini, "tbc.maneuvers", true) && engine::InstallTurning();
   g.no_push = IniBool(ini, "tbc.no_push", true);
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g_attack_spots = IniBool(ini, "tbc.attack_spots", true);
@@ -9143,6 +9152,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ActSounds", &LuaActSounds);
   dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
   dev::AddLuaFunction("PSTF_TurnUndead", &LuaTurnUndead);
+  dev::AddLuaFunction("PSTF_TurnHover", &LuaTurnHover);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);

@@ -16,6 +16,7 @@ kOffSoundImpLooping	0x58	-
 kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
 kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
 kOffGameSpacebarDialog	0xbb2c	CInfGame: m_options._ptpad_26c+0x10
+kOffGameNoCombatSteps	0xb9fc	CInfGame: m_options.m_bDisableFootstepsDuringCombat
 kOffGameRealTime	0xce14	CInfGame: m_gameTime
 kOffWaveFileSize	0x48	-
 kOffWaveOgg	0x5c	-
@@ -342,6 +343,7 @@ kOffStatLuck	0x42	CDerivedStats: CDerivedStatsTemplate::m_nLuck
 kOffStatStrExtra	0x50	CDerivedStats: CDerivedStatsTemplate::m_nSTRExtra
 kOffStatNoStealth	0xb28	CDerivedStats: m_disabledButtons
 kOffSpriteModal	0x3721	CGameSprite: m_nModalState
+kOffSpriteVisualRange	0x507c	CGameSprite: m_nVisualRange
 kOffSpriteModalTick	0x3a4	CGameSprite: CGameAIBase::m_PAICallCounterNoMod
 kOffSpriteModalRound	0x4b64	CGameSprite: m_modalCounter
 kOffStaticX	0x80	-

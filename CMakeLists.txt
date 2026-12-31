@@ -151,6 +151,7 @@ set(PSTF_GAME_SRC
   src/modules/rolls/roll_panel.cpp
   src/modules/rolls/roll_sync.cpp
   src/engine/locks.cpp
+  src/engine/turning.cpp
   src/engine/stealth.cpp
   src/engine/regions.cpp
   src/modules/locks/locks_module.cpp

@@ -1275,7 +1275,7 @@ float DrawPresets(Graphics* g, float x, float y, float w) {
   return h;
 }
 
-// Start page: the three engine/controls recommendations.
+// Start page: the four engine/controls recommendations.
 float DrawSetup(Graphics* g, float x, float y, float w) {
   const float pad = Sf(20);
   struct Line { std::wstring title, blurb; std::string id; bool wasd; };
@@ -1283,6 +1283,7 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
       {Tw(T::win_setup_wasd), Tw(T::win_setup_wasd_text), "action:wasd", true},
       {Tw(T::win_setup_run), Tw(T::win_setup_run_text), "lua:Game Options/Always Run", false},
       {Tw(T::win_setup_cosmetic), Tw(T::win_setup_cosmetic_text), "lua:Program Options/Disable Cosmetic Attacks", false},
+      {Tw(T::win_setup_footsteps), Tw(T::win_setup_footsteps_text), "lua:Game Options/Disable Foot Steps During Combat", false},
   };
   const std::wstring head = g_first_run ? Tw(T::win_setup_welcome) : Tw(T::win_setup_head);
   const std::wstring intro = g_lua_found ? Tw(T::win_setup_intro) : Tw(T::win_setup_no_lua);
@@ -1290,7 +1291,7 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
   const float h_head = TextH(head, F.title.get(), iw), h_intro = TextH(intro, F.body.get(), iw);
   float h = pad + h_head + Sf(4) + h_intro + Sf(14);
   const float row_h = Sf(58);
-  h += row_h * 3 + Sf(12) + Sf(40) + pad - Sf(6);
+  h += row_h * static_cast<float>(std::size(lines)) + Sf(12) + Sf(40) + pad - Sf(6);
   if (!g) return h;
   FillRR(g, RectF(x, y, w, h), Sf(12), P->card);
   StrokeRR(g, RectF(x, y, w, h), Sf(12), g_first_run ? P->accent : P->border, g_first_run ? 2.f : 1.f, g_first_run ? 200 : 255);
@@ -1304,7 +1305,7 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
     Pen sep(C(P->border), 1);
     g->DrawLine(&sep, x + pad, ty, x + w - pad, ty);
     const int ri = l.wasd ? -1 : RowOf(l.id);
-    const bool on = l.wasd ? g_wasd_want : (ri >= 0 && g_rows[ri].value == "1");
+    const bool on = l.wasd ? g_wasd_want : (ri >= 0 && g_rows[ri].value == g_rows[ri].def);  // as we suggest it, also for a "Disable .." we want off
     all &= on;
     const float tw2 = iw - Sf(46) - Sf(130);
     Txt(g, l.title, F.semi.get(), RectF(x + pad, ty + Sf(8), tw2, Sf(22)), P->text, false);
@@ -2445,7 +2446,8 @@ void CloseStart() {
 
 void ApplyRecommended() {
   g_wasd_want = true;
-  for (const char* id : {"lua:Game Options/Always Run", "lua:Program Options/Disable Cosmetic Attacks"}) {
+  for (const char* id : {"lua:Game Options/Always Run", "lua:Program Options/Disable Cosmetic Attacks",
+                         "lua:Game Options/Disable Foot Steps During Combat"}) {
     const int ri = RowOf(id);
     if (ri >= 0) g_rows[ri].value = g_rows[ri].def;
   }

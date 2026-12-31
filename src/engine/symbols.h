@@ -249,6 +249,9 @@ constexpr uint32_t kOffGameWorldTimer = 0x7820;
 // 3679E0 L334-336 dword 11979 / win 1402E6680) and only read there; win CScreenWorld::OnKeyDown 14035C809 `cmp
 // [rcx+0BB2Ch], r13d` before space -> Lua onDialogButtonClick. SaveOptions does not write it back.
 constexpr uint32_t kOffGameSpacebarDialog = 0xBB2C;
+// Baldur.lua "Disable Foot Steps During Combat": CInfGame +0xB9FC, LoadOptions (lin 368036 / win 1402E6DEF), 1 unless set. While it is
+// on, AIUpdateWalk (lin 51FFA0 L636 / win 1403B6D20) plays no step in an area whose battle counter (+0xFC4) is above 0.
+constexpr uint32_t kOffGameNoCombatSteps = 0xB9FC;
 // Real-time ticks: CInfGame +0xCE14 (lin +13189 dwords), ++ in CBaldurEngine::TimerUpdate (lin 15BE80); in PST (engine
 // mode 3) CGameAIBase::SetGlobalTimer (lin 6129C0 / win 140188AF0) sets value = it + 15 * seconds, as does
 // RealSetGlobalTimer; SetGlobalTimerRandom uses the world timer +0x7820. Loaded from the save (CInfGame::Unmarshal).
@@ -2004,6 +2007,12 @@ inline constexpr uint8_t kHideDarkCallBytes[] = {0xE8, 0xAE, 0x30, 0xE4, 0xFF};
 inline constexpr uint8_t kModalReadBytes[] = {0x0F, 0xB6, 0x81, 0x21, 0x37, 0x00, 0x00};
 constexpr uint32_t kRvaHide = 0x414250, kRvaHideNearestCall = 0x41442C, kRvaHideDarkCall = 0x4144BD, kRvaModalRead = 0x3E7DEF;
 constexpr uint32_t kOffStatNoStealth = 0xB28, kOffSpriteModal = 0x3721;
+// CGameSprite::TryToTurn(CGameSprite* undead) lin 4F1750 / win 140435750 (callers: CheckModal, opcode 334): its roll is one rand() call,
+// (rand() & 0x7FFF) >> 13. Visual range: CGameSprite::GetVisualRange lin 22C3E0 / win 1403D0950 = 32 * byte +0x507C; turning uses half.
+inline constexpr uint8_t kTryToTurnBytes[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x56, 0x48, 0x8D, 0xAC, 0x24, 0x20, 0xFF, 0xFF, 0xFF};
+inline constexpr uint8_t kTurnRandCallBytes[] = {0xE8, 0x8E, 0xC1, 0x15, 0x00};
+constexpr uint32_t kRvaTryToTurn = 0x435750, kRvaTurnRandCall = 0x435799;
+constexpr uint32_t kOffSpriteVisualRange = 0x507C;
 // CGameSprite::CheckModal (lin 4F2620 / win 140401760, called by ProcessAI only): when the creature's own AI tick +0x3A4 (140401783)
 // % ROUND_LENGTH == its id % ROUND_LENGTH it counts a round (+0x4B64, 1404017AD); stealth rolls when that count % HIDE_FREQUENCY 3
 // is 0, with the real light and without asking who is near, as long as it hid before (+0x4B68).
@@ -2648,6 +2657,8 @@ inline constexpr Symbol kAll[] = {
              "lin 1CADC0 / win 1401AAED5"),
     PSTF_SYM("CGameSprite::ExecuteAction.PickLock", kRvaPickLockCall, kPickLockCallBytes, "lin 4FDCC0 / win 14040D53D"),
     PSTF_SYM("CGameSprite::ExecuteAction.BashDoor", kRvaBashDoorCall, kBashDoorCallBytes, "lin 4FDCC0 / win 14040D70C"),
+    PSTF_FN("CGameSprite::TryToTurn", kRvaTryToTurn, kTryToTurnBytes, "lin 4F1750 / win 140435750"),
+    PSTF_SYM("CGameSprite::TryToTurn.rand", kRvaTurnRandCall, kTurnRandCallBytes, "lin 4F185D / win 140435799"),
     PSTF_FN("CGameSprite::Hide", kRvaHide, kHideBytes, "lin 4D9080 / win 140414250"),
     PSTF_FN("CGameSprite::CheckModal", kRvaCheckModal, kCheckModalBytes, "lin 4F2620 / win 140401760"),
     PSTF_SYM("CGameSprite::CheckModal.tick", kRvaModalTick, kModalTickBytes, "lin 4F2620 / win 140401783"),

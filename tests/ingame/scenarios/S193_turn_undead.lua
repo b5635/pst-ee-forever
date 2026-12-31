@@ -1,11 +1,12 @@
 -- scenario: save=000700013 env=PSTF_FEEDBACK_LOG=1 timeout=600
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S193 ([tbc] turn_undead): a priest from the character maker (the druid's look) joins in the Mortuary (AR0202, walkthrough save 700013), three zombie
--- workers turn hostile round her. In her first turn she turns undead with a 20 on the die (PSTF_TurnUndead(id, 20)):
+-- workers turn hostile round her. Raised to level 5 she turns level 1 undead whatever the roll. In her first turn:
 --   1. she has the button, the Nameless One does not; all three are in reach;
+--   1b. the real mouse on the button shows its area with a ring under all three (PSTF_SpellArea), and nothing once it is off again;
 --   2. it uses her action, and a second try in the same turn is refused;
 --   3. its sound (ACT_06) is heard;
---   4. at least one zombie is turned or destroyed and none shrugs it off as immune; a turned one swings at nobody for 6 rounds.
+--   4. all three are turned, none is immune; a turned one swings at nobody for 5 rounds (one per level) and does not run for ever.
 -- Run (the character maker needs [mp] enabled):  tools\with_ini.ps1 -Set 'mp.enabled=1' -Run { tools\scenario.ps1 -Id S193 }
 -- Toggle check: with 'tbc.turn_undead=0' as well it must fail ("no Turn Undead"). S193b: Fall-From-Grace has none.
 -- S193c: an evil priest of level 8 controls them; S193d: a good one destroys them.
@@ -29,9 +30,8 @@ S.steps[3] = function()
 end
 local function meet()
 	for i = 0, 7 do local p = PSTF_PartyId(i) if p and p ~= -1 then PSTF_SetHp(p, 400, 400) end end
-	S.near(priest, 30, 30)
-	for i, z in ipairs(zombies) do PSTF_SetHp(z, 300, 300) S.near(z, 50 + 30 * i, -30 + 30 * i) end
-	S.afterMeet = S.frame + 10
+	PSTF_EvalAs(priest, 'ChangeStat(Myself,LEVEL,5,SET)', 1)
+	S.afterMeet = S.frame + 25
 end
 S.tick = function(frame, cur)
 	if priest == -1 then
@@ -40,6 +40,10 @@ S.tick = function(frame, cur)
 		if last == 'joined' and S.isParty(id) then priest = id return meet() end
 		if frame - asked > 300 then return S.fail('the priest did not join: ' .. tostring(last)) end
 		return
+	end
+	if frame == S.afterMeet - 15 then
+		S.near(priest, 30, 30)
+		for i, z in ipairs(zombies) do PSTF_SetHp(z, 300, 300) S.near(z, 50 + 30 * i, -30 + 30 * i) end
 	end
 	if frame == S.afterMeet then for _, z in ipairs(zombies) do PSTF_MakeEnemy(z) end end
 	if frame <= S.afterMeet then return end
@@ -56,7 +60,7 @@ S.tick = function(frame, cur)
 			if turnedAt and last and not last.logged then
 				last.logged = true
 				S.note(string.format('zombie %s: %s, panics %s', S.hx(z), S.turnText(last), tostring(panics(z))))
-				if logged[z] and last.round < logged[z] + 6 and last.swings > 0 then S.issue('turned zombie ' .. S.hx(z) .. ' still swings') end
+				if logged[z] and last.round < logged[z] + 5 and last.swings > 0 then S.issue('turned zombie ' .. S.hx(z) .. ' still swings') end
 			end
 		end
 	end
@@ -67,10 +71,34 @@ S.tick = function(frame, cur)
 		may, near, before = counts(priest)
 		if may ~= 1 then return S.fail('no Turn Undead for a priest from the character maker') end
 		if counts(S.tno()) ~= 0 then S.issue('the Nameless One may turn undead') end
-		S.note(near .. ' undead in reach')
 		if near ~= #zombies then S.issue(near .. ' undead in reach, not ' .. #zombies) end
 		if used == 1 or used == true then return S.fail('her action was used before she did anything') end
-		PSTF_TurnUndead(priest, 20)
+		-- the mouse on the button, then off it
+		if not S.hover then
+			for k = 1, 40 do
+				local e = pstfBarEntry(k)
+				if e and e.id == 'turn' then
+					local x, y, w, h = Infinity_GetArea('pstfBarHit' .. k)
+					S.hover = frame
+					PSTF_Input(string.format('move %d %d', x + math.floor(w / 2), y + math.floor(h / 2)))
+				end
+			end
+			if not S.hover then return S.fail('no Turn Undead button on the bar') end
+			return
+		end
+		if frame < S.hover + 6 then return end  -- soon: the real mouse takes over again
+		if not S.hoverSeen then
+			local on, what, area, takes = PSTF_SpellArea()
+			S.note(string.format('hover: %s %s, %s, takes %s', tostring(on), tostring(what), tostring(area), tostring(takes)))
+			local _, n = takes:gsub('%x+', '')
+			if on ~= 1 or what ~= 'Turn Undead' or n ~= #zombies then S.issue('the hovered button does not show its area and the three it may turn') end
+			if PSTF_LightShot then PSTF_LightShot('pst_forever\\logs\\turn_hover.bmp', 1) end
+			S.hoverSeen = frame
+			return
+		end
+		if frame == S.hoverSeen + 3 then PSTF_Input('move 500 200') end
+		if frame < S.hoverSeen + 25 then return end
+		if PSTF_SpellArea() == 1 then S.issue('the area stays after the mouse left the button') end
 		if PSTF_LightTrace then PSTF_LightTrace('SHAIR') end  -- the log names each draw of the picture on the turned ones
 		sounds = S.sounds()
 		if not PSTF_Maneuver('turn') then return S.fail('Turn Undead was refused with her action left') end
@@ -87,8 +115,8 @@ S.tick = function(frame, cur)
 		local turned, destroyed, immune = now.turned - before.turned, now.destroyed - before.destroyed, now.immune - before.immune
 		S.note(string.format('%d turned, %d destroyed, %d immune', turned, destroyed, immune))
 		if now.tries ~= before.tries + 1 then S.issue('counted ' .. (now.tries - before.tries) .. ' attempts, not 1') end
-		if turned + destroyed == 0 then S.issue('a 20 turned nobody') end
-		if immune > 0 then S.issue(immune .. ' zombie(s) immune to the panic or the death effect') end
+		if turned ~= #zombies then S.issue('not all of them are turned') end
+		if immune > 0 then S.issue(immune .. ' zombie(s) immune') end
 		for _, z in ipairs(zombies) do if panics(z) then logged[z] = turnedRound end end
 	elseif S.isParty(cur) and (not turnedAt or frame > turnedAt + 60) and frame % 30 == 0 then PSTF_EndTurn() end
 	if turnedAt and round >= turnedRound + 9 then

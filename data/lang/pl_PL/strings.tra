@@ -144,9 +144,11 @@
 @win.setup_run_text = ~Postacie biegną zamiast iść.~
 @win.setup_cosmetic = ~Wyłącz ataki ozdobne~
 @win.setup_cosmetic_text = ~Koniec z ciosami, które niczego nie rzucają. Każdy widoczny cios to jeden rzut na atak.~
+@win.setup_footsteps = ~Kroki w walce~
+@win.setup_footsteps_text = ~Kroki słychać też w walce. Normalnie gra je tam wycisza.~
 @win.setup_welcome = ~Witaj. Zacznij od zalecanych ustawień~
 @win.setup_head = ~Zalecane ustawienia~
-@win.setup_intro = ~Trzy ustawienia w plikach gry, dzięki którym lepiej współpracuje z Planescape: Torment Forever. Zapisuje je przycisk Zapisz.~
+@win.setup_intro = ~Cztery ustawienia w plikach gry, dzięki którym lepiej współpracuje z Planescape: Torment Forever. Zapisuje je przycisk Zapisz.~
 @win.setup_no_lua = ~Nie znaleziono Baldur.lua. Uruchom grę raz, żeby go utworzyła. Na Linuksie (Proton albo Wine) leży w prefiksie gry: wskaż go przyciskiem Znajdź Baldur.lua.~
 @win.not_set = ~Nieustawione~
 @win.all_set = ~Wszystko ustawione~
@@ -212,6 +214,7 @@
 @win.search_cue = ~Szukaj ustawień  (Ctrl+F)~
 @win.lua_cosmetic = ~Zalecane: włączone. Własna opcja silnika (Baldur.lua, także na ekranie opcji gry). Między prawdziwymi atakami wojownik odgrywa dodatkowe animacje ciosów, które niczego nie rzucają i nie zadają obrażeń. W walce turowej każdy widoczny cios powinien być jednym rzutem na atak, a dodatkowe ciosy jeszcze wydłużają turę; ich wyłączenie zachowuje czytelność walki. Zapisywane w Baldur.lua: najpierw zamknij grę, bo przy wyjściu nadpisuje ten plik.~
 @win.lua_run = ~Zalecane: włączone. Własna opcja silnika (Baldur.lua). Postacie biegną zamiast iść. Klawisz przełączania odwraca to podczas gry.~
+@win.lua_footsteps = ~Zalecane: wyłączone. Własna opcja silnika (Baldur.lua), której nie pokazuje ekran opcji gry i która jest włączona, dopóki jej nie zmienisz. Gdy jest włączona, podczas walki nikt nie wydaje odgłosu kroków. Zapisywana w Baldur.lua: najpierw zamknij grę, przy wyjściu nadpisuje ten plik.~
 @win.lua_spacebar = ~Opcjonalne. Własna opcja silnika (Baldur.lua), ukryta na ekranie opcji gry. Spacja działa w rozmowach jak przycisk Dalej. Zapisywane w Baldur.lua: najpierw zamknij grę, bo przy wyjściu nadpisuje ten plik.~
 
 // ---- upd
@@ -360,7 +363,7 @@ Użycia: 2 do następnego odpoczynku~
 @move.piercing = ~Przebijający strzał~
 @move.piercing_desc = ~Bełt przebija każdego, kto stoi na drodze do celu, łącznie do 3 stworzeń. Dla każdego jest osobny rzut na atak i na obrażenia, a każde otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
 @move.turn = ~Odpędzanie nieumarłych~
-@move.turn_none = ~Odpędzanie nieumarłych (brak nieumarłych wrogów w promieniu 30 stóp)~
+@move.turn_none = ~Odpędzanie nieumarłych (brak nieumarłych wrogów dość blisko)~
 @move.turn_turned = ~Odpędzony!~
 @move.turn_destroyed = ~Zniszczony!~
 
@@ -781,10 +784,9 @@ Tylko wojownicy. Kliknij, a potem zaatakuj. Twój pierwszy cios ma -2 do trafien
 - Kliknij Podcięcie ponownie przed ciosem, aby anulować.
 
 # Odpędzanie nieumarłych
-Tylko dla kapłanów z kreatora postaci. Rzucasz jedną k20 przeciw nieumarłym wrogom w promieniu 30 stóp. Im wyższy masz poziom i im oni są słabsi, tym niższej liczby potrzebujesz:
-- Działa to na maksymalnie 2k6 z nich, od najsłabszych.
-- Odpędzeni nieumarli uciekają przez 6 rund.
-- Na dość wysokim poziomie słabych od razu niszczysz. Zły kapłan zamiast tego przejmuje nad nimi kontrolę na 12 rund i walczą dla ciebie.
+Tylko dla kapłanów z kreatora postaci. Działa na pobliskich nieumarłych wrogów, których widzisz. Wskaż przycisk, żeby zobaczyć, jak daleko sięga i na kogo może podziałać. Każdy z nich rzuca od 0 do 3 i dodaje swój poziom:
+- Jeśli to nie więcej niż twój poziom, ucieka przez jedną rundę na każdy twój poziom.
+- Jeśli to co najmniej o 5 mniej niż twój poziom, zostaje zniszczony. Zły kapłan zamiast tego przejmuje nad nim kontrolę na 12 rund i walczy on dla ciebie.
 
 # Wrogowie
 Wrogowie biegną, gdy nie mogą cię dosięgnąć idąc, i blokują, gdy są ranni i otoczeni. Twardzi wojownicy (THAC0 15 lub lepsze) mogą cię powalić tak samo, bez -2.~
@@ -1290,6 +1292,13 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 - Kolczugi i zbroje płytowe brzęczą przy każdym kroku.
 - Kto unosi się, lata albo pełza, nie robi żadnych, na przykład Morte i Ignus.
 - Działa od następnego uruchomienia gry.~
+@opt.lua_game_options_disable_foot_steps_during_combat.title = ~Wyłącz kroki w walce~
+@opt.lua_game_options_disable_foot_steps_during_combat.blurb = ~Gra wycisza kroki, gdy tylko zacznie się walka. Wyłącz tę opcję, żeby słyszeć je także w walce.~
+@opt.lua_game_options_disable_foot_steps_during_combat.details = ~Jedna z własnych opcji silnika, której nie pokazuje ekran opcji gry. Jest włączona, dopóki jej nie zmienisz, i zapisywana w Baldur.lua.
+
+- Wyłączone: kroki słychać zawsze, w walce turowej i w czasie rzeczywistym.
+- Włączone: nikt nie wydaje odgłosu kroków, dopóki walka się nie skończy.
+- Zmiana tutaj działa od razu. W oknie opcji najpierw zamknij grę: przy wyjściu nadpisuje Baldur.lua.~
 @opt.sound.wear_off.title = ~Dźwięk końca efektu~
 @opt.sound.wear_off.blurb = ~Słychać go, gdy komuś z drużyny lub z walki kończy się wzmocnienie albo osłabienie.~
 @opt.sound.wear_off.details = ~Gra przy dobrych i złych efektach: błogosławieństwo, zbroja, klątwa, ślepota, trucizna, paraliż i tak dalej.
@@ -1724,7 +1733,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.bar_keys = ~Klawisz każdego przycisku paska szybkiego dostępu w jego lewym górnym rogu: od F1 do F12, potem C-F1 (= Ctrl+F1) i dalej. Przycisk, którego klawisz przypisano do czegoś innego, nie pokazuje żadnego. 0 = bez klawiszy na przyciskach.~
 @ini.tbc.bar_uses = ~Ile razy można jeszcze użyć każdego przycisku paska szybkiego dostępu, w jego prawym dolnym rogu: ile razy czar jest zapamiętany, wielkość stosu, ładunki przedmiotu, pozostałe w walce użycia akcji broni. Przycisk bez limitu nic nie pokazuje. 0 = bez liczb.~
 @ini.tbc.maneuvers = ~Manewry na pasku szybkiego dostępu i dla SI: Bieg (akcja: +maksymalny ruch), Odwrót (akcja: jedna trzecia pozostałego ruchu, marsz, bez ataków okazyjnych), Podcięcie (wojownicy: pierwszy cios wręcz -2, trafienie przewraca zamiast ranić, rzut obronny przeciw śmierci albo powalenie do następnej tury: +4 do trafienia go), Blok (wojownicy oprócz Mortego: ataki rundy stają się blokami przeciw trafieniom wręcz). Stworzenia SI z THAC0 15 lub lepszym też powalają.~
-@ini.tbc.turn_undead = ~Odpędzanie nieumarłych na pasku szybkiego dostępu, dla kapłanów stworzonych w kreatorze postaci (akcja: nieumarli wrogowie w promieniu 30 stóp uciekają przez 6 rund, a słabych niszczy kapłan o dość wysokim poziomie, a zły kapłan przejmuje nad nimi kontrolę na 12 rund). Wymaga maneuvers. 0 = bez przycisku.~
+@ini.tbc.turn_undead = ~Odpędzanie nieumarłych na pasku szybkiego dostępu, dla kapłanów stworzonych w kreatorze postaci (akcja: własne odpędzanie silnika na każdego nieumarłego wroga w pobliżu. Odpędzeni uciekają przez jedną rundę na poziom kapłana; dużo słabsi są niszczeni albo kontrolowani przez 12 rund, jeśli kapłan jest zły). Wymaga maneuvers. 0 = bez przycisku.~
 @ini.tbc.ground_fx = ~Efekty naziemne Biegu/Odwrotu (pierścienie, kurz, dym) miękkie i półprzezroczyste pod stworzeniami (0 = linie silnika rysowane na nich).~
 @ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie. Ukryta postać nikogo nie prowokuje.~
 @ini.tbc.mop_shots = ~Pocisk cierpliwości (poziom rzucającego 11+, unosi się w poszukiwaniu celów): strzały w walce; tura czeka, dopóki się unosi (Zakończ turę go kończy). 0 = zachowanie silnika (dowolna liczba, dopóki nie wygaśnie).~

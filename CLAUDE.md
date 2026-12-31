@@ -941,17 +941,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `soft_draw.cpp`): `tests\ingame\path_look.lua` (run line in its header).
 - Turn Undead (`[tbc] turn_undead`, a maneuver, so turn-based fights only; pure rules `src/modules/tbc/turn_undead.h`, engine side
   `turn_undead.inl`, unit `test_turn_undead.cpp`): only priests from the character maker (class 3 and `sound::MadeCharacter`), never Fall-From-Grace
-  (the user's rule). The button has no description: the game has only the name (strref 106520), and the user wants no text of ours there. Needs and uses the action. AD&D 2E table by priest level and
-  undead level (LEVEL stats, not type), one d20 for all, 2d6 undead (2d4 more on D*), weakest first, 30 ft and in sight, GENERAL.IDS 4, foes in the fight.
-  Turned = op 24 panic with param2 1 for 6 rounds, destroyed = op 13 with param2 4, given on the PC that runs the creature (`NetMsg::TurnUndead`);
-  an evil priest (alignment 0x13/0x23/0x33, `EvilAlignment`) controls what a good one destroys, as the engine's `TryToTurn` does: op 241 with param2 4 for 60 s
-  (12 rounds, EA 5, party side); `DropOrders` as control begins and ends, else it finished its old attack on the priest;
-  15 ticks later it is checked whether it took ("not affected (immune)" in combat.log, `MOVE` lines). The engine's own op 334 is not used.
-  The party AI does not use it. Icon `PFTURN` from `graphics/move_turn.jpg` (the user's skull) by `make_move_bams.py`; sound `ACT_06` = BG2:EE's
-  (`sounds/turn_undead.ogg`, `sounds/README.md`). Probe `PSTF_TurnUndead([id[, d20]])` -> may, undead in reach,
+  (the user's rule). The button has no description: the game has only the name (strref 106520), and the user wants no text of ours there. Needs and uses the action. The rules are the
+  engine's (the user's call, 2026-12-31; before it was the 2E table): `engine::TryToTurn` (`engine/turning.*`) calls `CGameSprite::TryToTurn` once per undead foe of the
+  fight (GENERAL.IDS 4) in sight within half the visual range (`TurnReachPx`); its `rand()` call is redirected, so `FateOf` knows what it did: roll 0..3 + undead level against
+  the priest's level (turned; 5 less = destroyed, an evil priest controls it for 60 s). It shows `SHAIR` itself (op 141, BG2:EE's `data/override/SHAIR.BAM`, PST:EE has none).
+  Only the flight is ours: the engine's is an action counted in ticks of the creature's own AI, so a turned one gets op 24 panic (param2 1) for a round per priest level, on the PC that
+  runs it (`NetMsg::TurnUndead`), and `DropOrders` takes the engine's action away. Controlled ones drop their orders too, as control begins and ends. Friendly undead are left alone
+  (the engine's own mode would turn them too). The party AI does not use it. Mouse on the button (`pstfBarLayout` -> `PSTF_TurnHover(x, y, size)`, `tbc::TurnUndeadAim`) = its area and rings under whom it
+  can turn, drawn as a spell area (`[spellarea] preview`, probe `PSTF_SpellArea()` -> "Turn Undead"). Icon `PFTURN` from `graphics/move_turn.jpg` (the user's skull) by `make_move_bams.py`; sound `ACT_06` = BG2:EE's
+  (`sounds/turn_undead.ogg`, `sounds/README.md`), only when somebody was affected. Probe `PSTF_TurnUndead([id[, roll 0..3]])` -> may, undead in reach,
   "tries turned destroyed immune controlled", last attempt; `PSTF_Maneuver('turn')`; `PSTF_GroundFx(7, id)` = its light. In game: scenarios S193 (needs
   `with_ini.ps1 -Set 'mp.enabled=1'`, as S193c/d do; `tbc.turn_undead=0` fails it: the toggle check), S193b (Grace has none), S193c (evil), S193d (good, the
-  same file). Each turned undead shows `SHAIR` as in the engine's own turning (op 141 param2 0; BG2:EE's `data/override/SHAIR.BAM`, PST:EE has none and uses it nowhere else). Two windows: not tested yet.
+  same file). Two windows: not tested yet.
 - Maneuver ground effects = filled noisy puffs (`src/modules/tbc/ground_fx.h`, `engine::DrawSoftPuffs`): Run dust burst +
   trail, Withdraw smoke burst + trail, knock-down dust. Look at them: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_groundfx.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='150'}
@@ -1631,7 +1632,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PFS<floor S W D G T A>[C|P]<n>` (`StepName`): IWD's step for the floor, chain or plate mixed in by RESDATA `armor` (1 = chain, 2 and 7 = plate; PST's
   type 1 rings like mail in its hit sounds, "leather" is only hitmat.py's name for it), nothing for what floats (`NoFeet`). BG2/IWD bodies of mods ask for
   `WAL_nn` by the engine's rules; all sounds, including water (`WAL_01`), are IWD's. `python -I tools/footsteps.py extract|check` (needs IWD:EE; loudness
-  = the games' 25 % channel, PST's is 100 %). Engine fact: Baldur.lua 'Game Options'/'Footsteps' silences the party only. A new armoured or floating body: a row in
+  = the games' 25 % channel, PST's is 100 %). Engine fact: Baldur.lua 'Game Options'/'Footsteps' silences the party only. 'Disable Foot Steps During Combat' (1 unless set, CInfGame +0xB9FC) silences
+  everybody while the area's battle counter is above 0: a panel key and part of the recommended setup (0), test `tests\ingame\footsteps_fight.lua` (run line in its header). A new armoured or floating body: a row in
   `ArmorLetter` / `NoFeet`. Probe `PSTF_Footsteps([id])` -> on, cells walked by that creature's kind of body, last sound; log `sound: footsteps: body X: ..`.
   Test: `tests\ingame\footsteps.lua` (run line in its header, with `sound.footsteps=0` = the toggle check).
 - Short pictures in turn-based fights (`IsMomentPicture`, `MomentBook` in round_rules.h): a spell's or item's picture (op 369..373, attached kind

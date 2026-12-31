@@ -20,6 +20,8 @@ struct Field {
 
 constexpr Field kFields[] = {
     {"lua:Game Options/Allow Spacebar In Dialog", "Game Options", "Allow Spacebar In Dialog", sym::kOffGameSpacebarDialog},
+    {"lua:Game Options/Disable Foot Steps During Combat", "Game Options", "Disable Foot Steps During Combat",
+     sym::kOffGameNoCombatSteps},
 };
 
 const Field* Find(std::string_view id) {
