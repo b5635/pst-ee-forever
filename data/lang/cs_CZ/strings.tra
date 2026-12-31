@@ -1041,7 +1041,7 @@ Krev a úlomky dopadnou na zem pod tvory a chvíli zůstanou (posuvník).~
 @opt.statusfx.enabled.blurb = ~Strach, omráčení, slepota, jed a umlčení dostanou vlastní efekty místo barevného pulzování.~
 @opt.statusfx.enabled.details = ~Každý stav má po dobu trvání vlastní efekt. Vypněte ty, které nechcete.
 
-- Strach a hrůza: fialová lebka křičí nad hlavou.
+- Strach a hrůza: malé černé lebky v plamenech klesají podél těla a mizí. Stará fialová lebka má vlastní přepínač.
 - Omráčení: záblesk blesku, pak hvězdy kroužící kolem hlavy.
 - Ochromení: žlutá záře pulzuje, dokud se tvor znovu nemůže hýbat.
 - Slepota: kolem hlavy přibývají záblesky.
@@ -1051,7 +1051,8 @@ Krev a úlomky dopadnou na zem pod tvory a chvíli zůstanou (posuvník).~
 
 Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, takže nikdo nezůstane minutu zelený.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Velikost~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Strach: křičící lebka nad hlavou~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Strach: hořící černé lebky klesající podél těla~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Strach: starý vzhled, jedna fialová lebka nad hlavou~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Omráčení: hvězdy kolem hlavy~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Ochromení: žlutá záře~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Slepota: záblesky kolem hlavy~
@@ -1798,7 +1799,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.gore.crits = ~Kritické zásahy si ponechají vlastní animaci a navíc dostanou přehnaný stříkanec.~
 @ini.gore.linger = ~Kolik sekund zůstane skvrna nebo troska na zemi; velikost částic v procentech; limit částic.~
 @ini.gore.drips = ~Zranění tvorové, kteří krvácejí, kapou krví na zem pod 75 % životů. Čím méně životů, tím rychleji kape (od půl kapky po 5 kapek za sekundu). Kosti, kov a duchové nekrvácejí.~
-@ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = fialová lebka křičí nad hlavou, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. Jen obraz. 0 = původní.~
+@ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = malé černé lebky v plamenech klesají podél těla a mizí, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. Jen obraz. 0 = původní.~
+@ini.statusfx.fear_old = ~Strach vypadá jako dřív: jedna fialová lebka křičí nad hlavou místo malých černých.~
 @ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
 @ini.statusfx.confusion = ~Zmatení tvorové mají nad hlavou vířící žluté kruhy s fialovými hvězdami, dokud zmatení trvá, místo pulzující barevné záře kouzla.~
 @ini.statusfx.damage = ~Zásahy zraněním: oheň = výbuch ohně, plameny na těle, uhlíky a kouř; magický oheň = totéž s rozžhavenou koulí, zlatými plameny a bez kouře; chlad = odletující střepy ledu, ledový prach a mlha; magický chlad = totéž s rozbitými kusy ledu; elektřina = oblouky lezoucí po těle a jiskry; kyselina = přilepí se na hruď, stéká a kape; jed = zelený mrak; omračující = fialové záblesky. Zranění zbraněmi a obyčejná magie nic neukazují. Rostou se zraněním: pod 5 malé, 10 střední, 20 a víc plný efekt.~

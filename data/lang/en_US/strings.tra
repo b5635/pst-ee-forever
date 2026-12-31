@@ -1045,7 +1045,7 @@ Blood and chips land on the floor under the creatures and stay for a while (the 
 @opt.statusfx.enabled.blurb = ~Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.~
 @opt.statusfx.enabled.details = ~Each status gets its own effect while it lasts. Turn off the ones you don't want.
 
-- Fear and horror: a violet skull screaming over the head.
+- Fear and horror: small black skulls in flames that sink past the body and fade. The old violet skull is a switch of its own.
 - Stun: a burst of lightning, then stars circling the head.
 - Paralysis: a yellow glow pulsing until it can move again.
 - Blindness: glints growing round the head.
@@ -1056,7 +1056,8 @@ Blood and chips land on the floor under the creatures and stay for a while (the 
 
 Other colour glows from timed spells show for a moment and stop, so nobody stays green for a minute.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Size~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Fear: a screaming skull over the head~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Fear: burning black skulls sinking past the body~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Fear: the old look, one violet skull over the head~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Stun: stars circling the head~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Paralysis: a yellow glow~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Blindness: glints round the head~
@@ -1803,7 +1804,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.gore.crits = ~Critical hits keep their own animation and get an exaggerated spray on top.~
 @ini.gore.linger = ~Seconds a stain or debris stays on the floor; particle size in percent; particle budget.~
 @ini.gore.drips = ~Hurt creatures that bleed drip blood on the floor below 75 % HP. The lower their HP, the faster it drips (half a drop to 5 drops a second). Bone, metal and spirits don't bleed.~
-@ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = a violet skull screaming over the head while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (taunt, ...) show for a moment and stop. Presentation only. 0 = vanilla.~
+@ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = small black skulls in flames that sink past the body and fade while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (taunt, ...) show for a moment and stop. Presentation only. 0 = vanilla.~
+@ini.statusfx.fear_old = ~Fear looks as it did before: one violet skull screaming over the head instead of the small black ones.~
 @ini.statusfx.paralysis = ~Paralyzed creatures pulse with a yellow glow until they can move again.~
 @ini.statusfx.confusion = ~Confused creatures get yellow rings swirling over the head with violet stars riding them, as long as the confusion lasts, instead of the spell's pulsing colour glow.~
 @ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = ice shards bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~

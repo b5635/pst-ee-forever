@@ -8,7 +8,7 @@ import glob, os, re, sys
 from PIL import Image, ImageDraw
 
 LOGS = r"C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\logs"
-ORDER = ["fear", "stun", "stunloop", "blind", "acid", "sonic", "mantle",
+ORDER = ["fear", "fearold", "stun", "stunloop", "blind", "acid", "sonic", "mantle",
          "burn", "spectral", "frost", "rime", "shock", "corrode", "toxin", "daze"]
 
 

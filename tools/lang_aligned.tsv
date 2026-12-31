@@ -725,9 +725,10 @@ opt.gore.drips.blurb	6f32b37dd52f
 opt.gore.drips.details	8d3d5d0629c4
 opt.statusfx.enabled.title	e5ed8414128e
 opt.statusfx.enabled.blurb	57665c484435
-opt.statusfx.enabled.details	4abb1b164653
+opt.statusfx.enabled.details	13fbf7944f88
 opt.statusfx.enabled.tune.statusfx.size	1af851907331
-opt.statusfx.enabled.sub.statusfx.fear	22c2a3fda2cf
+opt.statusfx.enabled.sub.statusfx.fear	017b074b5646
+opt.statusfx.enabled.sub.statusfx.fear_old	dcb436d0c37e
 opt.statusfx.enabled.sub.statusfx.stun	477886349a39
 opt.statusfx.enabled.sub.statusfx.paralysis	df7fbd191b5c
 opt.statusfx.enabled.sub.statusfx.blind	55927d8d8598
@@ -1325,7 +1326,8 @@ ini.gore.custom_blood	82061e78f6fe
 ini.gore.crits	204962627a21
 ini.gore.linger	b5ae1c95653a
 ini.gore.drips	0e5257828912
-ini.statusfx.enabled	b95daa1d5490
+ini.statusfx.enabled	efff1aca9d63
+ini.statusfx.fear_old	3b7539523a47
 ini.statusfx.paralysis	0dc9c841a285
 ini.statusfx.confusion	795e447ccb22
 ini.statusfx.damage	44981da6bbee

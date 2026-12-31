@@ -4,6 +4,13 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Changed
+- **A new look for fear.** Frightened creatures have small black skulls in real flames appearing over the head, one after another, that sink
+  past the body and fade out, about five at a time. It used to be one big violet skull. Like that one better? Turn on `[statusfx] fear_old`, off by
+  default, under Status effect visuals. You can switch it while you play.
+
 ## v0.7.1 - 2026-12-31
 
 ### Added

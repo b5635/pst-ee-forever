@@ -12,7 +12,7 @@ namespace {
 
 constexpr float kPi = 3.14159265f;
 
-const char* const kNames[] = {"fear",     "stun",  "stunloop", "blind", "acid",    "sonic", "mantle", "confuse",
+const char* const kNames[] = {"fear",     "stun",  "stunloop", "blind", "acid",    "sonic", "mantle", "confuse", "fearold",
                               "burn",     "spectral", "frost", "rime",  "shock", "corrode", "toxin", "daze",
                               "blast",    "flare"};
 static_assert(sizeof(kNames) / sizeof(kNames[0]) == static_cast<size_t>(Fx::Count), "a name per effect");
@@ -130,11 +130,12 @@ bool FxFromName(const std::string& name, Fx* out) {
   return false;
 }
 
-bool IsLoop(Fx f) { return f == Fx::Fear || f == Fx::StunLoop || f == Fx::Confuse; }
+bool IsLoop(Fx f) { return f == Fx::Fear || f == Fx::FearOld || f == Fx::StunLoop || f == Fx::Confuse; }
 
 float FxLength(Fx f) {
   switch (f) {
-    case Fx::Fear: return 1.5f;
+    case Fx::Fear:
+    case Fx::FearOld: return 1.5f;
     case Fx::Stun: return 0.967f;      // vim_mentstun emits 0.033..0.967 (1.97 s with its tail)
     case Fx::StunLoop: return 1.0f;    // vdr_mindhit03 "duration"
     case Fx::Blind: return 1.0f;       // vim_blinddeaf emits 0..1.0
@@ -220,6 +221,9 @@ void System::Stop(Fx fx, int32_t owner) {
       if (q.swirl && q.owner == owner && q.ttl > kShowFade) q.ttl = kShowFade;
   if (fx == Fx::Fear)
     for (Particle& q : p)
+      if (q.dread && q.owner == owner) q.ttl = std::min(q.ttl, kHauntEnd);
+  if (fx == Fx::FearOld)
+    for (Particle& q : p)
       if (q.haunt && q.owner == owner && q.life > q.age + kHauntEnd) q.life = q.age + kHauntEnd;
 }
 
@@ -247,6 +251,71 @@ void System::Emit(Instance& in, float t0, float t1) {
   const float h = kHeadM;
   switch (in.fx) {
     case Fx::Fear: {
+      // Small black skulls appear over the head one after another, each in its own fire, and sink past the body,
+      // left and right in turn, fading out on the way down; embers rise off the creature. Five or so show at a time.
+      constexpr float kEvery = 0.45f, kLife = 2.4f;  // s between two skulls, s one takes to the bottom
+      constexpr float kTop = 0.78f, kBottom = 0.35f;  // of its centre: over the head, over the feet
+      if (!in.fired) {
+        in.fired = true;
+        in.acc[0] = 1.0f;  // the first one at once
+      }
+      const int ns = Births(&in.acc[0], 1.0f / kEvery, t0, t1);
+      for (int i = 0; i < ns; ++i) {
+        const float side = in.acc[2] > 0 ? -1.0f : 1.0f;
+        in.acc[2] = in.acc[2] > 0 ? 0.0f : 1.0f;
+        const float x = side * r.Range(0.16f, 0.46f), y = r.Range(-0.2f, 0.05f);
+        const float size = r.Range(0.44f, 0.54f);  // of the cell; the skull in it is 3/4 as high
+        const float vz = (kBottom - (h + kTop)) / kLife;
+        const auto falling = [&](Particle* q) {
+          q->x = x, q->y = y, q->z = h + kTop;
+          q->vx = -0.05f * side, q->vz = vz;
+          q->life = kLife;
+          q->a1 = 0.0f;
+          q->fade_in = 0.25f;
+          q->hold = 0.35f;
+          q->dread = true;
+        };
+        for (int k = 0; k < 2; ++k) {  // its fire: two flames that stand on the jaw and stream up as it sinks
+          Particle& q = Add(o);
+          falling(&q);
+          q.x += (k ? 0.05f : -0.03f) * side;
+          q.z -= size * (k ? 0.40f : 0.46f);
+          q.size0 = size * (k ? 2.7f : 2.2f);
+          q.size1 = q.size0 * 1.1f;
+          q.a0 = k ? 0.8f : 0.95f;
+          q.strip = k ? kLickStrip : kFlameStrip;
+          q.base = true;
+          q.sframe = r.Range(0, 32);
+          q.sfps = 26;
+          q.rot = r.Range(-0.1f, 0.1f);
+          Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
+        }
+        Particle& q = Add(o);
+        falling(&q);
+        q.size0 = size, q.size1 = size * 0.85f;
+        q.a0 = 1.0f;
+        q.hold = 0.5f;  // black for longer than its fire is bright
+        q.fade_in = 0.15f;
+        q.strip = kSkullStrip;
+        Tint(&q, 0.13f, 0.10f, 0.09f, 0.13f, 0.10f, 0.09f);  // the bone's relief just shows in the black
+      }
+      const int ne = Births(&in.acc[1], 9.0f, t0, t1);
+      for (int i = 0; i < ne; ++i) {  // embers
+        Particle& q = Add(o);
+        BodyPoint(r, 0.42f, 0.7f, 2.3f, &q);
+        q.vx = r.Range(-0.15f, 0.15f), q.vz = r.Range(0.5f, 1.1f);
+        q.life = r.Range(0.5f, 0.9f);
+        q.size0 = 0.05f, q.size1 = 0.015f;
+        q.a1 = 0.0f;
+        q.hold = 0.4f;
+        q.cell = kStreak;
+        q.mode = 1;
+        q.dread = true;
+        Tint(&q, 1.0f, 0.7f, 0.28f, 0.85f, 0.18f, 0.02f);
+      }
+      break;
+    }
+    case Fx::FearOld: {
       // A spectral skull slams in over the head and hangs there as long as the fear lasts, bobbing and screaming,
       // in violet shadow flame; shadow streams off it and round the shoulders. Stop lets it tear apart.
       // At the NWN numbers it read too big over a PST sprite: everything runs at 60 % of them.
@@ -1307,7 +1376,8 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       if (q.haunt) {  // frames 4..8: the jaw opens and shuts; 9..19: it tears apart
         const float left = q.life - q.age;
         d.frame = left < kHauntEnd ? 9.0f + 10.0f * Clamp01(1 - left / kHauntEnd) : 6.0f - 2.0f * std::cos(q.age * 3.6f);
-      } else if (q.still) d.frame = q.sframe;
+      } else if (q.dread && q.strip == kSkullStrip) d.frame = 6.0f - 2.0f * std::cos(q.age * 4.4f);  // the same scream
+      else if (q.still) d.frame = q.sframe;
       else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(s.n));
       else d.frame = f * static_cast<float>(s.n - 1);
       d.mono = q.mono;
@@ -1318,8 +1388,9 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       d.layer = q.strip == kSmokeStrip || q.mode == 2 ? 0 : (q.strip == kSplatStrip || q.strip == kDripStrip || q.strip == kSkullStrip ||
                                                         q.strip == kChunkStrip) ? 3 : 1;
       out->push_back(d);
-      if (q.haunt) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
-        const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f), gone = Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1);
+      if (q.strip == kSkullStrip) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
+        const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f);
+        const float gone = q.haunt ? Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1) : 1.0f;
         const float c = std::cos(d.rot), s2 = std::sin(d.rot);
         for (float ex : {-0.17f, 0.04f}) {
           Quad e{};
@@ -1327,7 +1398,8 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
           e.x = d.x + ox * c - oy * s2, e.y = d.y + ox * s2 + oy * c;
           e.w = e.h = 0.17f * d.h;
           e.cell = kGlow;
-          e.r = 0.85f, e.g = 0.5f, e.b = 1.0f;
+          if (q.haunt) e.r = 0.85f, e.g = 0.5f, e.b = 1.0f;
+          else e.r = 1.0f, e.g = 0.42f, e.b = 0.08f;
           e.a = d.a * flick * gone;
           e.additive = true;
           e.layer = 3;
@@ -1417,6 +1489,14 @@ bool RuleOn(int i, const Toggles& on) {
 }
 }  // namespace
 
+// The loop rule `r` holds now; *other = the one it holds when the player prefers the other look (Count = none).
+static Fx LoopOf(const Rule& r, const Toggles& on, Fx* other) {
+  *other = Fx::Count;
+  if (r.loop != Fx::Fear) return r.loop;
+  *other = on.fear_old ? Fx::Fear : Fx::FearOld;
+  return on.fear_old ? Fx::FearOld : Fx::Fear;
+}
+
 uint32_t Watcher::Bits(int32_t id) const {
   const auto it = s_.find(id);
   return it == s_.end() ? 0 : it->second.bits;
@@ -1428,15 +1508,21 @@ void Watcher::Step(int32_t id, uint32_t state, double now, System* sys) {
   for (int i = 0; i < kRuleCount; ++i) {
     const Rule& r = kRules[i];
     const bool was = (s.bits & r.bit) != 0, is = (state & r.bit) != 0 && RuleOn(i, on);
+    Fx other;
+    const Fx loop = LoopOf(r, on, &other);
     if (is && !was) {
       if (r.impact != Fx::Count) sys->Start(r.impact, id);
-      if (r.loop != Fx::Count) sys->Start(r.loop, id);
+      if (loop != Fx::Count) sys->Start(loop, id);
       s.last[i] = now;
     } else if (is && r.loop == Fx::Count && repeat > 0 && now - s.last[i] >= repeat) {
       sys->Start(r.impact, id);
       s.last[i] = now;
     } else if (!is && was && r.loop != Fx::Count) {
-      sys->Stop(r.loop, id);
+      sys->Stop(loop, id);
+      if (other != Fx::Count) sys->Stop(other, id);
+    } else if (is && other != Fx::Count && sys->Active(other, id)) {  // the look was switched while it lasts
+      sys->Stop(other, id);
+      sys->Start(loop, id);
     }
     if (is) s.bits |= r.bit;
     else s.bits &= ~r.bit;

@@ -5,6 +5,9 @@
 //   g++ -std=c++17 -O1 -Isrc tools/strike_preview/strike_preview.cpp src/modules/gore/gore_logic.cpp \
 //       src/modules/statusfx/statusfx_logic.cpp -ldl -lX11 -lz -o build/strike_preview
 //   xvfb-run -s "-screen 0 1280x1024x24" build/strike_preview OUT.ppm [scale] [first] [rows] [bleeds] [angle]
+// Fear (statusfx Fx::Fear / Fx::FearOld) instead, one picture every STEP ms from START ms on, 8 to a row:
+//   ... build/strike_preview OUT.ppm fear|fearold [scale] [START] [STEP] [rows] [BACK.ppm]
+// BACK.ppm = a square picture drawn in every cell in place of the dummy (a creature's feet at 50 %, 80 % of it); its size is the cell's.
 // scale = screen px per area px (default 1.6). first, rows: which actions (0 = Cleave). bleeds 0: Lacerate, Rend, Flare and Fire Blast
 // as they look when those modules show nothing. angle = the blow's, radians, y down (0 = from the left). Run it in the repository (it reads data/*_atlas.bin).
 #include <dlfcn.h>
@@ -12,8 +15,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <vector>
 
 #include "engine/burst_shader.h"
@@ -32,7 +37,8 @@ using namespace pstf;
 
 namespace {
 constexpr float kMoments[] = {25, 70, 130, 210, 320, 450, 650, 900};  // ms after the hit
-constexpr int kCols = sizeof kMoments / sizeof *kMoments, kCell = 200, kW = kCols * kCell;
+constexpr int kCols = sizeof kMoments / sizeof *kMoments;
+int kCell = 200, kW = kCols * kCell;
 int kH = kCell;
 constexpr unsigned kQuads = 7, kBlend = 0x0BE2, kOne = 1, kSrcAlpha = 0x0302, kOneMinusSrcAlpha = 0x0303, kVertex = 0x8B31,
                    kFragment = 0x8B30, kCompile = 0x8B81, kLink = 0x8B82, kRgb = 0x1907, kUByte = 0x1401,
@@ -211,17 +217,71 @@ void DrawFire(unsigned sprite, unsigned strip, unsigned small, unsigned big, con
     gl.End();
   }
 }
+void DrawDummy(unsigned strip, float fx, float fy, float scale) {
+  gl.UseProgram(strip);
+  gl.BlendFunc(kSrcAlpha, kOneMinusSrcAlpha);
+  gl.Begin(kQuads);  // legs, body, arms, head
+  const auto limb = [&](float x1, float y1, float x2, float y2, float w, float g) {
+    gl.Color4f(g, g * 0.95f, g * 0.88f, 1);
+    for (int k = 0; k < 3; ++k) Strip(fx + x1 * scale, fy + y1 * scale, fx + x2 * scale, fy + y2 * scale, w * scale);
+  };
+  limb(-6, 1, -3, 30, 4, 0.20f), limb(7, 1, 3, 30, 4, 0.22f), limb(-9, 52, -13, 30, 3, 0.22f), limb(9, 52, 14, 31, 3, 0.24f);
+  limb(0, 28, 0, 54, 10, 0.26f), limb(0, 62, 0, 66, 6, 0.30f);
+  gl.End();
+}
 }  // namespace
+
+// The fear sheet's cell picture, bottom row first (as glDrawPixels takes it); the cells get its size.
+bool ReadBack(const char* path, std::vector<unsigned char>* back) {
+  std::ifstream f(path, std::ios::binary);
+  std::string magic;
+  int w = 0, h = 0, top = 0;
+  f >> magic >> w >> h >> top;
+  f.get();
+  if (magic != "P6" || w < 16 || w > 512 || h != w || top != 255)
+    return std::fprintf(stderr, "strike_preview: %s is not a square P6 picture\n", path), false;
+  const std::ptrdiff_t line = std::ptrdiff_t(w) * 3;
+  back->resize(size_t(line) * size_t(h));
+  for (int y = h - 1; y >= 0; --y) f.read(reinterpret_cast<char*>(back->data() + y * line), line);
+  kCell = w, kW = kCols * w;
+  return bool(f);
+}
+
+// The fear effect over time (usage at the top).
+int FearSheet(int argc, char** argv, const std::vector<unsigned char>& back, unsigned sprite, unsigned flame, unsigned small, unsigned big,
+              unsigned limbs) {
+  const float scale = argc > 3 ? float(std::atof(argv[3])) : 1.6f;
+  const int start = argc > 4 ? std::atoi(argv[4]) : 300, step = argc > 5 ? std::max(1, std::atoi(argv[5])) : 400;
+  statusfx::System sys;
+  sys.rng.s = 77u;
+  sys.Start(std::string(argv[2]) == "fearold" ? statusfx::Fx::FearOld : statusfx::Fx::Fear, 1);
+  int now = 0;
+  for (int k = 0; k < kH / kCell * kCols; ++k) {
+    for (; now < start + k * step; now += 5) sys.Update(0.005f);
+    const int x0 = kCell * (k % kCols), y0 = kH - kCell * (k / kCols + 1);
+    if (back.empty()) DrawDummy(limbs, float(x0) + kCell * 0.5f, float(y0) + kCell * 0.2f, scale);
+    else {
+      gl.UseProgram(0);
+      gl.RasterPos2f(float(x0) * 2 / kW - 1, float(y0) * 2 / float(kH) - 1);
+      gl.DrawPixels(kCell, kCell, kRgb, kUByte, back.data());
+    }
+    DrawFire(sprite, flame, small, big, sys, float(x0) + kCell * 0.5f, float(y0) + kCell * 0.2f, scale);
+  }
+  return 0;
+}
 
 int main(int argc, char** argv) {
   if (argc < 2) return std::fprintf(stderr, "usage: strike_preview OUT.ppm [scale] [first] [rows] [bleeds] [angle]\n"), 2;
+  const bool fear = argc > 2 && std::string(argv[2]).rfind("fear", 0) == 0;
   const int all = int(std::size(tbc::kStrikeLooks));
   const float scale = argc > 2 ? float(std::atof(argv[2])) : 1.6f;
   const int first = argc > 3 ? std::clamp(std::atoi(argv[3]), 0, all - 1) : 0;
   const int rows = std::clamp(argc > 4 ? std::atoi(argv[4]) : all, 1, all - first);
   const bool bleeds = argc <= 5 || std::atoi(argv[5]) != 0;
   const float blow = argc > 6 ? float(std::atof(argv[6])) : 0.0f;
-  kH = rows * kCell;
+  std::vector<unsigned char> back;
+  if (fear && argc > 7 && !ReadBack(argv[7], &back)) return 1;
+  kH = (fear ? std::clamp(argc > 6 ? std::atoi(argv[6]) : 1, 1, 8) : rows) * kCell;
   void* lib = dlopen("libGL.so.1", RTLD_NOW);
   if (!lib) return std::fprintf(stderr, "strike_preview: no libGL.so.1\n"), 1;
   gl.GetProc = reinterpret_cast<void* (*)(const unsigned char*)>(dlsym(lib, "glXGetProcAddressARB"));
@@ -267,22 +327,14 @@ int main(int argc, char** argv) {
   if (!strip || !burst || !blood || !sprite || !flame || !small || !big) return 1;
   const auto u = [&](const char* name) { return gl.GetUniformLocation(burst, name); };
   gl.Enable(kBlend);
-  for (int row = 0; row < rows; ++row) {
+  if (fear && FearSheet(argc, argv, back, sprite, flame, small, big, strip)) return 1;
+  for (int row = 0; row < rows && !fear; ++row) {
     const tbc::StrikeLook& l = tbc::kStrikeLooks[first + row];
     const bool elsewhere = l.by != tbc::StrikeBy::Burst && bleeds;
     const tbc::StrikeTone& tone = *l.tone;
     for (int col = 0; col < kCols; ++col) {
       const float ms = kMoments[col], fx = kCell * (col + 0.5f), fy = kH - kCell * float(row) - kCell * 0.80f;  // feet, y up
-      gl.UseProgram(strip);
-      gl.BlendFunc(kSrcAlpha, kOneMinusSrcAlpha);
-      gl.Begin(kQuads);  // the dummy: legs, body, arms, head
-      const auto limb = [&](float x1, float y1, float x2, float y2, float w, float g) {
-        gl.Color4f(g, g * 0.95f, g * 0.88f, 1);
-        for (int k = 0; k < 3; ++k) Strip(fx + x1 * scale, fy + y1 * scale, fx + x2 * scale, fy + y2 * scale, w * scale);
-      };
-      limb(-6, 1, -3, 30, 4, 0.20f), limb(7, 1, 3, 30, 4, 0.22f), limb(-9, 52, -13, 30, 3, 0.22f), limb(9, 52, 14, 31, 3, 0.24f);
-      limb(0, 28, 0, 54, 10, 0.26f), limb(0, 62, 0, 66, 6, 0.30f);
-      gl.End();
+      DrawDummy(strip, fx, fy, scale);
       const uint32_t seed = 77u + uint32_t(first + row) * 131u;
       const float size = tbc::StrikeScale(70), cy = fy + tbc::StrikeLift(70) * scale, r = l.radius * size * scale, angle = blow;
       if (elsewhere && l.by == tbc::StrikeBy::Blood) {

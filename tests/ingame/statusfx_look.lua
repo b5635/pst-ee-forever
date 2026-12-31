@@ -4,7 +4,7 @@
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'statusfx_look: ok|TEST FAIL' -Close -Timeout 300
 -- Shots: pst_forever/logs/sfxlook_<fx>_<k>.bmp (python -I tools/statusfx_sheet.py makes a contact sheet).
 local plan = {  -- effect, shot ticks after the start, ticks it runs
-  {'fear', {15, 35, 60, 90}, 100},
+  {'fear', {15, 35, 60, 90}, 100}, {'fearold', {15, 35, 60, 90}, 100},
   {'stun', {8, 20, 35, 55}, 70},
   {'stunloop', {15, 30, 45, 60}, 70},
   {'blind', {8, 18, 30, 45}, 70},

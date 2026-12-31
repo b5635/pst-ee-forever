@@ -514,7 +514,8 @@ const std::vector<Feature>& RawFeatures() {
       {"statusfx.enabled", "fx", "Status effect visuals",
        "Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.",
        Preview::Video, "statusfx", Need::None, "", Rec::Default, {{"statusfx.size", "Size", 25, 300, 5, "%"}},
-       {{"statusfx.fear", "Fear: a screaming skull over the head"},
+       {{"statusfx.fear", "Fear: burning black skulls sinking past the body"},
+        {"statusfx.fear_old", "Fear: the old look, one violet skull over the head"},
         {"statusfx.stun", "Stun: stars circling the head"},
         {"statusfx.paralysis", "Paralysis: a yellow glow"},
         {"statusfx.blind", "Blindness: glints round the head"},
@@ -525,7 +526,8 @@ const std::vector<Feature>& RawFeatures() {
         {"statusfx.resist_sound", "Spell resisted: a sound"}},
        "Each status gets its own effect while it lasts. Turn off the ones you don't want.\n"
        "\n"
-       "- Fear and horror: a violet skull screaming over the head.\n"
+       "- Fear and horror: small black skulls in flames that sink past the body and fade. The old violet skull is a "
+       "switch of its own.\n"
        "- Stun: a burst of lightning, then stars circling the head.\n"
        "- Paralysis: a yellow glow pulsing until it can move again.\n"
        "- Blindness: glints growing round the head.\n"
@@ -1547,6 +1549,7 @@ const std::vector<Dependency>& Dependencies() {
       {"gore.max_particles", {"gore.enabled"}},
       {"gore.crits", {"gore.custom_blood"}},
       {"statusfx.fear", {"statusfx.enabled"}},
+      {"statusfx.fear_old", {"statusfx.fear"}},
       {"statusfx.stun", {"statusfx.enabled"}},
       {"statusfx.paralysis", {"statusfx.enabled"}},
       {"statusfx.blind", {"statusfx.enabled"}},

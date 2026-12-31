@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // statusfx: which state plays which effect, the effects' timing (ported NWN emitter numbers), where they
 // draw, and which engine colour glows end.
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -51,7 +52,7 @@ TEST_CASE("statusfx: effect names round trip") {
   Fx f;
   CHECK(FxFromName("MANTLE", &f) && f == Fx::Mantle);
   CHECK(!FxFromName("pulse", &f));
-  CHECK(IsLoop(Fx::Fear) && IsLoop(Fx::StunLoop) && !IsLoop(Fx::Stun) && !IsLoop(Fx::Mantle));
+  CHECK(IsLoop(Fx::Fear) && IsLoop(Fx::FearOld) && IsLoop(Fx::StunLoop) && !IsLoop(Fx::Stun) && !IsLoop(Fx::Mantle));
   CHECK(IsLoop(Fx::Confuse) && !IsDamageFx(Fx::Confuse) && FxFromName("confuse", &f) && f == Fx::Confuse);
 }
 
@@ -171,9 +172,78 @@ TEST_CASE("statusfx: flipbook cells lie inside the atlas and do not overlap") {
   }
 }
 
-TEST_CASE("statusfx: fear = one skull that hangs over the head until the fear ends, then tears apart") {
+TEST_CASE("statusfx: fear = small black burning skulls that sink from over the head past the body and fade") {
   System s;
+  Anchor a;
   s.Start(Fx::Fear, 4);
+  Run(s, 0.05f);
+  CHECK(CountStrip(s, kSkullStrip) == 1);  // the first one with the fear
+  Run(s, 10.0f);
+  CHECK(CountStrip(s, kSkullStrip) >= 5 && CountStrip(s, kSkullStrip) <= 6);
+  std::vector<Quad> q;
+  s.Draw(4, a, &q);
+  const float ppm = PxPerMetre(a.head_px);
+  std::vector<Quad> skulls;
+  int flames = 0, eyes = 0;
+  bool left = false, right = false;
+  for (const Quad& d : q) {
+    if (d.strip == kFlameStrip || d.strip == kLickStrip) {
+      ++flames;
+      CHECK(!d.mono && d.r > d.b * 0.99f && d.r == 1.0f);  // fire in its own colours, never violet
+    }
+    if (d.strip == kNoStrip && d.cell == kGlow) {
+      ++eyes;
+      CHECK(d.additive && d.r > d.g && d.g > d.b);
+    }
+    if (d.strip != kSkullStrip) continue;
+    CHECK(d.r <= 0.15f && d.g <= 0.15f && d.b <= 0.15f);  // black
+    CHECK(d.h <= 0.54f * ppm + 0.01f);                 // smaller than the old one (0.75 m)
+    CHECK(d.frame >= 3.9f && d.frame <= 8.1f);         // whole, its jaw working
+    (d.x < a.x ? left : right) = true;
+    skulls.push_back(d);
+  }
+  CHECK(flames >= 10 && left && right);
+  CHECK(eyes >= 8 && eyes <= 2 * int(skulls.size()));
+  std::sort(skulls.begin(), skulls.end(), [](const Quad& m, const Quad& n) { return m.y < n.y; });
+  CHECK(skulls.front().y < a.y - 70 && skulls.back().y > a.y - 45);  // from over the head down to the waist and lower
+  const float clear = skulls.back().a;
+  for (size_t i = 2; i < skulls.size(); ++i) CHECK(skulls[i].a <= skulls[i - 1].a + 0.01f);  // the lower, the fainter
+  CHECK(clear < 0.4f);  // nearly gone at the bottom
+  // each one sinks: none is ever born lower than over the head or goes under the feet
+  for (const Particle& p : s.p)
+    if (p.strip == kSkullStrip) CHECK(p.vz < 0 && p.z > 0.3f && p.dread);
+  s.Stop(Fx::Fear, 4);
+  Run(s, 0.3f);
+  CHECK(CountStrip(s, kSkullStrip) > 0);  // they burn out, not cut off
+  Run(s, kHauntEnd);
+  CHECK(s.p.empty());
+}
+
+TEST_CASE("statusfx: the old fear look is a switch, also while the fear lasts") {
+  System s;
+  Watcher w;
+  CHECK(!w.on.fear_old);
+  w.Step(1, kStatePanic, 0, &s);
+  CHECK(s.Active(Fx::Fear, 1) && !s.Active(Fx::FearOld, 1));
+  w.on.fear_old = true;
+  w.Step(1, kStatePanic, 0.1, &s);
+  CHECK(!s.Active(Fx::Fear, 1) && s.Active(Fx::FearOld, 1));
+  w.on.fear_old = false;
+  w.Step(1, kStatePanic, 0.2, &s);
+  CHECK(s.Active(Fx::Fear, 1) && !s.Active(Fx::FearOld, 1));
+  w.Step(1, 0, 0.3, &s);
+  CHECK(!s.Active(Fx::Fear, 1) && !s.Active(Fx::FearOld, 1));
+  w.on.fear_old = true;
+  w.Step(1, kStatePanic, 0.4, &s);
+  CHECK(!s.Active(Fx::Fear, 1) && s.Active(Fx::FearOld, 1));
+  w.on.fear = false;  // no fear effect at all, in either look
+  w.Step(1, kStatePanic, 0.5, &s);
+  CHECK(!s.Active(Fx::Fear, 1) && !s.Active(Fx::FearOld, 1));
+}
+
+TEST_CASE("statusfx: the old fear = one skull that hangs over the head until the fear ends, then tears apart") {
+  System s;
+  s.Start(Fx::FearOld, 4);
   Run(s, 0.1f);
   CHECK(CountStrip(s, kSkullStrip) == 1);
   Run(s, 20.0f);
@@ -194,7 +264,7 @@ TEST_CASE("statusfx: fear = one skull that hangs over the head until the fear en
   for (const Quad& d : q)  // the shadow flame behind it too: nothing of fear draws at the old size
     if (d.strip == kFlameStrip || d.strip == kLickStrip) CHECK(d.h <= 2.2f * 0.6f * 1.15f * PxPerMetre(a.head_px) + 0.5f);
   CHECK(q.size() > 2 && q.back().additive && q.back().cell == kGlow);  // the eyes, over it
-  s.Stop(Fx::Fear, 4);
+  s.Stop(Fx::FearOld, 4);
   Run(s, 0.5f);
   q.clear();
   s.Draw(4, a, &q);
@@ -203,7 +273,7 @@ TEST_CASE("statusfx: fear = one skull that hangs over the head until the fear en
   CHECK(CountStrip(s, kSkullStrip) == 0);
   Run(s, 2.0f);
   CHECK(s.p.empty());
-  s.Start(Fx::Fear, 4);
+  s.Start(Fx::FearOld, 4);
   Run(s, 0.1f);
   s.Forget(4);
   CHECK(s.inst.empty() && s.p.empty());

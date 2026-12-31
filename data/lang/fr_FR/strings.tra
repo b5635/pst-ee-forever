@@ -1041,7 +1041,7 @@ Le sang et les éclats tombent au sol sous les créatures et y restent un moment
 @opt.statusfx.enabled.blurb = ~La peur, l'étourdissement, la cécité, le poison et le silence ont leurs propres effets au lieu d'une pulsation de couleur.~
 @opt.statusfx.enabled.details = ~Chaque état a son propre effet tant qu'il dure. Désactivez ceux dont vous ne voulez pas.
 
-- Peur et horreur : un crâne violet qui hurle au-dessus de la tête.
+- Peur et horreur : de petits crânes noirs en flammes qui descendent le long du corps et s'effacent. L'ancien crâne violet a son propre réglage.
 - Étourdissement : un éclair, puis des étoiles qui tournent autour de la tête.
 - Paralysie : une lueur jaune qui pulse jusqu'à ce que la créature puisse bouger.
 - Cécité : des scintillements qui grandissent autour de la tête.
@@ -1051,7 +1051,8 @@ Le sang et les éclats tombent au sol sous les créatures et y restent un moment
 
 Les autres lueurs colorées des sorts temporaires s'affichent un instant puis s'arrêtent, pour que personne ne reste vert pendant une minute.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Taille~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Peur : un crâne hurlant au-dessus de la tête~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Peur : des crânes noirs en feu qui descendent le long du corps~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Peur : l'ancien effet, un crâne violet au-dessus de la tête~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Étourdissement : des étoiles autour de la tête~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Paralysie : une lueur jaune~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Cécité : des scintillements autour de la tête~
@@ -1798,7 +1799,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.gore.crits = ~Les coups critiques gardent leur propre animation et reçoivent en plus une gerbe exagérée.~
 @ini.gore.linger = ~Secondes pendant lesquelles une tache ou des débris restent au sol ; taille des particules en pourcentage ; budget de particules.~
 @ini.gore.drips = ~Les créatures blessées qui saignent laissent couler du sang au sol sous 75 % de PV. Moins elles ont de PV, plus ça coule vite (d'une demi-goutte à 5 gouttes par seconde). Les os, le métal et les esprits ne saignent pas.~
-@ini.statusfx.enabled = ~Effets d'état dessinés comme visuels propres au lieu des pulsations de couleur du moteur : peur / horreur = un crâne violet qui hurle au-dessus de la tête tant que ça dure, étourdissement = des étoiles qui tournent autour de la tête après un éclair, cécité = des scintillements qui grandissent autour de la tête, poison = du venin qui coule de la poitrine, silence = des étincelles blanches qui tourbillonnent jusqu'à un éclat, et un manteau de plaques bleues autour d'une créature dont la résistance à la magie arrête un sort. Les autres lueurs colorées des sorts temporaires (confusion, raillerie, ...) s'affichent un instant puis s'arrêtent. Présentation seulement. 0 = original.~
+@ini.statusfx.enabled = ~Effets d'état dessinés comme visuels propres au lieu des pulsations de couleur du moteur : peur / horreur = de petits crânes noirs en flammes qui descendent le long du corps et s'effacent tant que ça dure, étourdissement = des étoiles qui tournent autour de la tête après un éclair, cécité = des scintillements qui grandissent autour de la tête, poison = du venin qui coule de la poitrine, silence = des étincelles blanches qui tourbillonnent jusqu'à un éclat, et un manteau de plaques bleues autour d'une créature dont la résistance à la magie arrête un sort. Les autres lueurs colorées des sorts temporaires (confusion, raillerie, ...) s'affichent un instant puis s'arrêtent. Présentation seulement. 0 = original.~
+@ini.statusfx.fear_old = ~La peur garde son ancien aspect : un crâne violet qui hurle au-dessus de la tête au lieu des petits crânes noirs.~
 @ini.statusfx.paralysis = ~Les créatures paralysées pulsent d'une lueur jaune jusqu'à ce qu'elles puissent bouger.~
 @ini.statusfx.confusion = ~Les créatures confuses ont des anneaux jaunes tournoyant au-dessus de la tête, portant des étoiles violettes, tant que dure la confusion, au lieu de la lueur colorée pulsante du sort.~
 @ini.statusfx.damage = ~Coups de dégâts : feu = une gerbe de feu, des flammes sur le corps, des braises et de la fumée ; feu magique = pareil avec une boule chauffée à blanc, des flammes dorées et sans fumée ; froid = des éclats de glace qui jaillissent, de la poudre de givre et de la brume ; froid magique = pareil avec des blocs de glace brisés ; électricité = des arcs qui parcourent le corps et des étincelles ; acide = il colle à la poitrine, coule et goutte ; poison = un nuage vert ; étourdissant = des scintillements violets. Les dégâts d'arme et magiques simples n'affichent rien. Ils grandissent avec les dégâts : moins de 5, c'est petit, 10 moyen, 20 ou plus l'effet complet.~

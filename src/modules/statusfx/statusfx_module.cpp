@@ -1283,6 +1283,7 @@ void LiveStatusFx(std::string_view id, int v) {
   bool ok = true;
   Toggles& t = g_watch.on;
   if (id == "statusfx.fear") t.fear = on;
+  else if (id == "statusfx.fear_old") t.fear_old = on;
   else if (id == "statusfx.stun") t.stun = on;
   else if (id == "statusfx.blind") t.blind = on;
   else if (id == "statusfx.poison") t.poison = on;
@@ -1305,6 +1306,7 @@ void LiveStatusFx(std::string_view id, int v) {
 void Install(const IniMap& ini) {
   Toggles on;
   on.fear = IniBool(ini, "statusfx.fear", true);
+  on.fear_old = IniBool(ini, "statusfx.fear_old", false);
   on.stun = IniBool(ini, "statusfx.stun", true);
   on.blind = IniBool(ini, "statusfx.blind", true);
   on.poison = IniBool(ini, "statusfx.poison", true);
@@ -1347,9 +1349,9 @@ void Install(const IniMap& ini) {
     dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
     dev::AddLuaFunction("PSTF_StatusFxPulseMask", &LuaPulseMask);
   }
-  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
+  Log("statusfx: installed (fear %d (old look %d) stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
       "glows %.0f s, repeat %.0f s, size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0, g_damage_light ? 1 : 0,
+      on.fear, on.fear_old, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0, g_damage_light ? 1 : 0,
       g_cut.cut_after, g_watch.repeat, g_sys.scale);
 }
 
@@ -1367,7 +1369,7 @@ void InstallStatusFx(const IniMap& ini) {
   if (g_on) Install(ini);
   else Log("statusfx: disabled in ini");
   RegisterLive("statusfx.enabled", &LiveEnabled);
-  for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence", "statusfx.confusion",
+  for (const char* id : {"statusfx.fear", "statusfx.fear_old", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence", "statusfx.confusion",
                          "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage", "statusfx.damage_light",
                          "statusfx.paralysis", "statusfx.resist", "statusfx.resist_sound"})
     RegisterLive(id, &LiveStatusFx);
