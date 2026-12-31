@@ -8,6 +8,8 @@ bone and metal, scaled down, put in a thin worn frame.
   PFBLOCK.BAM   graphics/move_block.jpg     shield with arrows
   PFWITHDR.BAM  graphics/move_withdraw.jpg  running legs
 
+The weapon actions (not wired into the game yet) come the same way from graphics/action_<name>.png: PFW*.BAM.
+
 64x64 (about the size the bar shows them at on a 1440p screen), frames 0 normal, 1 pressed/lit, 2 = 1, 3 disabled.
 
     python -I tools/make_move_bams.py [--preview OUT.png]
@@ -28,6 +30,12 @@ SS = 6     # the figure is aged at this many times its size
 EDGE = 3   # frame width
 PAD = 2    # black between the frame and the figure
 ICONS = {"PFTRIP": "trip", "PFSPRINT": "run", "PFBLOCK": "block", "PFWITHDR": "withdraw"}
+ICONS = {n: f"move_{p}.jpg" for n, p in ICONS.items()}
+# appended after the moves: an icon's place here seeds its wear, so the moves stay as they are
+ICONS.update({n: f"action_{p}.png" for n, p in {
+  "PFWCLEAV": "cleave", "PFWLACER": "lacerate", "PFWMIGHT": "mighty_strike", "PFWCONCS": "concussive_blow",
+  "PFWSUNDR": "sunder_armor", "PFWFLARE": "flare", "PFWFIREB": "fire_blast", "PFWCHOMP": "chomp", "PFWREND": "rend",
+  "PFWPRECS": "precise_strike", "PFWFLURR": "flurry_of_blows", "PFWSTEDY": "steady_shot", "PFWPIERC": "piercing_shot"}.items()})
 
 # shade 0..1 -> colour: the old bone and tarnished metal of the game's own interface
 BONE = ((0.0, (4, 3, 2)), (0.2, (38, 29, 20)), (0.45, (104, 86, 62)), (0.7, (172, 152, 116)), (1.0, (234, 220, 186)))
@@ -47,7 +55,7 @@ def cracks(n, cell, seed, width):
 def figure(name, seed):
   """The picture cut to a square round its figure, aged (old bone: soot in the hollows, stains, cracks, rust and
   verdigris) and scaled to what fits inside the frame."""
-  im = Image.open(ROOT / "graphics" / f"move_{name}.jpg").convert("RGB")
+  im = Image.open(ROOT / "graphics" / name).convert("RGB")
   ys, xs = np.nonzero(np.array(im.convert("L").filter(ImageFilter.GaussianBlur(3))) > 60)
   x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
   s = max(x1 - x0, y1 - y0)
@@ -103,7 +111,11 @@ def main():
     write_bam_v1(OUT / f"{n}.BAM", fr)
     print(n, (OUT / f"{n}.BAM").stat().st_size)
   if a.preview:
-    rows = np.concatenate([np.concatenate([fr[k] for fr in made.values()], 1) for k in (0, 1, 3)], 0)[..., :3]
+    # normal, lit and disabled, six icons a row
+    frames = list(made.values())
+    frames += [[np.zeros_like(frames[0][0])] * 4] * (-len(frames) % 6)
+    rows = np.concatenate([np.concatenate([fr[k] for fr in frames[i:i + 6]], 1)
+                           for k in (0, 1, 3) for i in range(0, len(frames), 6)], 0)[..., :3]
     Image.fromarray(rows).resize((rows.shape[1] * 4, rows.shape[0] * 4), Image.BICUBIC).save(a.preview)
 
 
