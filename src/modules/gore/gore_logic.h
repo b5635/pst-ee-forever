@@ -78,6 +78,7 @@ struct Particle {
   // chip's turn (it tumbles at `spin` rad/s while it flies) or the way a stain ran when the drop hit;
   // `stretch` (>= 1) is how long a stain ran (a fast drop leaves a streak) or how thin a chip is (> 1.5 = a splinter).
   float angle = 0, spin = 0, seed = 0, stretch = 1;
+  float wait = 0;      // s until it leaves the wound (Tear: one spurt after another)
   float drag = 0.8f;   // how fast the air slows a flying drop or chip along the floor, 1/s (a fine speck of blood: more)
   int32_t owner = -1;  // the sprite the hit or the bleed came from: its occlusion anchors the pixels
                        // (engine::CreatureDrawSlot); -1 = unknown, drawn ungated
@@ -116,6 +117,9 @@ class Particles {
   std::vector<Flash> flashes;
 
   void Hit(const HitEvent& e);
+  // Wounds torn open (Lacerate, Rend): one cut throws a curved sheet of drops that whips round with the blade, several one long jet
+  // each, one after the other. e.dir as for Hit; only for what bleeds.
+  void Tear(const HitEvent& e, int cuts);
   // One drop running off a wounded body: from `height` px above the feet (x, y), straight down, a small
   // stain where it lands. `owner` anchors the drop's occlusion to the bleeding creature.
   void Drip(float x, float y, float height, int32_t owner = -1);
@@ -158,6 +162,8 @@ Shape ShapeOf(const Particle& q);
 // Drops per second off the body: 0 at 75 % HP or more, then 0.5 rising to 5 toward 0 HP; 0 when dead
 // (hp <= 0) or max unknown.
 float DripRate(int hp, int max_hp);
+// The same with an open wound (core/bleeding.h: Lacerate, Rend): it drips at any health, and clearly more than without.
+float WoundDripRate(int hp, int max_hp, bool open_wound);
 // Per-creature drip clock: Step adds rate * dt and returns how many drops fall now (the remainder carries).
 struct DripClock {
   std::map<int32_t, float> acc;

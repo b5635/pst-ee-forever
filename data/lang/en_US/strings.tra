@@ -331,6 +331,38 @@ Action: 1 (the round's action)
 Duration: Until the start of the next turn
 
 The warrior forgoes the attacks remaining this round to parry. Each such attack becomes one block. When a melee attack would hit the warrior, a block is spent: the warrior rolls 1d20 + 4 against its own THAC0, as an attack against Armor Class 4. If that roll succeeds and the die equals or exceeds the attacker's own roll, the blow is turned aside harmlessly. A natural 1 always fails and a natural 20 always succeeds.~
+@move.act_head = ~Weapon action, by the weapon in hand
+Action: The first attack of the round
+Uses: 2 until the next rest~
+@move.act_left = ~{0} ({1} of 2 uses left)~
+@move.act_armed = ~{0} ready: attack a foe (click again to cancel)~
+@move.cleave = ~Cleave~
+@move.cleave_desc = ~One wide swing strikes the target and up to 3 enemies close to it. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.~
+@move.lacerate = ~Lacerate~
+@move.lacerate_desc = ~The attack deals its normal damage. If it hits, the target must save vs. death or bleed: it loses 2 hit points at the start of each of its next 2 rounds.~
+@move.mighty = ~Mighty Strike~
+@move.brutal_slam = ~Brutal Slam~
+@move.mighty_desc = ~If the attack hits, its damage is rolled twice and the higher result counts.~
+@move.concussive = ~Concussive Blow~
+@move.concussive_desc = ~The attack deals its normal damage. If it hits, the target must save vs. death or suffer a 2-point penalty to its THAC0 for 2 rounds.~
+@move.sunder = ~Sunder Armor~
+@move.sunder_desc = ~The attack deals its normal damage. If it hits, the target must save vs. death or suffer a 1-point penalty to its Armor Class for 2 rounds.~
+@move.flare = ~Flare~
+@move.flare_desc = ~The attack deals its normal damage. If it hits, the target must save vs. spell or suffer a 1-point penalty to its THAC0 for 3 rounds.~
+@move.fireblast = ~Fire Blast~
+@move.fireblast_desc = ~The attack deals its normal damage. If it hits, the target must save vs. spell or take 1d4 more points of fire damage.~
+@move.chomp = ~Chomp~
+@move.chomp_desc = ~If the bite hits, it deals 1d3 more points of damage.~
+@move.rend = ~Rend~
+@move.rend_desc = ~The bite deals its normal damage. If it hits, the target bleeds: it loses 1 hit point at the start of each of its next 2 rounds. There is no saving throw.~
+@move.precise = ~Precise Strike~
+@move.precise_desc = ~The attack is made with a +2 bonus to the attack roll.~
+@move.flurry = ~Flurry of Blows~
+@move.flurry_desc = ~The character gains one more attack this round, but every attack of the round is made at a -2 penalty to the attack roll.~
+@move.steady = ~Steady Shot~
+@move.steady_desc = ~The shot is made with a +2 bonus to the attack roll.~
+@move.piercing = ~Piercing Shot~
+@move.piercing_desc = ~The bolt passes through whoever stands in its way to the target, up to 3 creatures in all. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.~
 
 // ---- ct: combat text over creatures
 @ct.miss = ~Miss!~
@@ -855,6 +887,49 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 - They stay hidden for 3 rounds. After that the game rolls again every 3 rounds by its normal rules. In turn-based fights that's at the start of their turn.
 - In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.
 - Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in turn-based fights.~
+@opt.gameplay.weapon_actions.title = ~Weapon actions~
+@opt.gameplay.weapon_actions.blurb = ~Each kind of weapon gets two special attacks in turn-based fights, like in Baldur's Gate 3. You can use each one twice until you rest, and enemies use them too.~
+@opt.gameplay.weapon_actions.details = ~Pick one on the hotbar, then attack. It counts for the first attack of that round, and the attacks after it are normal. The number on the button shows the uses left. Each action has its own 2 uses.
+
+# Axes
+- Cleave: hits the target and up to 3 enemies close to it, for half damage each.
+- Lacerate: the target bleeds for 2 damage at the start of its next 2 rounds. A save vs. death avoids it.
+
+# Hammers
+- Mighty Strike: rolls the damage twice and takes the higher result.
+- Concussive Blow: a 2-point penalty to the target's THAC0 for 2 rounds. A save vs. death avoids it.
+
+# Clubs and maces
+- Sunder Armor: a 1-point penalty to the target's Armor Class for 2 rounds. A save vs. death avoids it.
+- Concussive Blow.
+
+# Dak'kon's blade and other swords
+- Cleave and Mighty Strike.
+
+# Daggers and punch daggers
+- Precise Strike: +2 to hit.
+- Lacerate.
+
+# Fists, fist weapons and Fall-from-Grace
+- Flurry of Blows: one more attack this round, but every attack is at -2 to hit.
+- Concussive Blow.
+
+# Ignus
+- Flare: a 1-point penalty to the target's THAC0 for 3 rounds. A save vs. spell avoids it.
+- Fire Blast: 1d4 more fire damage. A save vs. spell avoids it.
+
+# Morte
+- Chomp: 1d3 more damage.
+- Rend: the target bleeds for 1 damage at the start of its next 2 rounds. No save.
+
+# Nordom
+- Steady Shot: +2 to hit.
+- Piercing Shot: passes through up to 3 creatures on its way, for half damage each.
+
+# Creatures without weapons
+- Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature has, the more often it can: up to 3 times.
+
+Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~
 @opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on their level, class and what they are.~
 @opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, animals and constructs never do. Wererats only carry Thrice-Blind Charms.
@@ -1756,6 +1831,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
 @ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 5 seconds (1 lost turn in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
 @ini.gameplay.rogue_stealth = ~Rogues start fights hidden: as a fight starts, every thief in your party (fighter-thieves and the like too) tries to hide, as if it were dark and nobody had seen them yet. It's the game's own stealth roll with its best odds: a d100 minus 20 against the stealth skill. They stay hidden for 3 rounds or until they attack. Real time and turn-based. 0 = vanilla: they hide when you tell them to.~
+@ini.gameplay.weapon_actions = ~Weapon actions: in turn-based fights each kind of weapon has two special attacks, as in Baldur's Gate 3. You pick one on the hotbar before you attack, and it counts for the first attack of the round. Each action has 2 uses of its own until you rest; the savegame remembers them. Axe: Cleave, Lacerate. Hammer: Mighty Strike, Concussive Blow. Club and mace: Sunder Armor, Concussive Blow. Dak'kon's blade and other swords: Cleave, Mighty Strike. Dagger and punch dagger: Precise Strike, Lacerate. Fists, fist weapons and Fall-from-Grace: Flurry of Blows, Concussive Blow. Ignus: Flare, Fire Blast. Morte: Chomp, Rend. Nordom: Steady Shot, Piercing Shot. Enemies use them too. Needs [tbc] maneuvers. 0 = vanilla: weapons only make plain attacks.~
 @ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Wererats carry only Thrice-Blind Charms. Undead, fiends, animals and constructs never do. The table is on the Gameplay page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
 @ini.gameplay.enemy_items_chance = ~How often they carry items, in percent of the table: 100 = as it stands, 50 = half as often, 200 = twice as often.~
 @ini.gameplay.enemy_items_recover = ~The chance, in percent, that you can take an item an enemy was given and didn't use. The rest is lost with its owner. 0 = you never find any, 100 = always. Items from the original game are not affected.~

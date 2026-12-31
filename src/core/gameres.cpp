@@ -185,6 +185,7 @@ bool ParseItem(const std::vector<uint8_t>& d, ItemFacts* out) {
   const int32_t idn = static_cast<int32_t>(U32(d, 0x0C)), un = static_cast<int32_t>(U32(d, 0x08));
   out->name = idn >= 0 ? idn : un;
   out->name_unidentified = un >= 0 ? un : idn;
+  out->type = U16(d, 0x1C);
   out->icon = Str(d, 0x3A, 8);
   out->desc = static_cast<int32_t>(U32(d, 0x50));
   out->desc_identified = static_cast<int32_t>(U32(d, 0x54));

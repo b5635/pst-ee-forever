@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/flash_lights.h"
+#include "core/hit_fx.h"
 #include "core/inflate.h"
 #include "core/config.h"
 #include "core/live_options.h"
@@ -100,37 +101,6 @@ int g_mark_n = 0, g_mark_box[4] = {};  // creatures in the buffer this frame; un
 uint64_t g_pulse_marks = 0, g_pulse_frames = 0;
 uint64_t g_quads = 0, g_frames = 0, g_cut_glows = 0, g_blanked = 0, g_resists = 0, g_starts = 0;
 std::string g_last = "-";
-
-const char* kVs = R"(#version 130
-uniform vec2 u_target;
-out vec2 v_uv;
-out vec4 v_col;
-void main() {
-  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
-  v_uv = gl_MultiTexCoord0.xy;
-  v_col = gl_Color;
-}
-)";
-// The occlusion gate (issue #2, same as kFsStrip): u_occ holds, per pixel, the draw slot of the
-// frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
-// (u_owner, -1 = unknown) is in front of it, so venom stays behind a creature in front of its owner.
-const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
-uniform sampler2D u_tex;
-uniform sampler2D u_occ;
-uniform float u_owner;
-uniform int u_occ_on;
-in vec2 v_uv;
-in vec4 v_col;
-void main() {
-  vec4 t = texture(u_tex, v_uv);
-  if (WallHides()) discard;
-  if (u_occ_on == 1 && u_owner >= 0.0) {
-    float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
-    if (front > u_owner) discard;
-  }
-  gl_FragColor = vec4(t.rgb * v_col.rgb, t.a * v_col.a);
-}
-)";
 
 unsigned Compile(unsigned type, const char* src) {
   const unsigned s = g_gl.CreateShader(type);
@@ -318,7 +288,7 @@ bool SetUpGl() {
     Log("statusfx: drawing off, %s", g_why.c_str());
     return false;
   }
-  const unsigned p = Link(kVs, kFs), sp = Link(kVs, kFsStrip);
+  const unsigned p = Link(kSpriteVs, kSpriteFs), sp = Link(kSpriteVs, kFsStrip);
   if (!p || !sp) {
     g_why = "shader";
     Log("statusfx: drawing off, a shader does not build");
@@ -414,9 +384,47 @@ void FarDamage(int32_t, net::NetReader& r) {
   if (r.Done() && id != -1) OnDamage(id, bits, amount);
 }
 
+void ThrowLight(Fx fx, float x, float y, float power, double now) {
+  HitLight hl;
+  if (!g_damage_light || !DamageLight(fx, &hl)) return;
+  FlashLight f;
+  f.x = x;
+  f.y = y;
+  f.z = hl.z;
+  f.radius = hl.radius * PowerSize(power);
+  const float bright = std::min(1.2f, 0.4f + 0.6f * power);
+  f.r = hl.r * bright, f.g = hl.g * bright, f.b = hl.b * bright;
+  f.t0 = now;
+  f.attack = hl.attack;
+  f.decay = hl.decay;
+  f.flicker = hl.flicker;
+  PushFlash(f);
+  ++g_flashes;
+}
+
+// core/hit_fx.h: Ignus' Fire Blast and Flare land. They stand for the fire of the same blow (HandleHits leaves Burn out).
+bool ShowFire(int32_t id, bool blast) {
+  engine::SpriteInfo sp;
+  if (!g_on || !g_damage_on || (g_gl_tried && !g_prog) || !engine::GetSprite(id, &sp)) return false;
+  for (Instance& in : g_sys.inst)
+    if (in.owner == id && in.fx == Fx::Burn) in.stopping = true;
+  const Fx fx = blast ? Fx::Blast : Fx::Flare;
+  const float power = blast ? 1.5f : 1.0f;
+  g_sys.Start(fx, id, power);
+  Remember(id);
+  ++g_starts;
+  g_last = FxName(fx);
+  int x = sp.x, y = sp.y;
+  engine::InterpDrawPos(id, &x, &y);
+  ThrowLight(fx, float(x), float(y), power, double(plat::TickMs()) / 1000.0);
+  Log("statusfx: %X: %s", static_cast<unsigned>(id), FxName(fx));
+  return true;
+}
+
 // Damage hits -> their effects and light flashes.
 void HandleHits(uint64_t area, double now) {
-  for (const PendingHit& h : g_pending) {
+  for (PendingHit h : g_pending) {
+    if (g_sys.Active(Fx::Blast, h.id) || g_sys.Active(Fx::Flare, h.id)) h.bits &= ~0x8u;  // that fire is burning already
     engine::SpriteInfo sp;
     if (!engine::GetSprite(h.id, &sp) || sp.area != area) continue;
     Fx all[8];
@@ -434,26 +442,9 @@ void HandleHits(uint64_t area, double now) {
       if (in.owner == h.id && in.amount > h.amount && std::find(all, all + k, in.fx) != all + k) power = std::max(power, in.power);
     Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f%s", static_cast<unsigned>(h.id),
         h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
-    if (!g_damage_light) continue;
     int x = sp.x, y = sp.y;
     engine::InterpDrawPos(h.id, &x, &y);
-    for (int i = 0; i < n; ++i) {
-      HitLight hl;
-      if (!DamageLight(started[i], &hl)) continue;
-      FlashLight f;
-      f.x = float(x);
-      f.y = float(y);
-      f.z = hl.z;
-      f.radius = hl.radius * PowerSize(power);
-      const float bright = std::min(1.2f, 0.4f + 0.6f * power);
-      f.r = hl.r * bright, f.g = hl.g * bright, f.b = hl.b * bright;
-      f.t0 = now;
-      f.attack = hl.attack;
-      f.decay = hl.decay;
-      f.flicker = hl.flicker;
-      PushFlash(f);
-      ++g_flashes;
-    }
+    for (int i = 0; i < n; ++i) ThrowLight(started[i], float(x), float(y), power, now);
   }
   g_pending.clear();
 }
@@ -587,7 +578,7 @@ bool MarkBegin() {
       gl.FramebufferTexture2D(0x8D40, 0x8CE0, kTexture2D, *tex, 0);
       return gl.CheckFramebufferStatus(0x8D40) == 0x8CD5;
     };
-    if (!g_mask_prog && (g_mask_prog = Link(kVs, kPulseMaskFs)) != 0) {
+    if (!g_mask_prog && (g_mask_prog = Link(kSpriteVs, kPulseMaskFs)) != 0) {
       m_target = gl.GetUniformLocation(g_mask_prog, "u_target");
       m_tex = gl.GetUniformLocation(g_mask_prog, "u_tex");
     }
@@ -835,7 +826,7 @@ void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
   if (!g_pulse_prog) {
     if (g_pulse_tried) return;
     g_pulse_tried = true;
-    g_pulse_prog = Link(kVs, kPulseFs);
+    g_pulse_prog = Link(kSpriteVs, kPulseFs);
     if (!g_pulse_prog) {
       Log("statusfx: paralysis pulse off, the shader does not build");
       return;
@@ -1261,6 +1252,7 @@ bool DamagePart(bool on) {
   static bool in = false;
   if (on && !in && !(in = engine::InstallDamageListener(&OwnDamage))) return false;
   g_damage_on = on;
+  g_show_fire = &ShowFire;
   return true;
 }
 

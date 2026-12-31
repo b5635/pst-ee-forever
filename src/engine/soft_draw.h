@@ -34,6 +34,16 @@ struct SoftPuff {
 // Draws n puffs (normal alpha blend). False when GL is unavailable.
 bool DrawSoftPuffs(const SoftPuff* p, int n);
 
+// One weapon hit's burst of light (or blood), drawn whole by a shader: engine/burst_shader.h says what a..t mean.
+struct Burst {
+  float x, y, radius;  // area px
+  float a[4], b[4], c[4], t[4];
+  float hot[3], glow[3], deep[3];
+  int slot = -1;             // the owner's place in the occlusion map: creatures drawn after it hide the burst
+  float feet_x, feet_y;      // where the owner stands: the walls in front of that point hide it
+};
+bool DrawBursts(const Burst* b, int n);
+
 // The movement line: a ribbon along points a few px apart, drawn in one piece (no beads at the joints). A dark edge, a
 // soft glow of the point's colour, a thin bright core, and faint waves of light that run along it towards its end.
 struct PathPt {

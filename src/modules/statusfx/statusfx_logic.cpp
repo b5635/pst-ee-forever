@@ -13,7 +13,8 @@ namespace {
 constexpr float kPi = 3.14159265f;
 
 const char* const kNames[] = {"fear",     "stun",  "stunloop", "blind", "acid",    "sonic", "mantle", "confuse",
-                              "burn",     "spectral", "frost", "rime",  "shock", "corrode", "toxin", "daze"};
+                              "burn",     "spectral", "frost", "rime",  "shock", "corrode", "toxin", "daze",
+                              "blast",    "flare"};
 static_assert(sizeof(kNames) / sizeof(kNames[0]) == static_cast<size_t>(Fx::Count), "a name per effect");
 
 float Lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -142,7 +143,9 @@ float FxLength(Fx f) {
     case Fx::Mantle: return 0.833f;    // vim_cntmantle "impact"
     case Fx::Confuse: return 1.0f;     // one turn of the rings
     case Fx::Burn:
-    case Fx::Spectral: return 0.8f;
+    case Fx::Spectral:
+    case Fx::Blast: return 0.8f;
+    case Fx::Flare: return 0.6f;
     case Fx::Frost:
     case Fx::Rime: return 0.6f;
     case Fx::Shock: return 0.45f;
@@ -603,17 +606,21 @@ void System::Emit(Instance& in, float t0, float t1) {
       break;
     }
     case Fx::Burn:
-    case Fx::Spectral: {
+    case Fx::Spectral:
+    case Fx::Blast:
+    case Fx::Flare: {
       // Fire: a fireball bursts at the chest and rolls into black smoke, tall flames stand on the body for a
       // second, small ones lick off it, embers spray, the air shimmers, a heavy hit sends out a shock wave.
       // Magic fire: the same hit in other sprites: a white-hot ball that burns out without smoke, soft golden flames,
       // twinkling sparks that float up instead of embers that fall.
-      const bool magic = in.fx == Fx::Spectral;
+      // Blast: two more balls burst beside the first, small ones are thrown out of it with big sparks, always with the shock wave.
+      // Flare: no ball and no smoke: a blue flash, then a tall narrow jet of flame up the body with blue flames in it, embers shoot up.
+      const bool magic = in.fx == Fx::Spectral, blast = in.fx == Fx::Blast, flare = in.fx == Fx::Flare;
       const float P = in.power, grow = PowerSize(P);
       if (!in.fired) {
         in.fired = true;
         in.acc[0] = in.acc[1] = 0.99f;  // the first flames at once, however light the hit
-        if (P >= 0.6f) {  // a minor hit only licks and sparks
+        if (P >= 0.6f && !flare) {  // a minor hit only licks and sparks
         Particle& b = Add(o);
         b.z = 1.0f;
         b.vz = 0.3f;
@@ -635,13 +642,63 @@ void System::Emit(Instance& in, float t0, float t1) {
         }
         b.rot = r.Range(-0.5f, 0.5f);
         }
-        const int ne = Scaled(20, P, r);
+        for (int i = 0; blast && i < 2; ++i) {
+          Particle& b = Add(o);
+          b.x = (i ? 0.42f : -0.42f) * grow, b.z = 1.0f + (i ? 0.38f : -0.1f) * grow;
+          b.delay = 0.07f + 0.07f * static_cast<float>(i);
+          b.vz = 0.4f;
+          b.life = 0.7f;
+          b.size0 = 1.3f * grow, b.size1 = 1.8f * grow;
+          b.a0 = 1.0f, b.a1 = 0.0f;
+          b.hold = 0.5f;
+          b.strip = kBoomStrip;
+          b.rot = r.Range(0, 2 * kPi);
+        }
+        for (int i = 0; blast && i < 6; ++i) {  // smaller balls of fire thrown out of it
+          Particle& q = Add(o);
+          q.z = r.Range(0.9f, 1.2f);
+          const float th = 2 * kPi * (static_cast<float>(i) + r.Next() * 0.7f) / 6.0f, v = r.Range(2.2f, 3.6f);
+          q.vx = std::cos(th) * v, q.vy = std::sin(th) * v, q.vz = r.Range(0.6f, 2.0f);
+          q.gz = -2.5f, q.drag = 1.6f;
+          q.delay = r.Range(0.02f, 0.10f);
+          q.life = r.Range(0.4f, 0.65f);
+          q.size0 = r.Range(0.35f, 0.55f) * grow, q.size1 = q.size0 * 1.7f;
+          q.a0 = 1.0f, q.a1 = 0.0f;
+          q.hold = 0.45f;
+          q.strip = kBoomStrip;
+          q.rot = r.Range(0, 2 * kPi);
+        }
+        for (int i = 0; blast && i < 9; ++i) {  // and sparks big enough to follow
+          Particle& q = Add(o);
+          BodyPoint(r, 0.1f, 0.9f, 1.3f, &q);
+          const float th = r.Range(0, 2 * kPi), v = r.Range(3.0f, 5.5f);
+          q.vx = std::cos(th) * v, q.vy = std::sin(th) * v, q.vz = r.Range(1.0f, 3.8f);
+          q.gz = -8.0f;
+          q.floor = true;
+          q.life = r.Range(0.6f, 0.95f);
+          q.size0 = 0.17f, q.size1 = 0.05f;
+          Tint(&q, 1.0f, 0.85f, 0.5f, 1.0f, 0.28f, 0.03f);
+          q.cell = kStreak;
+          q.mode = 1;
+        }
+        if (flare) {
+          in.acc[0] = 3.2f, in.acc[3] = 4.2f;  // it is there with the hit
+          Particle& b = Add(o);
+          b.z = 1.0f;
+          b.life = 0.28f;
+          b.size0 = 0.9f * grow, b.size1 = 1.5f * grow;
+          b.a0 = 0.9f, b.a1 = 0.0f;
+          Tint(&b, 0.75f, 0.85f, 1.0f, 0.15f, 0.3f, 1.0f);
+          b.cell = kBurst;
+          b.rot = r.Range(0, 2 * kPi);
+        }
+        const int ne = Scaled(flare ? 26.0f : 20.0f, P, r);
         for (int i = 0; i < ne; ++i) {  // embers
           Particle& q = Add(o);
           BodyPoint(r, 0.15f, 0.7f, 1.3f, &q);
           float dx, dy, dz;
-          Direction(r, kPi * 0.42f, &dx, &dy, &dz);
-          const float v = r.Range(1.4f, 3.4f);
+          Direction(r, kPi * (flare ? 0.12f : 0.42f), &dx, &dy, &dz);
+          const float v = flare ? r.Range(2.0f, 5.0f) : r.Range(1.4f, 3.4f) * (blast ? 1.35f : 1.0f);
           q.vx = dx * v, q.vy = dy * v, q.vz = dz * v;
           q.gz = -3.0f;
           q.drag = 0.8f;
@@ -649,6 +706,7 @@ void System::Emit(Instance& in, float t0, float t1) {
           q.size0 = 0.07f;
           q.size1 = 0.02f;
           Tint(&q, 1.0f, 0.75f, 0.3f, 0.85f, 0.18f, 0.02f);
+          if (flare && i % 3 == 0) Tint(&q, 0.6f, 0.8f, 1.0f, 0.12f, 0.3f, 1.0f);
           q.cell = kStreak;
           q.mode = 1;
           if (magic) {
@@ -673,7 +731,7 @@ void System::Emit(Instance& in, float t0, float t1) {
         Tint(&g, 1.0f, 0.45f, 0.12f, 1.0f, 0.3f, 0.06f);
         g.cell = kGlow;
         Warped(&Add(o), WarpKind::Haze, 0, 1.45f, 1.4f, 1.9f * grow, 2.3f * grow, std::min(1.0f, P));
-        if (P >= 1.5f) Warped(&Add(o), WarpKind::Shock, 0, 0.9f, 0.4f, 4.0f * grow, 4.0f * grow, 0.8f);
+        if (blast || (P >= 1.5f && !flare)) Warped(&Add(o), WarpKind::Shock, 0, 0.9f, 0.4f, 4.0f * grow, 4.0f * grow, 0.8f);
       }
       const int nt = Births(&in.acc[0], 8.0f * P, t0, t1, 0.0f, 0.45f);
       for (int i = 0; i < nt; ++i) {  // standing flames
@@ -691,6 +749,29 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.sfps = 26;
         q.rot = r.Range(-0.12f, 0.12f);
         Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
+        if (flare) {  // taller, and it lets go at once
+          q.x *= 0.45f, q.y *= 0.45f;
+          q.size0 = r.Range(2.2f, 2.9f) * grow, q.size1 = q.size0 * 1.35f;
+          q.vz = r.Range(0.5f, 1.1f);
+          q.life = r.Range(0.45f, 0.7f);
+          q.fade_in = 0.03f;
+          q.strip = i % 2 ? kFlameStrip : kLickStrip;
+        }
+      }
+      const int nb = flare ? Births(&in.acc[3], 16.0f * P, t0, t1, 0.0f, 0.5f) : 0;
+      for (int i = 0; i < nb; ++i) {  // blue flames at its heart
+        Particle& q = Add(o);
+        BodyPoint(r, 0.3f, 0.0f, 0.9f, &q);
+        q.vz = r.Range(0.3f, 0.8f);
+        q.life = r.Range(0.4f, 0.6f);
+        q.size0 = r.Range(1.0f, 1.6f) * grow, q.size1 = q.size0 * 1.1f;
+        q.a0 = 0.8f, q.a1 = 0.0f;
+        q.fade_in = 0.03f, q.hold = 0.4f;
+        q.strip = kLickStrip;
+        q.base = true, q.mono = true;
+        q.sframe = r.Range(0, 32), q.sfps = 30;
+        q.rot = r.Range(-0.25f, 0.25f);
+        Tint(&q, 0.16f, 0.42f, 1.0f, 0.10f, 0.16f, 0.9f);
       }
       const int nl = Births(&in.acc[1], 14.0f * P, t0, t1, 0.1f, 0.75f);
       for (int i = 0; i < nl; ++i) {  // small ones that let go and rise
@@ -710,7 +791,7 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.rot = r.Range(-0.3f, 0.3f);
         Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
       }
-      const int ns = magic ? 0 : Births(&in.acc[2], 9.0f * P, t0, t1, 0.25f, 0.75f);
+      const int ns = magic || flare ? 0 : Births(&in.acc[2], 9.0f * P, t0, t1, 0.25f, 0.75f);
       for (int i = 0; i < ns; ++i) {  // soot
         Particle& q = Add(o);
         BodyPoint(r, 0.2f, 1.2f, 1.7f, &q);
@@ -1410,6 +1491,8 @@ float DamagePower(int amount) {
 bool DamageLight(Fx f, HitLight* out) {
   switch (f) {
     case Fx::Burn: *out = {1.0f, 0.52f, 0.18f, 210, 45, 0.05f, 1.2f, 1}; return true;
+    case Fx::Blast: *out = {1.0f, 0.52f, 0.18f, 260, 45, 0.03f, 1.2f, 1}; return true;
+    case Fx::Flare: *out = {0.85f, 0.55f, 0.45f, 190, 55, 0.04f, 0.9f, 1}; return true;
     case Fx::Spectral: *out = {1.0f, 0.6f, 0.24f, 230, 45, 0.05f, 1.2f, 1}; return true;
     case Fx::Frost: *out = {0.55f, 0.78f, 1.0f, 170, 40, 0.03f, 0.55f, 0}; return true;
     case Fx::Rime: *out = {0.55f, 0.78f, 1.0f, 190, 40, 0.03f, 0.9f, 0}; return true;

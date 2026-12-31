@@ -84,11 +84,12 @@ def figure(name, seed):
   return np.array(c.filter(ImageFilter.UnsharpMask(0.8, 90, 0)), np.float64)
 
 
-def icon(name, seed):
+def icon(fig, seed):
+  """The four frames of a button round a figure (SIZE minus frame and padding, RGB floats)."""
   y, x = np.mgrid[0:SIZE, 0:SIZE]
   f = np.array((10, 8, 6)) * (1.6 * grain(SIZE, SIZE, seed + 7, ((2, 0.5), (9, 0.5))) - 0.2)[..., None]
   m = EDGE + PAD
-  f[m:-m, m:-m] = np.maximum(f[m:-m, m:-m], figure(name, seed))
+  f[m:-m, m:-m] = np.maximum(f[m:-m, m:-m], fig)
   d = np.minimum(np.minimum(x, SIZE - 1 - x), np.minimum(y, SIZE - 1 - y))
   lit = np.minimum(x, y) < np.minimum(SIZE - 1 - x, SIZE - 1 - y)  # top and left catch the light
   wear = grain(SIZE, SIZE, seed + 11, ((2, 0.45), (6, 0.55)))
@@ -106,7 +107,7 @@ def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--preview")
   a = ap.parse_args()
-  made = {n: icon(p, 100 + 200 * i) for i, (n, p) in enumerate(ICONS.items())}
+  made = {n: icon(figure(p, 100 + 200 * i), 100 + 200 * i) for i, (n, p) in enumerate(ICONS.items())}
   for n, fr in made.items():
     write_bam_v1(OUT / f"{n}.BAM", fr)
     print(n, (OUT / f"{n}.BAM").stat().st_size)
