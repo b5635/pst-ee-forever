@@ -118,6 +118,8 @@
 @win.sample_play = ~Tocar~
 @win.vanilla = ~Original~
 @win.with_mod = ~Com Planescape: Torment Forever~
+@win.flat_fog = ~Neblina plana~
+@win.volumetric_fog = ~Neblina volumétrica~
 @win.details = ~Detalhes~
 @win.changed = ~Alterado~
 @win.tech_note = ~Nota técnica~
@@ -1020,6 +1022,12 @@ Cada um substitui a luz genérica embutida na área naquele ponto, para nada ser
 
 A quantidade depende do lugar. A Colmeia tem um pouco, o labirinto de Ravel tem muita, e casas e lojas não têm nenhuma.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Força~
+@opt.atmosphere.volumetric.title = ~Neblina volumétrica~
+@opt.atmosphere.volumetric.blurb = ~A neblina no chão tem profundidade. Tochas e magias brilham dentro dela, e paredes e pessoas projetam sombras através dela.~
+@opt.atmosphere.volumetric.details = ~Só aparece onde há neblina no chão, e principalmente à noite perto de uma luz.
+
+Exige um pouco da placa de vídeo. Se o jogo ficar lento em lugares com neblina, desligue e a neblina plana volta.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Luz na neblina~
 @opt.atmosphere.haze.title = ~Névoa~
 @opt.atmosphere.haze.blurb = ~Uma névoa fina paira no ar, um pouco mais densa ao longe, e brilha de leve ao redor de lâmpadas e magias.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Força~
@@ -1811,6 +1819,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.lighting.debug = ~0 iluminado, 1 só o buffer de luz, 2 ida e volta (copiar + desenhar de volta, deve ser idêntico pixel a pixel), 3 atenuação, 4 desligado, 5 máscara emissiva (vermelho) + brilho difuso (verde), 6 criaturas (violeta), manchas de sombra do motor (verde), sombras principais (amarelo).~
 @ini.atmosphere.haze = ~Névoa: um véu fino de ar sobre a cena, mais denso perto da borda distante (de cima) da vista. Ela se ilumina ao redor de lâmpadas e magias, e sobe fumaça das chamas. Move-se devagar e para quando o jogo está pausado. Força em porcentagem.~
 @ini.atmosphere.ground_fog = ~Neblina no chão: neblina baixa que corre pelo chão, então as criaturas ficam nela até os joelhos. Ela pega a luz de tochas e magias e fica mais densa à noite. Ruas, criptas, cavernas e labirintos têm, casas e lojas não. Quanto cada área tem das duas: pst_forever\assets\lighting\fog.tsv. Força em porcentagem.~
+@ini.atmosphere.volumetric = ~Neblina volumétrica: a neblina no chão tem profundidade. Cada lâmpada e cada magia a ilumina de onde está, e paredes e criaturas projetam sombras através dela. Exige um pouco da placa de vídeo. 0 = a neblina plana. A segunda chave é o quanto lâmpadas e magias a iluminam, em porcentagem.~
 @ini.atmosphere.rain = ~Chuva nas ruas de Sigil, de vez em quando: cai na frente de paredes e criaturas, respinga no chão aberto, molha a pedra e depois a deixa secar devagar. O chão sob um arco fica seco. É só imagem e som: nada muda nas regras. Quais áreas têm chuva: a última coluna de pst_forever\assets\lighting\fog.tsv. No multijogador, o jogo do anfitrião decide quando chove. Força em porcentagem.~
 @ini.atmosphere.rain_chance = ~Com que frequência: porcentagem dos períodos de três horas do dia que têm uma chuva de 5 a 10 minutos. 35 = cerca de um sexto do tempo.~
 @ini.atmosphere.rain_sound = ~Volume da chuva em porcentagem, 0 = mudo.~

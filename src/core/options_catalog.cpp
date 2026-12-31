@@ -479,6 +479,13 @@ const std::vector<Feature>& RawFeatures() {
        "night, and it stands still while the game is paused.\n"
        "\n"
        "How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none."},
+      {"atmosphere.volumetric", "atmosphere", "Volumetric fog",
+       "The ground fog has depth. Torches and spells glow inside it, and walls and people cast shadows through it.",
+       Preview::Compare, "volumetric_fog", Need::LightingData, "", Rec::Default,
+       {{"atmosphere.volumetric_light", "Light in the fog", 0, 200, 5, "%"}}, {},
+       "It only shows where there is ground fog, and most of all at night near a light.\n"
+       "\n"
+       "It takes some graphics card time. If the game runs slowly in foggy places, switch it off and you get the flat fog back."},
       {"atmosphere.haze", "atmosphere", "Haze",
        "A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.",
        Preview::Compare, "haze",
@@ -1510,6 +1517,7 @@ const std::vector<Dependency>& Dependencies() {
       {"atmosphere.haze", {"lighting.enabled"}},
       {"atmosphere.rain", {"lighting.enabled"}},
       {"atmosphere.ground_fog", {"lighting.enabled"}},
+      {"atmosphere.volumetric", {"atmosphere.ground_fog"}},
       {"lighting.debug", {"lighting.enabled"}},
       {"lighting.light_gain", {"lighting.baked_lights"}},
       {"lighting.night_level", {"lighting.day_night"}},
@@ -1560,6 +1568,7 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.atmosphere_strength", {"lighting.atmosphere"}},
       {"atmosphere.haze_strength", {"atmosphere.haze"}},
       {"atmosphere.ground_fog_strength", {"atmosphere.ground_fog"}},
+      {"atmosphere.volumetric_light", {"atmosphere.volumetric"}},
       {"gore.custom_blood", {"gore.enabled"}},
       {"gore.drips", {"gore.enabled"}},
       {"gore.linger", {"gore.enabled"}},

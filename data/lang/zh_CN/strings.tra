@@ -118,6 +118,8 @@
 @win.sample_play = ~播放~
 @win.vanilla = ~原版~
 @win.with_mod = ~使用 Planescape: Torment Forever~
+@win.flat_fog = ~平面雾~
+@win.volumetric_fog = ~体积雾~
 @win.details = ~详情~
 @win.changed = ~已更改~
 @win.tech_note = ~技术说明~
@@ -1020,6 +1022,12 @@
 
 雾的多少因地而异。巢穴有一些，解谜者的迷宫有很多，房屋和商店里没有。~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~强度~
+@opt.atmosphere.volumetric.title = ~体积雾~
+@opt.atmosphere.volumetric.blurb = ~地面雾有了纵深。火把和法术在雾中发光，墙壁和人物在雾里投下影子。~
+@opt.atmosphere.volumetric.details = ~只在有地面雾的地方才看得到，夜里靠近光源时最明显。
+
+会占用一些显卡性能。如果游戏在有雾的地方变慢，关掉它就会恢复成平面雾。~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~雾中的光~
 @opt.atmosphere.haze.title = ~薄雾~
 @opt.atmosphere.haze.blurb = ~空气中弥漫着薄雾，远处稍浓，在灯火和法术周围泛着柔和的光。~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~强度~
@@ -1811,6 +1819,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.lighting.debug = ~0 光照，1 仅光照缓冲，2 往返（复制 + 画回，必须逐像素一致），3 衰减，4 关闭，5 发光遮罩（红）+ 泛光（绿），6 生物（紫）、引擎阴影圆斑（绿）、主影子（黄）。~
 @ini.atmosphere.haze = ~薄雾：笼罩场景的一层薄薄的空气，越靠近视野远端（上方）越浓。灯火和法术周围会变亮，火焰上方有烟升起。它缓慢飘动，游戏暂停时停止。强度以百分比计。~
 @ini.atmosphere.ground_fog = ~地面雾：在地面上飘动的低雾，生物站在其中，雾没到膝盖。它会映出火把和法术的光，夜里更浓。街道、墓穴、洞穴和迷宫有雾，房屋和商店没有。每个区域两者各有多少：pst_forever\assets\lighting\fog.tsv。强度以百分比计。~
+@ini.atmosphere.volumetric = ~体积雾：地面雾有纵深。每盏灯和每个法术都从自己所在的位置照亮它，墙壁和生物在雾里投下影子。会占用一些显卡性能。0 = 平面雾。第二个键是灯和法术照亮雾的程度，以百分比计。~
 @ini.atmosphere.rain = ~印记城街道上偶尔下的雨：雨落在墙和生物前面，在露天地面上溅开，打湿石头，之后慢慢变干。拱门下的地面保持干燥。只有画面和声音：规则没有任何变化。哪些区域会下雨：见 pst_forever\assets\lighting\fog.tsv 的最后一列。多人游戏中由主机的游戏决定何时下雨。强度以百分比计。~
 @ini.atmosphere.rain_chance = ~频率：一天中每三小时为一段，有 5 到 10 分钟阵雨的时段所占的百分比。35 = 大约六分之一的时间。~
 @ini.atmosphere.rain_sound = ~雨声的音量百分比，0 = 静音。~

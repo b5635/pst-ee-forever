@@ -118,6 +118,8 @@
 @win.sample_play = ~재생~
 @win.vanilla = ~원본~
 @win.with_mod = ~Planescape: Torment Forever 적용~
+@win.flat_fog = ~평면 안개~
+@win.volumetric_fog = ~입체 안개~
 @win.details = ~자세히~
 @win.changed = ~변경됨~
 @win.tech_note = ~기술 참고~
@@ -1020,6 +1022,12 @@ HD 버전이 없는 생물은 그대로입니다. HD 생물 다운로드가 필�
 
 양은 장소마다 다릅니다. 벌통에는 조금, 래벌의 미로에는 많이 있고, 집과 상점에는 없습니다.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~세기~
+@opt.atmosphere.volumetric.title = ~입체 안개~
+@opt.atmosphere.volumetric.blurb = ~바닥 안개에 깊이가 생깁니다. 횃불과 주문이 안개 속에서 빛나고, 벽과 사람이 안개에 그림자를 드리웁니다.~
+@opt.atmosphere.volumetric.details = ~바닥 안개가 있는 곳에서만 보이며, 밤에 빛 가까이에서 가장 잘 보입니다.
+
+그래픽 카드를 조금 더 씁니다. 안개 낀 곳에서 게임이 느려지면 끄세요. 그러면 평면 안개로 돌아갑니다.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~안개 속의 빛~
 @opt.atmosphere.haze.title = ~연무~
 @opt.atmosphere.haze.blurb = ~옅은 연무가 공기 중에 떠 있습니다. 먼 곳은 조금 더 짙고, 등불과 주문 주위에서 은은하게 빛납니다.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~세기~
@@ -1811,6 +1819,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.lighting.debug = ~0 조명 적용, 1 빛 버퍼만, 2 왕복(복사 + 되그리기, 픽셀까지 같아야 함), 3 감쇠, 4 끔, 5 발광 마스크(빨강) + 블룸(초록), 6 생물(보라), 엔진 그림자 얼룩(초록), 주광 그림자(노랑).~
 @ini.atmosphere.haze = ~연무: 장면을 덮는 얇은 공기층으로, 화면의 먼 쪽(위쪽) 가장자리로 갈수록 짙어집니다. 등불과 주문 주위에서 밝아지고, 불꽃에서는 연기가 피어오릅니다. 천천히 흐르며 게임을 일시 정지하면 멈춥니다. 세기는 퍼센트.~
 @ini.atmosphere.ground_fog = ~바닥 안개: 바닥 위를 흐르는 낮은 안개로, 생물이 무릎까지 잠깁니다. 횃불과 주문의 빛을 받고 밤에는 짙어집니다. 거리, 지하 묘지, 동굴, 미로에는 있고 집과 상점에는 없습니다. 지역별 연무와 안개의 양: pst_forever\assets\lighting\fog.tsv. 세기는 퍼센트.~
+@ini.atmosphere.volumetric = ~입체 안개: 바닥 안개에 깊이가 있습니다. 모든 등불과 주문이 자기 위치에서 안개를 비추고, 벽과 생물이 안개에 그림자를 드리웁니다. 그래픽 카드를 조금 더 씁니다. 0 = 평면 안개. 두 번째 키는 등불과 주문이 안개를 비추는 정도이며 단위는 퍼센트입니다.~
 @ini.atmosphere.rain = ~시길 거리에 가끔 내리는 비: 벽과 생물 앞으로 떨어지고, 트인 바닥에서 튀며, 돌을 적시고 그친 뒤 천천히 마르게 합니다. 아치 아래의 바닥은 젖지 않습니다. 화면과 소리뿐이며 규칙은 바뀌지 않습니다. 비가 오는 지역: pst_forever\assets\lighting\fog.tsv의 마지막 열. 멀티플레이에서는 호스트의 게임이 비가 올 때를 정합니다. 세기는 퍼센트입니다.~
 @ini.atmosphere.rain_chance = ~빈도: 하루를 세 시간씩 나눈 구간 중 5-10분짜리 소나기가 오는 구간의 퍼센트. 35 = 전체 시간의 약 6분의 1.~
 @ini.atmosphere.rain_sound = ~빗소리 음량(퍼센트), 0 = 무음.~

@@ -36,6 +36,8 @@ Helpers for the recordings:
   small, since nothing else in the picture has time to move.
 - `tests/ingame/hires_effects.lua` (with `tbc.combat_text=0`, `tbc.save_banner=0` so no text covers the effect) for HD effects:
   pick a tick where both shots show the same animation frame.
+- `tests/ingame/cfg_air.lua`: fog and haze off and on, or (`volumetric = true`) the flat fog against the volumetric one. `fire = 'IGNUS'` puts
+  him on the spot with the party round him, for the light in the fog.
 - HD portraits are built from the game files and the HD MOS files directly (`tools/hires/portraits.py`), no game run.
 - The menu title: `python -I tools/make_menu_title.py --preview build/cfgshots/menu_title.png`.
 

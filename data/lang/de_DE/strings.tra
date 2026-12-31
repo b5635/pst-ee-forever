@@ -118,6 +118,8 @@
 @win.sample_play = ~Abspielen~
 @win.vanilla = ~Original~
 @win.with_mod = ~Mit Planescape: Torment Forever~
+@win.flat_fog = ~Flacher Nebel~
+@win.volumetric_fog = ~Volumetrischer Nebel~
 @win.details = ~Details~
 @win.changed = ~Geändert~
 @win.tech_note = ~Technischer Hinweis~
@@ -1020,6 +1022,12 @@ Jede ersetzt das allgemeine Licht, das an dieser Stelle ins Gebiet eingebacken i
 
 Wie viel es gibt, hängt vom Ort ab. Der Stock hat etwas, Ravels Irrgang viel, Häuser und Läden haben keinen.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Stärke~
+@opt.atmosphere.volumetric.title = ~Volumetrischer Nebel~
+@opt.atmosphere.volumetric.blurb = ~Der Bodennebel hat Tiefe. Fackeln und Zauber glühen darin, und Wände und Leute werfen Schatten hindurch.~
+@opt.atmosphere.volumetric.details = ~Man sieht es nur, wo Bodennebel liegt, und am meisten nachts in der Nähe eines Lichts.
+
+Es kostet etwas Leistung der Grafikkarte. Wenn das Spiel an nebligen Orten langsam läuft, schalte es aus, dann ist der flache Nebel wieder da.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Licht im Nebel~
 @opt.atmosphere.haze.title = ~Dunst~
 @opt.atmosphere.haze.blurb = ~Ein feiner Dunst hängt in der Luft, in der Ferne etwas dichter, und leuchtet sanft um Lampen und Zauber.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Stärke~
@@ -1811,6 +1819,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.lighting.debug = ~0 beleuchtet, 1 nur Lichtpuffer, 2 Rundweg (kopieren + zurückzeichnen, muss pixelgleich sein), 3 Abfall, 4 aus, 5 Leuchtmaske (rot) + Bloom (grün), 6 Kreaturen (violett), Fleckschatten der Engine (grün), Hauptschatten (gelb).~
 @ini.atmosphere.haze = ~Dunst: ein dünner Luftschleier über der Szene, dichter zum fernen (oberen) Rand der Ansicht hin. Um Lampen und Zauber leuchtet er auf, und von Flammen steigt Rauch auf. Er zieht langsam und hält an, wenn das Spiel pausiert ist. Stärke in Prozent.~
 @ini.atmosphere.ground_fog = ~Bodennebel: flacher Nebel, der über den Boden zieht, sodass Kreaturen bis zu den Knien darin stehen. Er nimmt das Licht von Fackeln und Zaubern an und wird nachts dichter. Straßen, Krypten, Höhlen und Irrgärten haben ihn, Häuser und Läden nicht. Wie viel jedes Gebiet von beidem hat: pst_forever\assets\lighting\fog.tsv. Stärke in Prozent.~
+@ini.atmosphere.volumetric = ~Volumetrischer Nebel: Der Bodennebel hat Tiefe. Jede Lampe und jeder Zauber beleuchtet ihn von dort, wo sie stehen, und Wände und Kreaturen werfen ihre Schatten hindurch. Kostet etwas Leistung der Grafikkarte. 0 = der flache Nebel. Der zweite Schlüssel ist, wie stark Lampen und Zauber ihn beleuchten, in Prozent.~
 @ini.atmosphere.rain = ~Regen in den Straßen von Sigil, ab und zu: Er fällt vor Wänden und Kreaturen, zerplatzt auf offenem Boden, macht den Stein nass und lässt ihn danach langsam trocknen. Der Boden unter einem Bogen bleibt trocken. Nur Bild und Ton: An den Regeln ändert sich nichts. Welche Gebiete ihn haben: die letzte Spalte von pst_forever\assets\lighting\fog.tsv. Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet. Stärke in Prozent.~
 @ini.atmosphere.rain_chance = ~Wie oft: Prozent der dreistündigen Abschnitte des Tages, in denen es einen Schauer von 5 bis 10 Minuten gibt. 35 = etwa ein Sechstel der Zeit.~
 @ini.atmosphere.rain_sound = ~Lautstärke des Regens in Prozent, 0 = stumm.~

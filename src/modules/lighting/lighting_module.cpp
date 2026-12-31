@@ -40,6 +40,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/sprite_depth.h"
+#include "modules/lighting/volume_fog.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -171,6 +172,10 @@ struct FillUni {
 } g_fu = {};
 unsigned g_air_prog = 0, g_air_tex[3] = {}, g_air_fbo[3] = {};  // AirLightPass; [2] = the finished one
 int g_air_w = 0, g_air_h = 0;
+VolumeFog g_volume;                       // the fog as layers with light in them ([atmosphere] volumetric)
+std::vector<VolumeLight> g_volume_lights;  // what LightPass drew this frame
+bool g_volume_on = false;                 // it took the flat fog's place this frame
+double g_volume_cost = -1;                // PSTF_LightAir: its ms a frame
 struct AirUni {
   int target, mode, a, b, info, cov, cov_valid, sprites, vp_origin, vp_size, dir, sigma, engine_tint;
 } g_au = {};
@@ -2978,6 +2983,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   else gl.ClearColor(g_amb.r, g_amb.g, g_amb.b, 1);
   gl.Clear(kColorBit);
   g_drawn = 0;
+  g_volume_lights.clear();
   const bool baked = g_set.baked_lights && !g_scene.lights.empty();
   const bool with_fx = !fx.empty() && !g_cmp_req;  // the GPU/CPU compare covers baked lights only
   if (!baked && !with_fx) return;
@@ -3064,6 +3070,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
     gl.Uniform3f(g_lu.owner, 0, 0, 0);
     gl.Uniform3f(g_lu.light_color, l.r * k, l.g * k, l.b * k);
     Quad(r.x0, r.y0, r.x1, r.y1);
+    g_volume_lights.push_back({l, {l.r * k, l.g * k, l.b * k}});
     ++g_drawn;
   }
   // Effect lights: colour already scaled (FxLight, fx_light_gain). Same model, occlusion included.
@@ -3077,6 +3084,11 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
     gl.Uniform3f(g_lu.light_color, l.r * ng, l.g * ng, l.b * ng);
     const bool walled = wall_tex && i < g_wall_lit.size() && g_wall_lit[i].bits;
     gl.Uniform1i(g_lu.wall_on, walled ? 1 : 0);
+    g_volume_lights.push_back({l, {l.r * ng, l.g * ng, l.b * ng}});
+    if (walled) {
+      g_volume_lights.back().wall_bits = g_wall_lit[i].bits;
+      std::copy(std::begin(g_wall_lit[i].w), std::end(g_wall_lit[i].w), g_volume_lights.back().wall);
+    }
     if (walled) {
       const float* w = g_wall_lit[i].w;
       for (int k = 0; k < 8; ++k) gl.Uniform4f(g_lu.wall_w[k], w[k * 4], w[k * 4 + 1], w[k * 4 + 2], w[k * 4 + 3]);
@@ -3386,6 +3398,31 @@ void Composite() {
     wall_h = g_air_wall.RenderHeights(area, saved, vm, 14);
   }
   if ((g_air.fog > 0 || g_air.haze > 0 || g_air.rain > 0 || g_air.wet > 0) && g_mode != DebugMode::RoundTrip) AirLightPass(vm, vx, vy, vw, vh);
+  VolumeScene vol;
+  g_volume_on = false;
+  if (g_air.volumetric && g_air.fog > 0 && g_mode != DebugMode::RoundTrip) {
+    vol.vm = vm;
+    vol.vx = vx, vol.vy = vy, vol.vw = vw, vol.vh = vh;
+    vol.air = g_air;
+    vol.ambient = g_amb;
+    vol.lights = &g_volume_lights;
+    if (g_set.sprite_occlusion)
+      for (const Caster& c : g_casters)
+        if (c.casts && !c.layer && c.lie < 0.5f) vol.posts.push_back(PostOf(c.ax, c.feet, c.top, c.w));
+    vol.post_k = g_set.sprite_shadow_strength;
+    vol.steps = has_h && g_set.occlusion ? 6 : 0;
+    vol.height_texel = g_scene.height.texel;
+    vol.height_tex = has_h ? g_height_tex : 0;
+    vol.info_tex = g_sprites_valid ? g_info_tex : 0;
+    vol.cov_tex = g_cov_used ? g_cov_tex : 0;
+    vol.light_walls_tex = g_wall_blocked ? engine::WallMask::Texture() : 0;
+    vol.air_tex = g_air_tex[2];
+    vol.emis_tex = g_cap_used && g_set.emissive ? g_emis_tex : 0;
+    vol.fxm_tex = g_fxm_used ? g_fxm_tex : 0;
+    vol.wall_heights = wall_h ? 14 : -1;
+    g_volume_on = g_volume.Build(gl, vol);
+  }
+  const float flat_fog = g_volume_on ? 0.0f : g_air.fog;  // the composite's share
   // 3. composite back into the engine's target
   gl.BindFramebuffer(kFramebuffer, static_cast<unsigned>(saved.draw_fbo));
   gl.Viewport(vx, vy, vw, vh);
@@ -3416,7 +3453,7 @@ void Composite() {
   gl.BindTexture(kTex2D, g_air_tex[2]);
   gl.Uniform1i(g_cu.wall_h, 14);
   gl.Uniform1i(g_cu.wall_h_on, wall_h ? 1 : 0);
-  gl.Uniform2f(g_cu.air, g_air.fog, g_air.haze);
+  gl.Uniform2f(g_cu.air, flat_fog, g_air.haze);
   gl.Uniform3f(g_cu.air_tint, g_air.tint.r, g_air.tint.g, g_air.tint.b);
   gl.Uniform1f(g_cu.air_time, float(g_air.time));
   gl.Uniform1f(g_cu.air_wind, g_air.wind);
@@ -3509,9 +3546,24 @@ void Composite() {
   }
   if (g_air_req) {  // the shares themselves (debug mode 12), then the picture over them
     g_air_req = false;
+    // The volumetric fog binds textures of its own over the composite's.
+    auto keep_bindings = [&](auto&& draw) {
+      int bound[11] = {};
+      for (int i = 0; i < 11; ++i) {
+        gl.ActiveTexture(kTexture0 + unsigned(i));
+        gl.GetIntegerv(0x8069 /*2D texture*/, &bound[i]);
+      }
+      draw();
+      for (int i = 10; i >= 0; --i) {
+        gl.ActiveTexture(kTexture0 + unsigned(i));
+        gl.BindTexture(kTex2D, unsigned(bound[i]));
+      }
+      gl.UseProgram(g_comp_prog);
+    };
     gl.Uniform1i(g_cu.mode, static_cast<int>(DebugMode::Air));
     gl.Uniform1f(g_cu.split, -1.0f);
     Quad(-1, -1, 1, 1);
+    if (g_volume_on) keep_bindings([&] { g_volume.Show(gl, vol, static_cast<unsigned>(saved.draw_fbo), -1e9f, 1e9f, true); });
     AirMeasure(saved.draw_fbo, vx, vy, vw, vh);
     gl.BindFramebuffer(kFramebuffer, static_cast<unsigned>(saved.draw_fbo));
     gl.Uniform1i(g_cu.mode, static_cast<int>(g_mode));
@@ -3525,13 +3577,35 @@ void Composite() {
       gl.ReadPixels(vx, vy, 1, 1, kRgba, kUByte, one);
       return (plat::NowMs() - a) / 20.0;
     };
-    lot(g_air.fog, g_air.haze);  // the first lot also wakes the card
-    const double without = lot(0, 0), with = lot(g_air.fog, g_air.haze);
-    g_air_cost = with - without;
+    if (g_volume_on) {
+      keep_bindings([&] {
+        uint8_t one[4];
+        auto wait = [&] { gl.ReadPixels(vx, vy, 1, 1, kRgba, kUByte, one); return plat::NowMs(); };
+        double a = 0;
+        for (int i = 0; i < 24; ++i) {
+          if (i == 4) a = wait();  // the first few wake the card
+          g_volume.Build(gl, vol);
+          g_volume.Show(gl, vol, static_cast<unsigned>(saved.draw_fbo), -1e9f, 1e9f, false);
+        }
+        g_volume_cost = (wait() - a) / 20.0;
+      });
+      Log("lighting: air: the volumetric fog takes %.3f ms (%dx%d, %d lights, %d with creatures in the way)", g_volume_cost, g_volume.width(),
+          g_volume.height(), g_volume.lights(), g_volume.shadowed());
+    }
+    lot(flat_fog, g_air.haze);  // the first lot also wakes the card
+    const double without = lot(0, 0), with = lot(flat_fog, g_air.haze);
+    g_air_cost = with - without + (g_volume_on ? g_volume_cost : 0.0);
     Log("lighting: air: the composite takes %.3f ms, %.3f ms without haze and fog (%dx%d)", with, without, vw, vh);
     gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
   }
   Quad(-1, -1, 1, 1);
+  if (g_volume_on) {  // only over what the composite lit: a layer view, or the engine's own side of a wipe, stays as it is
+    const float at = split >= 0 ? float(vx) + split * float(vw) : -1e9f;
+    auto shows = [](DebugMode m) { return m == DebugMode::Lit || m == DebugMode::Air; };
+    const float from = split >= 0 && shows(g_split_mode) ? -1e9f : at, to = shows(g_mode) ? 1e9f : at;
+    const DebugMode seen = shows(g_mode) ? g_mode : g_split_mode;
+    if (from < to) g_volume.Show(gl, vol, static_cast<unsigned>(saved.draw_fbo), from, to, seen == DebugMode::Air);
+  }
   if (g_mode == DebugMode::Lit && g_mk_on && g_mk_used && g_mk_show_prog) MarkShow(vx, vy, vw, vh);
   if (!g_mk_logged && g_mk_frame.before + g_mk_frame.after > 0) {
     g_mk_logged = true;
@@ -4108,16 +4182,18 @@ int __cdecl LuaAtmo(engine::LuaState* L) {
 
 // PSTF_LightAir() -> the area's fog and haze as drawn (0 = none), seconds drifted, then as measured on a frame after the last call (-1 =
 // not yet): mean fog, mean haze, share of the view with fog over 5 %, mean fog on creatures, GPU ms a
-// frame the air costs. Asks for a new measurement.
+// frame the air costs, sharpest light step, hard fog steps in 10000, then the volumetric fog: drawn (0 = the flat one), lights in it, those
+// with a creature in the way, its GPU ms. Asks for a new measurement.
 int __cdecl LuaAir(engine::LuaState* L) {
-  const double v[] = {g_air.fog, g_air.haze, g_air.time, g_air_fog, g_air_haze, g_air_share, g_air_body, g_air_cost, g_air_light_step, g_air_fog_step};
+  const double v[] = {g_air.fog, g_air.haze, g_air.time, g_air_fog, g_air_haze, g_air_share, g_air_body, g_air_cost, g_air_light_step, g_air_fog_step,
+                      g_volume_on ? 1.0 : 0.0, double(g_volume.lights()), double(g_volume.shadowed()), g_volume_cost};
   for (double x : v) engine::LuaPushNumber(L, x);
   Log("lua: PSTF_LightAir -> %s: fog %.2f haze %.2f at %.1f s; measured fog %.3f haze %.3f, fogged %.3f, on creatures %.3f, "
-      "steps light %.0f fog %.1f in 10000",
-      g_wed.c_str(), v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[8], v[9]);
+      "steps light %.0f fog %.1f in 10000; volumetric %.0f: %.0f lights, %.0f with creatures in the way, %.3f ms",
+      g_wed.c_str(), v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[8], v[9], v[10], v[11], v[12], v[13]);
   g_air_req = true;
-  g_air_fog = g_air_haze = g_air_share = g_air_body = g_air_cost = g_air_light_step = g_air_fog_step = -1;
-  return 10;
+  g_air_fog = g_air_haze = g_air_share = g_air_body = g_air_cost = g_air_light_step = g_air_fog_step = g_volume_cost = -1;
+  return 14;
 }
 
 // PSTF_LightAo(x, y) -> sprite AO factor at area px (x, y) with the current sprite_ao, raw ao (0..1, 1 = open or

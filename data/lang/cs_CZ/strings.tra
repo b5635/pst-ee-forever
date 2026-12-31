@@ -118,6 +118,8 @@
 @win.sample_play = ~Přehrát~
 @win.vanilla = ~Původní~
 @win.with_mod = ~S Planescape: Torment Forever~
+@win.flat_fog = ~Plochá mlha~
+@win.volumetric_fog = ~Objemová mlha~
 @win.details = ~Podrobnosti~
 @win.changed = ~Změněno~
 @win.tech_note = ~Technická poznámka~
@@ -1020,6 +1022,12 @@ Každá nahradí obecné zapečené světlo oblasti na tom místě, takže nic n
 
 Kolik jí je, záleží na místě. V Úlu je trochu, v Ravelině bludišti hodně a v domech a obchodech žádná.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Síla~
+@opt.atmosphere.volumetric.title = ~Objemová mlha~
+@opt.atmosphere.volumetric.blurb = ~Přízemní mlha má hloubku. Pochodně a kouzla v ní září a zdi a postavy přes ni vrhají stíny.~
+@opt.atmosphere.volumetric.details = ~Je vidět jen tam, kde je přízemní mlha, a nejvíc v noci poblízko světla.
+
+Bere si trochu výkonu grafické karty. Když hra na mlhavých místech běží pomalu, vypni ji a vrátí se plochá mlha.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Světlo v mlze~
 @opt.atmosphere.haze.title = ~Opar~
 @opt.atmosphere.haze.blurb = ~Ve vzduchu visí řídký opar, v dálce o něco hustší, a kolem lamp a kouzel měkce září.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Síla~
@@ -1811,6 +1819,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.lighting.debug = ~0 osvětleno, 1 jen buffer světla, 2 tam a zpět (kopie + nakreslení zpět, musí být shodné na pixel), 3 útlum, 4 vyp., 5 emisní maska (červená) + záře (zelená), 6 tvorové (fialová), skvrny stínů enginu (zelená), hlavní stíny (žlutá).~
 @ini.atmosphere.haze = ~Opar: tenký závoj vzduchu nad scénou, hustší směrem ke vzdálenému (hornímu) okraji pohledu. Kolem lamp a kouzel se rozsvěcí a z plamenů stoupá kouř. Pomalu se pohybuje a při pozastavení hry se zastaví. Síla v procentech.~
 @ini.atmosphere.ground_fog = ~Přízemní mlha: nízká mlha, která se válí po zemi, takže v ní bytosti stojí po kolena. Bere na sebe světlo pochodní a kouzel a v noci houstne. Mají ji ulice, krypty, jeskyně a bludiště, domy a obchody ne. Kolik má která oblast obojího: pst_forever\assets\lighting\fog.tsv. Síla v procentech.~
+@ini.atmosphere.volumetric = ~Objemová mlha: přízemní mlha má hloubku. Každá lampa i kouzlo ji osvětluje z místa, kde stojí, a zdi a bytosti přes ni vrhají stíny. Stojí trochu výkonu grafické karty. 0 = plochá mlha. Druhý klíč říká, jak moc ji lampy a kouzla osvětlují, v procentech.~
 @ini.atmosphere.rain = ~Déšť v ulicích Sigilu, občas: padá před zdmi a bytostmi, tříští se o otevřenou zem, smáčí kámen a ten potom pomalu schne. Zem pod obloukem zůstává suchá. Jen obraz a zvuk: v pravidlech se nic nemění. Které oblasti ho mají: poslední sloupec v pst_forever\assets\lighting\fog.tsv. Ve hře více hráčů rozhoduje o dešti hra hostitele. Síla v procentech.~
 @ini.atmosphere.rain_chance = ~Jak často: procento tříhodinových úseků dne, ve kterých přijde přeháňka na 5 až 10 minut. 35 = asi šestina času.~
 @ini.atmosphere.rain_sound = ~Hlasitost deště v procentech, 0 = ticho.~

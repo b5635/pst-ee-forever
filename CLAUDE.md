@@ -280,6 +280,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   menus and Lua are added at the start whenever `menu.ingame_options` is on, with the part's flag off. The setter reads its
   sibling keys with `ConfigOnDisk()` (`Config()` = the values at the start). Run `tests\ingame\options_audit.lua` and `live_on.lua`
   (run lines in the options window bullet below).
+- **A graphical option gets a preview** (user's rule): anything new or changed that a player can see (graphics, effects, HUD, animations) comes with
+  its picture or clip in the same change: media in `data/config_media`, its row in `tools/record_config_media.ps1` and `tools/make_config_media.py`,
+  `Preview` and media name in its `Feature` row. A before/after (`Compare`) when a still shows the difference, a clip when it is about movement.
+  The left half is what the player gets with the option off; when that is not the original game, `PaintMedia` (ui.cpp) names it. No preview only
+  where it makes no sense (nothing to see, or too small to see): then say so to the user and in "Not made" of `docs/CONFIG_MEDIA.md`.
 - **Solid things never glow.** Some effect BAMs are objects, not light (Nordom's bolts, trap darts, blades, spikes, gears).
   `data/vfxglow.tsv` (glow 0) is the one list of them: anything that adds glow, bloom, light or soft edges to effects, at run
   time or baked into art, must read it. New solid BAM: add a row there with the reason, then rebuild its HD file
@@ -463,6 +468,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_CenterAt`, `PSTF_ClickObject(id, x, y)` (the region's own OnActionButton: the party walks in, the engine changes the area;
   ids/points from `PSTF_Regions()`; Hive 126 `to0402` -> AR0402, ~3 s; used by S106 and `narration.lua`). Scripted LeaveAreaLUA/Panic,
   ActionOverride, MoveGlobalsTo do not travel. The engine is in cutscene mode during the transition.
+  Volumetric fog (`[atmosphere] volumetric`, `volumetric_light` 0..200 %, live, on, needs `ground_fog`; pure `volume_logic.h`, shaders `volume_glsl.h` +
+  `volume_low.inc`, passes `volume_fog.*` in `src/modules/lighting/`, unit `test_volume_fog.cpp`): ten layers over the floor, each lit by every light of the light
+  pass with walls (height map, WED polygons) and creatures (`Post`) in the way. While it draws, the composite draws the haze only (`u_air.x` 0); off, or when its
+  shaders fail, the flat fog is drawn as before. Both use `airBank`/`airShare` of `air_glsl.inc`: change the banks there. `Show` runs after the composite and before the
+  UI marks. `PSTF_LightAir` values 11..14 = layers drawn, lights in them, lights with a creature in the way, its GPU ms; `PSTF_LightSet('volumetric', 0)` = the
+  flat fog. Its fog ends at the outline of a tall thing, so it has more "hard steps" than the flat one. Test: `tests\ingame\volumetric_fog.lua` (run line in its header;
+  shots `logs\vol_<name>_{flat,on,noshadow,nolight,share,share_flat}.bmp`).
   Ground fog and haze (`[atmosphere] ground_fog`, `haze`, both live, strengths 0..200 %; shader `airAt` in `kCompFs`, pure `AreaAir`, `FogFall`,
   `FogForHour`, `AirClock` in `src/modules/atmosphere/atmosphere_logic.h`, its GLSL in `air_glsl.inc`; amounts and hue per area in `data/fog.tsv` -> `assets\lighting\`, no row = no fog, haze 40; last column `wind` = px a second, streets and open ground only: else the fog hovers and churns in place, as in Diablo II Resurrected). The fog
   goes by the height map, the WED wall polygons (`WallMask::RenderHeights`, pure `WallHeightAt`: px above the polygon's line on the floor, so what

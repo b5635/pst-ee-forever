@@ -43,6 +43,10 @@ $rows = @(
     prefix = "pstfAir = {name = 'fog', spots = {{2286, 853}}}"; env = $tick; until = 'cfg_air: ok|TEST FAIL'}
   @{name = 'cfgair_haze'; shots = 'cfgair_haze_*'; save = '000700014'; lua = 'cfg_air.lua'
     prefix = "pstfAir = {name = 'haze', spots = {{755, 2618}}}"; env = $tick; until = 'cfg_air: ok|TEST FAIL'}
+  # flat against volumetric fog, with Ignus burning in it and the party round him
+  @{name = 'cfgair_volumetric'; shots = 'cfgair_volumetric_*'; save = '000700070'; lua = 'cfg_air.lua'
+    prefix = "pstfAir = {name = 'volumetric', volumetric = true, fire = 'IGNUS', spots = {{2526, 893}}}"; env = $tick
+    until = 'cfg_air: ok|TEST FAIL'}
   @{name = 'ab_rain'; shots = 'ab_rain_*'; save = '000700088'; lua = 'cfg_ab.lua'   # full screen, the Lower Ward
     prefix = "PSTF_Weather(100, 100, 1); pstfAB = {name = 'rain', set = 'rain', at = {160}}"; env = $tick; until = 'cfg_ab: ok|TEST FAIL'}
   @{name = 'ab_bloom'; shots = 'ab_bloom_*'; save = '000000990'; lua = 'cfg_ab.lua'

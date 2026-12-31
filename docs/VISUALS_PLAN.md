@@ -161,6 +161,12 @@ would be a tilt-shift gradient, not depth. What the data can support:
 - Added 2026-12-25: `ground_fog` and `haze`, after looking at Diablo II Resurrected and Pillars of Eternity. The fog is noise fixed to the
   area, cut by the height map and the WED wall polygons, lit by the light buffer. The haze does use screen height after all: a little more of it at the top of the view
   reads as distance. Amounts per area are in `data/fog.tsv`. Cost: 0.07 to 0.20 ms a frame in a 1024x784 view.
+- Added 2026-12-31: volumetric fog (`[atmosphere] volumetric`, `volumetric_light`; `src/modules/lighting/volume_*`). The view is slanted and
+  parallel, so the point z px above the floor at (x, y + z) is seen at (x, y): a pixel looks through that column from the surface up to
+  150 px. Ten layers, thin at the floor, share out the same amount of fog the flat one has. Each light adds its part per layer, with a march
+  through the height map for walls and round posts for creatures (8 nearest at most). Drawn at half size or less (520000 px at most), blurred and
+  scaled up without crossing outlines, over the composite. Cost: 0.66 ms a frame at 2560x1440 with 3 to 12 lights, against about 0.57 ms for the
+  flat fog it replaces (GPU time on the development PC).
 - Also 2026-12-25: rain in Sigil's streets (`[atmosphere] rain`, `src/modules/atmosphere/`). The engine turns its own weather off in this game, so
   this is ours: a shower schedule from the world clock, wet ground with mirror images found by marching the height map, falling drops and
   splashes, and a looping sound. In multiplayer the host sends the weather. Cost: about 0.6 ms a frame at 2560x1440.

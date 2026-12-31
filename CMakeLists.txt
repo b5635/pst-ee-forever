@@ -141,6 +141,7 @@ set(PSTF_GAME_SRC
   src/engine/die_draw.cpp
   src/engine/ui_draw.cpp
   src/modules/lighting/lighting_module.cpp
+  src/modules/lighting/volume_fog.cpp
   src/modules/atmosphere/atmosphere_module.cpp
   src/engine/blood.cpp
   src/engine/cast_sound.cpp
@@ -188,7 +189,7 @@ set(PSTF_TEST_SRC
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_spatial.cpp tests/unit/test_sound_space.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
   tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_wait_menu.cpp tests/unit/test_conditions.cpp tests/unit/test_ghoul_touch.cpp tests/unit/test_weapon_actions.cpp tests/unit/test_rogue_stealth.cpp tests/unit/test_foe_items.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
   tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp tests/unit/test_save_search.cpp
-  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp tests/unit/test_gl_caps.cpp tests/unit/test_atmosphere.cpp tests/unit/test_sha256.cpp
+  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp tests/unit/test_gl_caps.cpp tests/unit/test_atmosphere.cpp tests/unit/test_volume_fog.cpp tests/unit/test_sha256.cpp
   tests/unit/test_party_ai.cpp tests/unit/test_plain_files.cpp tests/unit/test_ui_sounds.cpp tests/unit/test_duck.cpp tests/unit/test_voice_speed.cpp)
 
 # Linux (g++/clang): the pure logic, the unit tests and the library for the native Linux game; for cloud sessions and the CI job (docs/TEST_GAPS.md

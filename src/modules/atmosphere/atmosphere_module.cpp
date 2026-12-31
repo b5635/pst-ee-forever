@@ -41,8 +41,8 @@ constexpr const char* kRainSound = "PFRAIN";
 constexpr int kRainChannel = 17;  // AMBIENTN, not positional (the PlaySound action's channel: lin ExecuteAction 197460 L1317)
 
 struct Settings {
-  bool haze = true, ground_fog = true, rain = true;
-  float haze_strength = 1, ground_fog_strength = 1, rain_strength = 1, rain_sound = 0.7f;
+  bool haze = true, ground_fog = true, rain = true, volumetric = true;
+  float haze_strength = 1, ground_fog_strength = 1, rain_strength = 1, rain_sound = 0.7f, volumetric_light = 1;
   int rain_chance = 35;
 } g_set;
 
@@ -370,6 +370,8 @@ Air Frame(float night, bool has_day, const Rgb& hour) {
   a.haze = g_set.haze ? g_set.haze_strength * g_area.haze * (1.0f + 0.7f * a.rain) : 0.0f;  // rain takes the distance away
   a.tint = {g_area.hue.r * hour.r, g_area.hue.g * hour.g, g_area.hue.b * hour.b};
   a.wind = g_area.wind;
+  a.volumetric = g_set.volumetric;
+  a.volume_light = g_set.volumetric_light;
   a.time = g_seconds;
   return a;
 }
@@ -380,6 +382,8 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "haze_strength") g_set.haze_strength = share;
   else if (k == "ground_fog") g_set.ground_fog = v != 0;
   else if (k == "ground_fog_strength") g_set.ground_fog_strength = share;
+  else if (k == "volumetric") g_set.volumetric = v != 0;
+  else if (k == "volumetric_light") g_set.volumetric_light = share;
   else if (k == "rain") g_set.rain = v != 0;
   else if (k == "rain_strength") g_set.rain_strength = share;
   else if (k == "rain_chance") g_set.rain_chance = int(v);
@@ -463,13 +467,15 @@ void DrawRain(const engine::Gl& gl, const RainScene& s) {
 }
 
 void InstallAtmosphere(const IniMap& ini) {
-  const char* const kKeys[] = {"haze", "haze_strength", "ground_fog", "ground_fog_strength", "rain", "rain_strength", "rain_chance", "rain_sound"};
+  const char* const kKeys[] = {"haze", "haze_strength", "ground_fog", "ground_fog_strength", "volumetric", "volumetric_light", "rain", "rain_strength", "rain_chance", "rain_sound"};
   g_set.haze = IniBool(ini, "atmosphere.haze", true);
   g_set.ground_fog = IniBool(ini, "atmosphere.ground_fog", true);
+  g_set.volumetric = IniBool(ini, "atmosphere.volumetric", true);
   g_set.rain = IniBool(ini, "atmosphere.rain", true);
   auto share = [&](const char* key, int fallback, int most) { return float(std::max(0, std::min(most, IniInt(ini, key, fallback)))) / 100.0f; };
   g_set.haze_strength = share("atmosphere.haze_strength", 100, 200);
   g_set.ground_fog_strength = share("atmosphere.ground_fog_strength", 100, 200);
+  g_set.volumetric_light = share("atmosphere.volumetric_light", 100, 200);
   g_set.rain_strength = share("atmosphere.rain_strength", 100, 150);
   g_set.rain_sound = share("atmosphere.rain_sound", 70, 100);
   g_set.rain_chance = std::max(0, std::min(100, IniInt(ini, "atmosphere.rain_chance", 35)));
@@ -484,8 +490,8 @@ void InstallAtmosphere(const IniMap& ini) {
   const bool ticks = AddTickHandler(&Tick, "atmosphere");
   for (const char* k : kKeys)  // read each frame; with the lighting off they show once it comes on
     if (ticks || std::string(k).rfind("rain", 0) != 0) RegisterLive((std::string("atmosphere.") + k).c_str(), &LiveSet);
-  Log("atmosphere: %zu areas in fog.tsv, haze %d, ground fog %d, rain %d (%d %% of the slots)%s", g_table.size(), g_set.haze, g_set.ground_fog,
-      g_set.rain, g_set.rain_chance, g_test ? ", a test runs: clear unless it asks" : "");
+  Log("atmosphere: %zu areas in fog.tsv, haze %d, ground fog %d (volumetric %d), rain %d (%d %% of the slots)%s", g_table.size(), g_set.haze, g_set.ground_fog,
+      g_set.volumetric, g_set.rain, g_set.rain_chance, g_test ? ", a test runs: clear unless it asks" : "");
 }
 
 }  // namespace pstf::atmosphere

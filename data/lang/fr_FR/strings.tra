@@ -118,6 +118,8 @@
 @win.sample_play = ~Écouter~
 @win.vanilla = ~Original~
 @win.with_mod = ~Avec Planescape: Torment Forever~
+@win.flat_fog = ~Brume plate~
+@win.volumetric_fog = ~Brume volumétrique~
 @win.details = ~Détails~
 @win.changed = ~Modifié~
 @win.tech_note = ~Note technique~
@@ -1020,6 +1022,12 @@ Chacun remplace la lumière générique intégrée à la zone à cet endroit, po
 
 La quantité dépend du lieu. La Ruche en a un peu, le dédale de Ravel beaucoup, les maisons et les boutiques pas du tout.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Intensité~
+@opt.atmosphere.volumetric.title = ~Brume volumétrique~
+@opt.atmosphere.volumetric.blurb = ~La brume au sol a de la profondeur. Les torches et les sorts y luisent, et les murs et les gens y projettent leur ombre.~
+@opt.atmosphere.volumetric.details = ~On ne la voit que là où il y a de la brume au sol, et surtout la nuit près d'une lumière.
+
+Elle demande un peu de travail à la carte graphique. Si le jeu ralentit dans les endroits brumeux, désactivez-la et la brume plate revient.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Lumière dans la brume~
 @opt.atmosphere.haze.title = ~Voile de brume~
 @opt.atmosphere.haze.blurb = ~Une brume légère flotte dans l'air, un peu plus épaisse au loin, et luit doucement autour des lampes et des sorts.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Intensité~
@@ -1811,6 +1819,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.lighting.debug = ~0 éclairé, 1 tampon de lumière seul, 2 aller-retour (copie + redessin, doit être identique au pixel), 3 atténuation, 4 désactivé, 5 masque émissif (rouge) + halo (vert), 6 créatures (violet), taches d'ombre du moteur (vert), ombres principales (jaune).~
 @ini.atmosphere.haze = ~Voile de brume : un mince voile d'air sur la scène, plus épais vers le bord lointain (en haut) de la vue. Il s'éclaire autour des lampes et des sorts, et de la fumée monte des flammes. Il dérive lentement et s'arrête quand le jeu est en pause. Intensité en pourcentage.~
 @ini.atmosphere.ground_fog = ~Brume au sol : une brume basse qui glisse sur le sol, si bien que les créatures y sont jusqu'aux genoux. Elle prend la lumière des torches et des sorts et s'épaissit la nuit. Les rues, cryptes, grottes et dédales en ont, pas les maisons ni les boutiques. Quantité des deux dans chaque zone : pst_forever\assets\lighting\fog.tsv. Intensité en pourcentage.~
+@ini.atmosphere.volumetric = ~Brume volumétrique : la brume au sol a de la profondeur. Chaque lampe et chaque sort l'éclaire depuis l'endroit où il se trouve, et les murs et les créatures y projettent leur ombre. Demande un peu de travail à la carte graphique. 0 = la brume plate. La seconde clé règle à quel point les lampes et les sorts l'éclairent, en pourcentage.~
 @ini.atmosphere.rain = ~Pluie dans les rues de Sigil, de temps en temps : elle tombe devant les murs et les créatures, éclabousse le sol à découvert, mouille la pierre et la laisse ensuite sécher lentement. Le sol sous une arche reste sec. Une image et un son, rien de plus : les règles ne changent pas. Zones concernées : la dernière colonne de pst_forever\assets\lighting\fog.tsv. En multijoueur, la partie de l'hôte décide quand il pleut. Intensité en pour cent.~
 @ini.atmosphere.rain_chance = ~Fréquence : pourcentage des tranches de trois heures de la journée qui ont une averse de 5 à 10 minutes. 35 = environ un sixième du temps.~
 @ini.atmosphere.rain_sound = ~Volume de la pluie en pour cent, 0 = muet.~

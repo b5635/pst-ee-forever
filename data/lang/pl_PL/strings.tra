@@ -118,6 +118,8 @@
 @win.sample_play = ~Odtwórz~
 @win.vanilla = ~Oryginał~
 @win.with_mod = ~Z Planescape: Torment Forever~
+@win.flat_fog = ~Płaska mgła~
+@win.volumetric_fog = ~Mgła wolumetryczna~
 @win.details = ~Szczegóły~
 @win.changed = ~Zmienione~
 @win.tech_note = ~Uwaga techniczna~
@@ -1020,6 +1022,12 @@ Każda zastępuje ogólne światło wpieczone w lokację w tym miejscu, żeby ni
 
 Ile jej jest, zależy od miejsca. W Ulu jest trochę, w Labiryncie Raveli dużo, a w domach i sklepach wcale.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Siła~
+@opt.atmosphere.volumetric.title = ~Mgła wolumetryczna~
+@opt.atmosphere.volumetric.blurb = ~Mgła przy ziemi ma głębię. Pochodnie i zaklęcia świecą w jej wnętrzu, a ściany i ludzie rzucają przez nią cienie.~
+@opt.atmosphere.volumetric.details = ~Widać ją tylko tam, gdzie jest mgła przy ziemi, a najbardziej nocą blisko światła.
+
+Trochę obciąża kartę graficzną. Jeśli gra zwalnia w mglistych miejscach, wyłącz ją, a wróci płaska mgła.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Światło we mgle~
 @opt.atmosphere.haze.title = ~Mgiełka~
 @opt.atmosphere.haze.blurb = ~W powietrzu wisi lekka mgiełka, w oddali trochę gęstsza, i miękko świeci wokół lamp i zaklęć.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Siła~
@@ -1811,6 +1819,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.lighting.debug = ~0 oświetlone, 1 tylko bufor światła, 2 obieg (kopia + narysowanie z powrotem, musi być identyczne co do piksela), 3 zanik, 4 wyłączone, 5 maska emisji (czerwona) + poświata (zielona), 6 stworzenia (fioletowe), plamy cieni silnika (zielone), główne cienie (żółte).~
 @ini.atmosphere.haze = ~Mgiełka: cienka zasłona powietrza nad sceną, gęstsza ku dalekiej (górnej) krawędzi widoku. Rozświetla się wokół lamp i zaklęć, a z płomieni unosi się dym. Powoli płynie i zatrzymuje się, gdy gra jest wstrzymana. Siła w procentach.~
 @ini.atmosphere.ground_fog = ~Mgła przy ziemi: niska mgła, która snuje się po podłożu, więc istoty stoją w niej po kolana. Łapie światło pochodni i zaklęć, a nocą gęstnieje. Mają ją ulice, krypty, jaskinie i labirynty, domy i sklepy nie. Ile obu ma każda lokacja: pst_forever\assets\lighting\fog.tsv. Siła w procentach.~
+@ini.atmosphere.volumetric = ~Mgła wolumetryczna: mgła przy ziemi ma głębię. Każda lampa i każde zaklęcie oświetla ją z miejsca, w którym jest, a ściany i istoty rzucają przez nią cienie. Trochę obciąża kartę graficzną. 0 = płaska mgła. Drugi klucz mówi, jak mocno lampy i zaklęcia ją oświetlają, w procentach.~
 @ini.atmosphere.rain = ~Deszcz na ulicach Sigil, od czasu do czasu: pada przed ścianami i istotami, rozpryskuje się na odkrytej ziemi, moczy kamień, który potem powoli schnie. Ziemia pod łukiem zostaje sucha. To tylko obraz i dźwięk: w zasadach nic się nie zmienia. Które lokacje go mają: ostatnia kolumna w pst_forever\assets\lighting\fog.tsv. W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza. Siła w procentach.~
 @ini.atmosphere.rain_chance = ~Jak często: procent trzygodzinnych odcinków doby, w których jest ulewa trwająca od 5 do 10 minut. 35 = mniej więcej jedna szósta czasu.~
 @ini.atmosphere.rain_sound = ~Głośność deszczu w procentach, 0 = cisza.~

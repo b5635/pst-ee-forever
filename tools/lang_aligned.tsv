@@ -98,6 +98,8 @@ win.sample_failure	7031edbcf9c4
 win.sample_play	436e61016e26
 win.vanilla	05dcae2b47ae
 win.with_mod	f289028d8e60
+win.flat_fog	acaa57d8d4a6
+win.volumetric_fog	2d5462f027f5
 win.details	45989de49fb7
 win.changed	2a6141e43be0
 win.tech_note	5a595c169f3f
@@ -710,6 +712,10 @@ opt.atmosphere.ground_fog.title	58714830cd99
 opt.atmosphere.ground_fog.blurb	02b55ac800e4
 opt.atmosphere.ground_fog.details	199d33ed131a
 opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength	63ee3a1b965a
+opt.atmosphere.volumetric.title	2d5462f027f5
+opt.atmosphere.volumetric.blurb	dff8d202830f
+opt.atmosphere.volumetric.details	cbe6527fb177
+opt.atmosphere.volumetric.tune.atmosphere.volumetric_light	1c056bc7de3f
 opt.atmosphere.haze.title	577ad4d66a5a
 opt.atmosphere.haze.blurb	8298e1ed8c86
 opt.atmosphere.haze.tune.atmosphere.haze_strength	63ee3a1b965a
@@ -1329,6 +1335,7 @@ ini.lighting.atmosphere	5029cddec4a6
 ini.lighting.debug	32e52a2c6945
 ini.atmosphere.haze	9ec87467f00f
 ini.atmosphere.ground_fog	e8c6d525ec36
+ini.atmosphere.volumetric	cc2b5a560727
 ini.atmosphere.rain	0c8ea472d918
 ini.atmosphere.rain_chance	c3a30d5bcaf4
 ini.atmosphere.rain_sound	469a490aa54c

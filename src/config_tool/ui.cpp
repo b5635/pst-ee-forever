@@ -597,7 +597,9 @@ void PaintMedia(Graphics* g, Media& m, const std::string& key, RectF r, const st
     g->FillEllipse(&hb, sx - hd / 2, r.Y + r.Height / 2 - hd / 2, hd, hd);
     Txt(g, L"‹›", F.semi.get(), RectF(sx - hd / 2, r.Y + r.Height / 2 - hd / 2, hd, hd), 0x20201E, false,
         StringAlignmentCenter, StringAlignmentCenter);
-    const std::wstring lb = Tw(T::win_vanilla), la = Tw(T::win_with_mod);
+    // The volumetric fog's other half is the mod's own flat fog, not the original game.
+    const std::wstring lb = Tw(key == "volumetric_fog" ? T::win_flat_fog : T::win_vanilla);
+    const std::wstring la = Tw(key == "volumetric_fog" ? T::win_volumetric_fog : T::win_with_mod);
     const float pad = Sf(8), lh = Sf(20);
     const float lw = TextW(lb, F.tiny.get()) + Sf(16), aw = TextW(la, F.tiny.get()) + Sf(16);
     if (sx - r.X > lw + pad * 2) {

@@ -120,6 +120,8 @@
 @win.sample_play = ~Play~
 @win.vanilla = ~Vanilla~
 @win.with_mod = ~With Planescape: Torment Forever~
+@win.flat_fog = ~Flat fog~
+@win.volumetric_fog = ~Volumetric fog~
 @win.details = ~Details~
 @win.changed = ~Changed~
 @win.tech_note = ~Technical note~
@@ -1024,6 +1026,12 @@ Each one replaces the generic light baked into the area at that spot, so nothing
 
 How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Strength~
+@opt.atmosphere.volumetric.title = ~Volumetric fog~
+@opt.atmosphere.volumetric.blurb = ~The ground fog has depth. Torches and spells glow inside it, and walls and people cast shadows through it.~
+@opt.atmosphere.volumetric.details = ~It only shows where there is ground fog, and most of all at night near a light.
+
+It takes some graphics card time. If the game runs slowly in foggy places, switch it off and you get the flat fog back.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Light in the fog~
 @opt.atmosphere.haze.title = ~Haze~
 @opt.atmosphere.haze.blurb = ~A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Strength~
@@ -1816,6 +1824,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.lighting.debug = ~0 lit, 1 light buffer only, 2 round trip (copy + draw back, must be pixel-identical), 3 falloff, 4 off, 5 emissive mask (red) + bloom (green), 6 creatures (violet), engine shadow blobs (green), key shadows (yellow).~
 @ini.atmosphere.haze = ~Haze: a thin veil of air over the scene, thicker toward the far (top) edge of the view. It lights up around lamps and spells, and smoke rises off flames. It drifts slowly and stops when the game is paused. Strength in percent.~
 @ini.atmosphere.ground_fog = ~Ground fog: low fog that drifts over the floor, so creatures stand in it up to the knees. It takes the light of torches and spells and gets thicker at night. Streets, crypts, caves and mazes have it, houses and shops do not. How much each area has of both: pst_forever\assets\lighting\fog.tsv. Strength in percent.~
+@ini.atmosphere.volumetric = ~Volumetric fog: the ground fog has depth. Every lamp and spell lights it from where it stands, and walls and creatures throw their shadows through it. Costs some graphics card time. 0 = the flat fog. The second key is how much lamps and spells light it, in percent.~
 @ini.atmosphere.rain = ~Rain in Sigil's streets, now and then: it falls in front of walls and creatures, splashes on open floor, wets the stone and lets it dry slowly afterwards. Floor under an arch stays dry. Only a picture and a sound: nothing in the rules changes. Which areas get it: the last column of pst_forever\assets\lighting\fog.tsv. In multiplayer the host's game decides when it rains. Strength in percent.~
 @ini.atmosphere.rain_chance = ~How often: percent of the three-hour stretches of the day that have a shower of 5 to 10 minutes. 35 = about a sixth of the time.~
 @ini.atmosphere.rain_sound = ~Volume of the rain in percent, 0 = silent.~

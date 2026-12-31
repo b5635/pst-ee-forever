@@ -27,30 +27,35 @@ float airFbm(vec2 p) {  // smoke: each finer layer turned, so no grid shows
 // left at the pixel's height (fogFall), seen: 0 in the black void, glow: light above the ambient, far: 1 at the far (top) edge of the view.
 float fogFall(float h) { return exp(-max(h, 0.0) / 42.0) * clamp(1.0 - h / 150.0, 0.0, 1.0); }  // atmosphere_logic FogFall
 float bodyFogFall(float h) { return 1.0 - smoothstep(0.0, 36.0, h); }  // atmosphere_logic BodyFogFall: feet and legs only
+// How thick the smoke is over a point of the floor (x) and how bright (y). q: area px, y already stretched.
+vec2 airBank(vec2 q) {
+  float t = u_airTime;
+  // Smoke = noise bent by noise: the bends move at their own pace, so it curls instead of sliding along as a picture. Gentle bends
+  // only: strong ones fold the noise into hard creases. As in Diablo II Resurrected the fog hovers: it sways a few px and churns
+  // where it lies. Only outside a light wind (u_airWind) carries it along as well.
+  vec2 sway = vec2(sin(t * 0.23 + q.y / 210.0), sin(t * 0.17 + q.x / 260.0)) * 9.0;
+  vec2 w = (q - vec2(1.0, 0.27) * (t * u_airWind) - sway) / 260.0;
+  vec2 bend = vec2(airNoise(w * 1.1 + vec2(t * 0.055, 5.2)), airNoise(w * 1.1 + vec2(8.3, -t * 0.045))) - 0.5;
+  float n = airFbm(w * vec2(1.0, 1.35) + bend * 0.8);
+  float wisp = airFbm(w * vec2(2.3, 3.6) + bend * 1.9 + vec2(t * 0.035, 31.0 - t * 0.022));
+  // Banks thin out over a long way and never quite end: a thin veil lies between them. More fog (u_air.x) = wider and thicker.
+  // Each bank swells and thins in its own time (15 to 30 s).
+  vec2 b = (q - vec2(0.7, 0.2) * (t * u_airWind)) / 560.0;
+  float own = airNoise(b * 1.7 + 11.9);
+  float bank = airNoise(b + 3.4) + 0.13 * sin(t * 0.30 + own * 18.0);
+  float body = smoothstep(0.24, 0.86, n * 0.55 + bank * 0.45 + 0.10 * (min(u_air.x, 1.4) - 0.7));
+  return vec2(0.16 + 2.1 * body * body * (0.35 + 1.3 * smoothstep(0.25, 0.75, wisp)), 0.82 + 0.36 * smoothstep(0.30, 0.70, wisp));
+}
+// Light through smoke: it never turns into a flat sheet of paint, and the floor always shows through.
+float airShare(float thick) { return 0.37 * (1.0 - exp(-thick * u_air.x)); }
 vec3 airAt(vec2 m, float low, float seen, float glow, float far) {
   vec2 q = vec2(m.x, m.y * 1.6);  // the floor is seen at a slant: banks are longer across than down
   float t = u_airTime;
   float fog = 0.0, shade = 1.0;
   if (u_air.x > 0.0 && low > 0.0) {
-    // Smoke = noise bent by noise: the bends move at their own pace, so it curls instead of sliding along as a picture. Gentle bends
-    // only: strong ones fold the noise into hard creases. As in Diablo II Resurrected the fog hovers: it sways a few px and churns
-    // where it lies. Only outside a light wind (u_airWind) carries it along as well.
-    vec2 sway = vec2(sin(t * 0.23 + q.y / 210.0), sin(t * 0.17 + q.x / 260.0)) * 9.0;
-    vec2 w = (q - vec2(1.0, 0.27) * (t * u_airWind) - sway) / 260.0;
-    vec2 bend = vec2(airNoise(w * 1.1 + vec2(t * 0.055, 5.2)), airNoise(w * 1.1 + vec2(8.3, -t * 0.045))) - 0.5;
-    float n = airFbm(w * vec2(1.0, 1.35) + bend * 0.8);
-    float wisp = airFbm(w * vec2(2.3, 3.6) + bend * 1.9 + vec2(t * 0.035, 31.0 - t * 0.022));
-    // Banks thin out over a long way and never quite end: a thin veil lies between them. More fog (u_air.x) = wider and thicker.
-    // Each bank swells and thins in its own time (15 to 30 s).
-    vec2 b = (q - vec2(0.7, 0.2) * (t * u_airWind)) / 560.0;
-    float own = airNoise(b * 1.7 + 11.9);
-    float bank = airNoise(b + 3.4) + 0.13 * sin(t * 0.30 + own * 18.0);
-    float body = smoothstep(0.24, 0.86, n * 0.55 + bank * 0.45 + 0.10 * (min(u_air.x, 1.4) - 0.7));
-    float thick = 0.16 + 2.1 * body * body * (0.35 + 1.3 * smoothstep(0.25, 0.75, wisp));
-    shade = 0.82 + 0.36 * smoothstep(0.30, 0.70, wisp);
-    // Light through smoke: it never turns into a flat sheet of paint.
-    fog = 1.0 - exp(-thick * u_air.x);
-    fog *= 0.37 * low * seen;  // subtle: the floor always shows through
+    vec2 k = airBank(q);
+    shade = k.y;
+    fog = airShare(k.x) * low * seen;
   }
   // Smoke rises round a flame: the haze there is torn into plumes that creep up the screen (6 to 8 px a second: faster
   // ones stood out against fog that only hovers).

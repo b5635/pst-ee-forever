@@ -118,6 +118,8 @@
 @win.sample_play = ~Ascolta~
 @win.vanilla = ~Originale~
 @win.with_mod = ~Con Planescape: Torment Forever~
+@win.flat_fog = ~Nebbia piatta~
+@win.volumetric_fog = ~Nebbia volumetrica~
 @win.details = ~Dettagli~
 @win.changed = ~Modificato~
 @win.tech_note = ~Nota tecnica~
@@ -1020,6 +1022,12 @@ Ognuna sostituisce la luce generica pre-calcolata nell'area in quel punto, così
 
 Quanta ce n'è dipende dal posto. L'Alveare ne ha un po', il labirinto di Ravel molta, case e negozi nessuna.~
 @opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Intensità~
+@opt.atmosphere.volumetric.title = ~Nebbia volumetrica~
+@opt.atmosphere.volumetric.blurb = ~La nebbia al suolo ha profondità. Torce e incantesimi ci brillano dentro, e muri e persone vi proiettano le loro ombre.~
+@opt.atmosphere.volumetric.details = ~Si vede solo dove c'è nebbia al suolo, e soprattutto di notte vicino a una luce.
+
+Costa un po' di lavoro alla scheda grafica. Se il gioco rallenta nei posti nebbiosi, disattivala e torna la nebbia piatta.~
+@opt.atmosphere.volumetric.tune.atmosphere.volumetric_light = ~Luce nella nebbia~
 @opt.atmosphere.haze.title = ~Foschia~
 @opt.atmosphere.haze.blurb = ~Una foschia sottile resta nell'aria, un po' più fitta in lontananza, e brilla piano intorno a lampade e incantesimi.~
 @opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Intensità~
@@ -1811,6 +1819,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.lighting.debug = ~0 illuminato, 1 solo il buffer di luce, 2 andata e ritorno (copia + ridisegno, deve essere identico al pixel), 3 attenuazione, 4 spento, 5 maschera emissiva (rosso) + bagliore diffuso (verde), 6 creature (viola), macchie d'ombra del motore (verde), ombre principali (giallo).~
 @ini.atmosphere.haze = ~Foschia: un velo d'aria sottile sulla scena, più fitto verso il bordo lontano (in alto) della vista. Si illumina intorno a lampade e incantesimi, e dalle fiamme sale del fumo. Si muove lentamente e si ferma quando il gioco è in pausa. Intensità in percentuale.~
 @ini.atmosphere.ground_fog = ~Nebbia al suolo: nebbia bassa che scivola sul pavimento, così le creature ci stanno dentro fino alle ginocchia. Prende la luce di torce e incantesimi e di notte si infittisce. Strade, cripte, grotte e labirinti ce l'hanno, case e negozi no. Quanto ha ogni area di entrambe: pst_forever\assets\lighting\fog.tsv. Intensità in percentuale.~
+@ini.atmosphere.volumetric = ~Nebbia volumetrica: la nebbia al suolo ha profondità. Ogni lampada e ogni incantesimo la illumina da dove si trova, e muri e creature vi proiettano le loro ombre. Costa un po' di lavoro alla scheda grafica. 0 = la nebbia piatta. La seconda chiave è quanto lampade e incantesimi la illuminano, in percentuale.~
 @ini.atmosphere.rain = ~Pioggia nelle strade di Sigil, ogni tanto: cade davanti a muri e creature, schizza sul terreno scoperto, bagna la pietra e poi la lascia asciugare lentamente. Il terreno sotto un arco resta asciutto. Solo immagine e suono: le regole non cambiano. Quali aree ce l'hanno: l'ultima colonna di pst_forever\assets\lighting\fog.tsv. In multigiocatore è la partita dell'host a decidere quando piove. Intensità in percentuale.~
 @ini.atmosphere.rain_chance = ~Quanto spesso: percentuale delle fasce di tre ore della giornata che hanno un acquazzone da 5 a 10 minuti. 35 = circa un sesto del tempo.~
 @ini.atmosphere.rain_sound = ~Volume della pioggia in percentuale, 0 = muto.~

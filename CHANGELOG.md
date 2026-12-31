@@ -4,6 +4,15 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.3 - 2026-12-31
+
+### Added
+- **Volumetric fog.** The ground fog has depth now. Torches, spells and Ignus light it from where they stand, so it glows around them, and
+  walls and people cast shadows through it. You'll see it best at night near a light. `[atmosphere] volumetric`, on by default, on the
+  Atmosphere page of both options windows, with a slider for how strongly lights show in the fog. It works at once when you change it in
+  the game. Turn it off to get the flat fog back, for example if foggy places run slowly on your PC. It needs the lighting pack, like the
+  rest of the fog.
+
 ## v0.7.2 - 2026-12-31
 
 ### Added

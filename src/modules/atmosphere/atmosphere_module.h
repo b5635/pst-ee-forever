@@ -19,6 +19,8 @@ struct Air {
   float fog = 0, haze = 0;  // 0 = none
   Rgb tint{1, 1, 1};
   float wind = 0;
+  bool volumetric = false;   // the ground fog as layers with light and shadow in them (lighting/volume_fog.h), else flat
+  float volume_light = 1;    // how much lamps and spells light those
   double time = 0;           // seconds the air has moved (AirClock)
   float rain = 0, wet = 0;   // 0..1, as shown here now
 };
