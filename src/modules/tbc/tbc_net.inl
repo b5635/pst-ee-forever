@@ -385,7 +385,7 @@ void SendRoll(const engine::RollEvent& e, bool quiet) {
 }
 void OnRoll(int32_t, NetReader& r) {
   NetRoll n;
-  if (!n.Read(r) || n.save_type < 0 || n.save_type > 4) return;
+  if (!n.Read(r) || n.save_type < 0 || n.save_type > engine::kHideRoll) return;
   engine::RollEvent e;
   e.kind = n.save ? engine::RollEvent::Save : engine::RollEvent::Attack;
   e.actor = net::Local(n.actor), e.target = net::Local(n.target);

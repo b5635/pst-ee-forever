@@ -356,6 +356,8 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @save.save = ~Resistência~
 @save.success = ~Resistência com sucesso: {0} ({1})~
 @save.failed = ~Resistência falhou: {0} ({1})~
+@save.hide_succeeded = ~Ocultar: Sucesso~
+@save.hide_failed = ~Ocultar Falhou~
 
 // ---- cond
 @cond.paralyzed = ~Paralisado~
@@ -422,11 +424,11 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @foe.g_healing = ~Cura (todos)~
 @foe.g_protection = ~Proteção (menos magos e sacerdotes)~
 @foe.g_mage = ~Proteção (só magos)~
-@foe.g_might = ~Força e sorte (menos magos e sacerdotes)~
+@foe.g_might = ~Força (menos magos e sacerdotes)~
 @foe.g_tricks = ~Truques (todos)~
-@foe.g_candies = ~Doces (todos)~
 @foe.g_dustmen = ~Homens do Pó~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Homens-rato~
 @foe.clot = ~Amuleto de Coágulo~
 @foe.blood = ~Amuleto de Sangue~
 @foe.heart = ~Amuleto de Coração~
@@ -434,21 +436,14 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @foe.roach = ~Amuleto de Barata~
 @foe.crunch = ~Doce Crocante~
 @foe.knot = ~Amuleto de Nó~
-@foe.lucky = ~Doce da Sorte~
 @foe.bandage = ~Ataduras~
 @foe.bloodfly = ~Amuleto de Mosca de Sangue~
 @foe.needle = ~Agulha e Linha~
-@foe.adders = ~Lágrima da Víbora~
 @foe.thrice = ~Amuleto do Triplo Cegueira~
 @foe.murk = ~Trevas~
 @foe.embchrm = ~Amuleto de Embalsamamento dos Dustmen, Menor~
 @foe.embalm = ~Frasco de Fluido de Embalsamamento~
 @foe.spice = ~Frasco dos Sussurros~
-@foe.blessed = ~Doce Abençoado~
-@foe.holy = ~Doce Sagrado~
-@foe.mechanus = ~Doce de Mechanus~
-@foe.frosty = ~Bala de Menta Gelada~
-@foe.quivering = ~Doce Trêmulo~
 @foe.heals = ~cura {0}~
 @foe.heals_regen = ~cura {0}, regeneração~
 @foe.heals_aid = ~cura {0}, magia Auxílio~
@@ -456,14 +451,8 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @foe.embalms = ~embalsama os mortos-vivos: cura {0}, +1 na CA~
 @foe.casts_armor = ~magia Armadura~
 @foe.casts_strength = ~magia Força~
-@foe.casts_luck = ~magia Sorte~
-@foe.casts_adders = ~magia Beijo da Víbora~
 @foe.casts_blindness = ~magia Cegueira~
 @foe.casts_blacksphere = ~magia Esfera Negra~
-@foe.casts_blessing = ~magia Bênção~
-@foe.casts_protection = ~magia Proteção contra o Mal~
-@foe.casts_lightning = ~magia Convocar Relâmpago~
-@foe.casts_friends = ~magia Amigos~
 @foe.uses = ~{0} usa: {1}~
 
 // ---- lock
@@ -815,8 +804,10 @@ Os números de um mesmo golpe de arma se somam num só. O texto fica parado e so
 
 - Aparece em resistências com sucesso e com falha. O jogo só avisava das bem-sucedidas.
 - Substitui a linha do motor "Resistência contra morte : 18".
+- Esconder-se tem o mesmo dado e os mesmos sons, com "Ocultar: Sucesso" ou "Ocultar Falhou".
 - Funciona fora das lutas também.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Sons de sucesso e falha~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~O mesmo para se esconder~
 @opt.tbc.conditions.title = ~Condições~
 @opt.tbc.conditions.blurb = ~Paralisado, inconsciente, atordoado, cego e o resto ganham um nome. Ele aparece sobre a criatura, no cartão de informações e ao lado dos retratos.~
 @opt.tbc.conditions.details = ~As condições recebem o nome do que fazem, seja qual for a causa. Uma imobilização, uma magia de sono e um atordoamento aparecem cada um como a condição que causam, para você ver de relance quem não pode agir.
@@ -852,13 +843,20 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 - Um personagem paralisado não pode agir, e todo ataque contra ele acerta.
 - Não funciona em mortos-vivos nem em quem é imune a paralisia.
 - Funciona em tempo real e nos combates por turnos.~
+@opt.gameplay.rogue_stealth.title = ~Ladrões começam as lutas escondidos~
+@opt.gameplay.rogue_stealth.blurb = ~Quando uma luta começa, cada ladrão do seu grupo tenta se esconder, como se estivesse escuro e ninguém o tivesse visto ainda.~
+@opt.gameplay.rogue_stealth.details = ~- É a rolagem do próprio jogo, com as melhores chances que ele dá: 1d100 menos 20 contra a perícia Furtividade. Com 40 funciona 60% das vezes, com 80 ou mais quase sempre.
+- Um ladrão escondido pode abrir com um ataque furtivo. Atacar o revela de novo, como sempre.
+- Eles ficam escondidos por 3 rodadas. Depois o jogo rola de novo a cada 3 rodadas pelas regras normais, no início do turno deles em combates por turnos.
+- Em combates por turnos um ladrão escondido não faz ataques de oportunidade, então você decide quando atacar.
+- Vale para ladrões e para quem é ladrão em parte, como Annah, ou o Sem Nome enquanto for ladrão. Funciona em tempo real e em combates por turnos.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~
-@opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras, doces e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
-@opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, homens-rato, animais e constructos nunca.
-- Cada um leva no máximo um item de cura, um de proteção, um de força ou sorte, um truque e um doce. A tabela mostra a chance de cada um. Os Homens do Pó têm uma rolagem extra para itens de embalsamamento, os Githzerai para os Frascos dos Sussurros.
+@opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
+@opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, animais e constructos nunca. Homens-rato só levam Amuletos do Triplo Cegueira.
+- Cada um leva no máximo um item de cura, um de proteção, um de força e um truque. A tabela mostra a chance de cada um. Os Homens do Pó têm uma rolagem extra para itens de embalsamamento, os Githzerai para os Frascos dos Sussurros.
 - Eles recebem os itens quando seu grupo chega perto pela primeira vez, não no meio do combate.
 - Um item que não usaram tem 25% de chance de estar lá para você pegar. Você pode ajustar isso de Nunca a 100%. Os itens que eles têm no jogo original estão sempre lá.
-- Abaixo de metade da vida eles se curam, e um aliado em pior estado recebe a cura primeiro. Um conjurador dá um Amuleto de Nós a um lutador ao lado. Os Homens do Pó embalsamam os mortos-vivos do seu lado. Quando um de vocês chega perto, eles se protegem e se fortalecem, e usam Lágrimas da Víbora, Amuletos do Triplo Cegueira e Trevas contra o seu grupo.
+- Abaixo de metade da vida eles se curam, e um aliado em pior estado recebe a cura primeiro. Um conjurador dá um Amuleto de Nós a um lutador ao lado. Os Homens do Pó embalsamam os mortos-vivos do seu lado. Quando um de vocês chega perto, eles se protegem e se fortalecem, e usam Trevas contra o seu grupo. Os homens-rato usam seus Amuletos do Triplo Cegueira contra vocês.
 - Usar um item leva tempo em tempo real, e num combate por turnos gasta a ação deles.
 - Itens já distribuídos ficam no jogo salvo se você desligar isto, mas ninguém mais os usa.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Frequência com que têm itens~
@@ -1604,6 +1602,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.initiative_dice_sounds = ~Sons de dados para o lançamento de iniciativa (gravações reais).~
 @ini.tbc.save_sounds = ~Som de sucesso/falha (pst_forever\sounds\save_*.wav) quando o resultado de um teste de resistência aparece.~
 @ini.tbc.save_banner = ~Faixa de teste de resistência sobre a criatura em cada teste, bem-sucedido ou não: um d20 rola num hexágono e vira o veredito, "Teste bem-sucedido: 18 (Morte)" / "Teste falhou: 12 (Morte)", fica uns 3 s e some. Substitui a linha "Resistência contra morte : 18" do motor (mostrada só num teste bem-sucedido). Desligado: a linha do motor.~
+@ini.tbc.hide_banner = ~O mesmo dado e os mesmos sons quando alguém tenta se esconder: "Ocultar: Sucesso" / "Ocultar Falhou". Precisa de save_banner. 0 = o texto simples do jogo.~
 @ini.tbc.combat_text = ~Texto de combate como em Baldur's Gate 3: nada sobe flutuando; cada linha fica onde a cabeça da criatura estava e some. O dano é um número simples (branco para armas, colorido pelo tipo de dano), curas em verde, "Errou!" ou "Erro crítico!", "Acerto crítico!" em vermelho, o nome de um benefício ou penalidade quando começa e riscado quando acaba. Desligado: o texto que sobe do motor.~
 @ini.tbc.item_names = ~O nome de um item aparece sobre quem o usa, como o nome de uma magia lançada. Precisa de combat_text. 0 = só magias.~
 @ini.tbc.conditions = ~As condições ganham nome e ícone próprios: Paralisado, Inconsciente, Atordoado, Pânico, Cego, Envenenado e assim por diante, seja qual for a causa. O nome aparece sobre a criatura quando começa e é riscado quando acaba (com combat_text), e é listado sob a barra de vida da criatura que você aponta e ao lado dos retratos. 0 = só magias e itens são listados.~
@@ -1750,7 +1749,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.retry_hours = ~Depois de uma jogada falha, esse personagem pode tentar a mesma fechadura de novo após tantas horas de jogo (um descanso passa 8). 0 = tentar de novo na hora.~
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 5 segundos (1 turno perdido num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
-@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras, doces e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Regras do jogo das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
+@ini.gameplay.rogue_stealth = ~Ladrões começam as lutas escondidos: quando uma luta começa, cada ladrão do seu grupo (guerreiros-ladrões e afins também) tenta se esconder, como se estivesse escuro e ninguém o tivesse visto ainda. É a rolagem do próprio jogo com as melhores chances: 1d100 menos 20 contra a perícia Furtividade. Eles ficam escondidos por 3 rodadas ou até atacarem. Tempo real e por turnos. 0 = original: eles se escondem quando você manda.~
+@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Homens-rato só levam Amuletos do Triplo Cegueira. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Regras do jogo das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
 @ini.gameplay.enemy_items_chance = ~Com que frequência têm itens, em porcentagem da tabela: 100 = como está, 50 = metade das vezes, 200 = o dobro.~
 @ini.gameplay.enemy_items_recover = ~A chance, em porcentagem, de você poder pegar um item que um inimigo recebeu e não usou. O resto se perde com o dono. 0 = você nunca encontra nenhum, 100 = sempre. Os itens do jogo original não são afetados.~
 @ini.hires.areas = ~Áreas HD: áreas com uma versão ampliada em pst_forever\assets\hires (TIS + páginas PVRZ, x4) a desenham em vez dos ladrilhos originais de 64 px. Áreas sem uma ficam como estão. 0 = original.~

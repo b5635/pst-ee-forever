@@ -25,14 +25,16 @@ inline constexpr int kDefaultRecover = 25;
 // ---- who ----
 // GENERAL.IDS 1 HUMANOID, 8 GOOD, 9 BAD. Not 2 ANIMAL, 3 DEAD, 4 UNDEAD, 255 MONSTER.
 constexpr bool IsPersonGeneral(int general) { return general == 1 || general == 8 || general == 9; }
-// RACE.IDS: human, aasimar, githyanki, githzerai, Thokola, tiefling, bariaur. Everything else (ghouls 27, wererats 69 and 70,
-// fiends, modrons, constructs, dabus ..) uses nothing.
+// RACE.IDS: human, aasimar, githyanki, githzerai, Thokola, tiefling, bariaur. Everything else (ghouls 27, fiends, modrons,
+// constructs, dabus ..) uses nothing, but for the wererats.
 constexpr bool IsPersonRace(int race) {
   return race == 1 || race == 2 || race == 29 || race == 30 || race == 63 || race == 64 || race == 73;
 }
 // FACTION.IDS 2 DUSTMEN, RACE.IDS 30 GITHZERAI: their own rolls below.
 constexpr int kFactionDustmen = 2;
 constexpr int kRaceGithzerai = 30;
+// RACE.IDS 69 WERERAT, 70 WERERAT_MANTUOK. Their GENERAL is MONSTER; they carry the Thrice-Blind Charm and nothing else.
+constexpr bool IsWererat(int race) { return race == 69 || race == 70; }
 // Bodies the game's files call HUMAN (or that are somebody's own story): the Transcendent One, Trias, the incarnations, the
 // Nameless One, Ignus, the Lady, Annah and Dak'kon before they join or as the fortress shows them, a glabrezu, a nupperibo,
 // the worm creature, Fell, a zombie and the foundry's gears.
@@ -65,8 +67,8 @@ struct Person {
 };
 // Somebody who knows what a charm is for.
 constexpr bool CanCarry(const Person& p) {
-  return p.alive && !p.party && p.ea > kEaFriendly && IsPersonGeneral(p.general) && IsPersonRace(p.race) && !IsStoryBody(p.anim) &&
-         p.max_hp > 0 && p.max_hp <= kPlotHp;
+  return p.alive && !p.party && p.ea > kEaFriendly && !IsStoryBody(p.anim) &&
+         (IsWererat(p.race) || (IsPersonGeneral(p.general) && IsPersonRace(p.race))) && p.max_hp > 0 && p.max_hp <= kPlotHp;
 }
 constexpr bool IsHostile(const Person& p) { return p.ea >= kEaHostile; }
 // When the items are handed out: an enemy as soon as the party is near; someone who isn't one yet only if it has a fighting
@@ -74,27 +76,26 @@ constexpr bool IsHostile(const Person& p) { return p.ea >= kEaHostile; }
 constexpr bool MayStock(const Person& p) { return CanCarry(p) && (IsHostile(p) || p.cls != kNoClass); }
 
 // ---- what ----
-enum class Group : uint8_t { Healing, Protection, MageArmor, Might, Tricks, Candies, Dustmen, Githzerai, Count };
+enum class Group : uint8_t { Healing, Protection, MageArmor, Might, Tricks, Dustmen, Githzerai, Wererats, Count };
 enum class Use : uint8_t {
   Heal,    // hit points back: the user or an ally
   Ward,    // a protective spell on the user
-  Might,   // Strength or Luck: the user, or an ally when the item can name one
-  Bless,   // a blessing from the user on its side round it
+  Might,   // Strength: the user or an ally
   Foe,     // one enemy
   Area,    // an area on an enemy
   Embalm,  // an undead ally
-  None,    // nothing it means to use in a fight
 };
 constexpr bool GroupFits(Group g, Calling c) {
   switch (g) {
-    case Group::Healing: case Group::Tricks: case Group::Candies: case Group::Dustmen: case Group::Githzerai: return true;
+    case Group::Healing: case Group::Tricks: case Group::Dustmen: case Group::Githzerai: return true;
     case Group::Protection: case Group::Might: return c == Calling::Fighter;
     case Group::MageArmor: return c == Calling::Mage;
     default: return false;
   }
 }
-// Dustmen and githzerai have a roll of their own, whatever their class.
+// Dustmen and githzerai have a roll of their own, whatever their class. A wererat has only its own.
 inline bool GroupAllows(Group g, const Person& p) {
+  if (g == Group::Wererats || IsWererat(p.race)) return g == Group::Wererats && IsWererat(p.race);
   if (g == Group::Dustmen) return p.faction == kFactionDustmen;
   if (g == Group::Githzerai) return p.race == kRaceGithzerai;
   return GroupFits(g, CallingOf(p.cls));
@@ -121,35 +122,28 @@ struct Item {
 // PFEJAR is EMBALM made to name a creature (the game's Jar is self-only): the same jar, so an enemy can use it on an undead.
 inline constexpr Item kItems[] = {
     // Healing (everyone): the weaker things fade out as levels rise.
-    {"BANDAGE", Group::Healing, Use::Heal, 3, true, 0, {20, 10, 0, 0}, T::foe_bandage, T::foe_heals, ""},
-    {"BLOODFLY", Group::Healing, Use::Heal, 3, true, 0, {10, 10, 15, 5}, T::foe_bloodfly, T::foe_heals_regen, ""},
-    {"NEEDLE", Group::Healing, Use::Heal, 6, true, 0, {10, 15, 5, 0}, T::foe_needle, T::foe_heals, ""},
-    {"CLOTCHRM", Group::Healing, Use::Heal, 9, true, 0, {25, 40, 20, 0}, T::foe_clot, T::foe_heals, ""},
-    {"BLOOCHRM", Group::Healing, Use::Heal, 18, true, 0, {0, 15, 40, 35}, T::foe_blood, T::foe_heals, ""},
-    {"HEARCHRM", Group::Healing, Use::Heal, 27, true, 0, {0, 0, 15, 45}, T::foe_heart, T::foe_heals, ""},
+    {"BANDAGE", Group::Healing, Use::Heal, 3, true, 0, {10, 5, 0, 0}, T::foe_bandage, T::foe_heals, ""},
+    {"BLOODFLY", Group::Healing, Use::Heal, 3, true, 0, {5, 5, 5, 5}, T::foe_bloodfly, T::foe_heals_regen, ""},
+    {"NEEDLE", Group::Healing, Use::Heal, 6, true, 0, {5, 5, 5, 0}, T::foe_needle, T::foe_heals, ""},
+    {"CLOTCHRM", Group::Healing, Use::Heal, 9, true, 0, {5, 15, 10, 0}, T::foe_clot, T::foe_heals, ""},
+    {"BLOOCHRM", Group::Healing, Use::Heal, 18, true, 0, {0, 5, 20, 20}, T::foe_blood, T::foe_heals, ""},
+    {"HEARCHRM", Group::Healing, Use::Heal, 27, true, 0, {0, 0, 5, 25}, T::foe_heart, T::foe_heals, ""},
     // Protection (not mages or priests)
-    {"BONECHRM", Group::Protection, Use::Ward, 2, false, 0, {0, 10, 15, 10}, T::foe_bone, T::foe_armor, "BONECHRM"},
-    {"ROCHCHRM", Group::Protection, Use::Ward, 4, false, 0, {0, 0, 5, 15}, T::foe_roach, T::foe_armor, "ROCHCHRM"},
+    {"BONECHRM", Group::Protection, Use::Ward, 2, false, 0, {0, 5, 5, 5}, T::foe_bone, T::foe_armor, "BONECHRM"},
+    {"ROCHCHRM", Group::Protection, Use::Ward, 4, false, 0, {0, 0, 5, 10}, T::foe_roach, T::foe_armor, "ROCHCHRM"},
     // Protection (mages only)
-    {"C_2102", Group::MageArmor, Use::Ward, 0, false, 0, {0, 20, 15, 10}, T::foe_crunch, T::foe_casts_armor, "SPWI102"},
-    // Strength and luck (not mages or priests)
-    {"KNOTCHRM", Group::Might, Use::Might, 0, true, 0, {0, 10, 15, 10}, T::foe_knot, T::foe_casts_strength, "SPWI211"},
-    {"C_2214", Group::Might, Use::Might, 0, false, 0, {0, 0, 5, 10}, T::foe_lucky, T::foe_casts_luck, "SPWI214"},
+    {"C_2102", Group::MageArmor, Use::Ward, 0, false, 0, {0, 10, 10, 10}, T::foe_crunch, T::foe_casts_armor, "SPWI102"},
+    // Strength (not mages or priests)
+    {"KNOTCHRM", Group::Might, Use::Might, 0, true, 0, {0, 5, 10, 10}, T::foe_knot, T::foe_casts_strength, "SPWI211"},
     // Tricks (everyone)
-    {"ADDRTEAR", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 20, 25}, T::foe_adders, T::foe_casts_adders, "SPWI201"},
-    {"TBCHRM", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 15, 15}, T::foe_thrice, T::foe_casts_blindness, "SPWI115"},
-    {"MURK", Group::Tricks, Use::Area, 0, false, 30, {0, 5, 10, 15}, T::foe_murk, T::foe_casts_blacksphere, "SPWI401"},
-    // Candies (everyone)
-    {"C_1101", Group::Candies, Use::Bless, 0, false, 0, {10, 15, 15, 15}, T::foe_blessed, T::foe_casts_blessing, "SPPR101"},
-    {"C_1106", Group::Candies, Use::Ward, 0, false, 0, {10, 10, 10, 10}, T::foe_holy, T::foe_casts_protection, "SPPR106"},
-    {"C_1301", Group::Candies, Use::None, 0, false, 0, {5, 10, 10, 10}, T::foe_mechanus, T::foe_casts_lightning, "SPPR301"},
-    {"C_2114", Group::Candies, Use::None, 0, false, 0, {10, 10, 10, 10}, T::foe_frosty, T::foe_casts_friends, "SPWI114"},
-    {"C_2211", Group::Candies, Use::Might, 0, false, 0, {10, 15, 15, 15}, T::foe_quivering, T::foe_casts_strength, "SPWI211"},
+    {"MURK", Group::Tricks, Use::Area, 0, false, 30, {0, 5, 5, 10}, T::foe_murk, T::foe_casts_blacksphere, "SPWI401"},
     // Dustmen: what they do to the dead
-    {"EMBCHRM", Group::Dustmen, Use::Embalm, 5, true, 0, {30, 35, 35, 30}, T::foe_embchrm, T::foe_embalms, "SPWI103"},
-    {"PFEJAR", Group::Dustmen, Use::Embalm, 5, true, 0, {15, 20, 20, 25}, T::foe_embalm, T::foe_embalms, "SPWI103"},
+    {"EMBCHRM", Group::Dustmen, Use::Embalm, 5, true, 0, {15, 20, 20, 15}, T::foe_embchrm, T::foe_embalms, "SPWI103"},
+    {"PFEJAR", Group::Dustmen, Use::Embalm, 5, true, 0, {10, 10, 15, 20}, T::foe_embalm, T::foe_embalms, "SPWI103"},
     // Githzerai: their own healing powder
-    {"SPICE", Group::Githzerai, Use::Heal, 8, true, 0, {30, 40, 45, 50}, T::foe_spice, T::foe_heals_aid, ""},
+    {"SPICE", Group::Githzerai, Use::Heal, 8, true, 0, {20, 25, 30, 35}, T::foe_spice, T::foe_heals_aid, ""},
+    // Wererats
+    {"TBCHRM", Group::Wererats, Use::Foe, 0, true, 0, {10, 15, 15, 15}, T::foe_thrice, T::foe_casts_blindness, "SPWI115"},
 };
 inline constexpr int kItemCount = static_cast<int>(sizeof kItems / sizeof kItems[0]);
 
@@ -158,7 +152,7 @@ inline int FindItem(std::string_view res) {
     if (res == kItems[i].res) return i;
   return -1;
 }
-// Do two items give the same thing (the Knot Charm and the Quivering Candy: both the spell Strength)?
+// Do two items give the same thing (both embalming items)?
 inline bool SameGift(int a, int b) { return *kItems[a].gives && std::string_view(kItems[a].gives) == kItems[b].gives; }
 // The items whose effect a creature has already, as bits, by the names of the spells and items that run on it.
 inline uint32_t GiftsOf(const std::vector<std::string>& running) {
@@ -239,11 +233,9 @@ struct Plan {
   int32_t target = -1;               // -1 = the user; else the creature it is used on
 };
 
-inline bool IsBuffUse(Use use) { return use == Use::Ward || use == Use::Might || use == Use::Bless; }
+inline bool IsBuffUse(Use use) { return use == Use::Ward || use == Use::Might; }
 // Which groups' effects keep a second one out of the pocket (and for how long, kActiveSeconds).
-inline bool Lasts(Group g) {
-  return g == Group::Protection || g == Group::MageArmor || g == Group::Might || g == Group::Candies;
-}
+inline bool Lasts(Group g) { return g == Group::Protection || g == Group::MageArmor || g == Group::Might; }
 
 // The best held healing item for a creature missing `missing` hit points: the biggest one that isn't mostly wasted, else
 // the smallest it has. -1 = none.
@@ -356,7 +348,7 @@ inline int32_t PickFighter(const Need& n, int item) {
   }
   return best;
 }
-// A protection or blessing of its own, or a Strength handed to a fighter ally. Only with a foe close and while the user
+// A protection of its own, or a Strength handed to a fighter ally. Only with a foe close and while the user
 // is still in good shape: hurt with nothing to heal, it fights on. Nobody gets what already runs on them.
 inline Plan PickBuff(const Need& n) {
   Plan out;
@@ -367,14 +359,9 @@ inline Plan PickBuff(const Need& n) {
     for (int i = 0; i < kItemCount; ++i) {
       if (kItems[i].group != grp || n.held[i] <= 0 || !IsBuffUse(kItems[i].use)) continue;
       const bool self = !((n.active >> g) & 1) && !((n.has >> i) & 1) && !Guarded(n.has, grp);
-      // A fighter takes the Strength itself and hands on a second one (the charm, when it has a candy that only works on
-      // itself); a caster hands it over when a fighter is there.
+      // A fighter takes the Strength itself and hands on a second one; a caster hands it over when a fighter is there.
       int32_t ally = -1;
-      if (kItems[i].use == Use::Might && kItems[i].ally) {
-        bool other = false;
-        for (int j = 0; j < kItemCount; ++j) other = other || (j != i && n.held[j] > 0 && !kItems[j].ally && SameGift(i, j));
-        if (n.calling != Calling::Fighter || !self || other) ally = PickFighter(n, i);
-      }
+      if (kItems[i].use == Use::Might && (n.calling != Calling::Fighter || !self)) ally = PickFighter(n, i);
       if (ally < 0 && !self) continue;
       out.item = i, out.target = ally;  // the stronger of the same kind is later in the table
     }
@@ -407,9 +394,9 @@ inline const char* GroupTitle(Group g) {
     case Group::MageArmor: return Tx(T::foe_g_mage);
     case Group::Might: return Tx(T::foe_g_might);
     case Group::Tricks: return Tx(T::foe_g_tricks);
-    case Group::Candies: return Tx(T::foe_g_candies);
     case Group::Dustmen: return Tx(T::foe_g_dustmen);
     case Group::Githzerai: return Tx(T::foe_g_githzerai);
+    case Group::Wererats: return Tx(T::foe_g_wererats);
     default: return "";
   }
 }

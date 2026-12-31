@@ -1388,24 +1388,33 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
   ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
   (turn-based and real time; not run yet, written without the game).
+- Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):
+  the engine's own `CGameSprite::Hide` once per rogue as a fight starts, its roll kept, "nobody near" and "in the dark" answered for it (user's rule:
+  the best conditions, never a forced success). In stealth it takes no attack of opportunity (`LiesInWait`: the swing showed it, seen in game). Turn-based: `TurnFightOpens()` from `OpenFight`; real time: the area's battle counter leaves 0.
+  Probes `PSTF_RogueStealth([on])` -> on, fights, tries, hidden; `PSTF_Modal(id)` (3 = stealth). Log `gameplay: a turn-based|real-time fight starts: X ..
+  hides|fails to hide|does not hide: <why>`. Engine fact: the stealth roll
+  comes every 3 rounds counted in the creature's own AI ticks (`CheckModal`), so in turns it came far too late: `HoldStealthRoll` at each turn start,
+  `RollStealth` in the turn where the invisibility has run out (combat.log `HIDE`). Banner and sounds for every hide roll: `[tbc] hide_banner`
+  (`RollEvent::save_type` = `kHideRoll`, from FeedBack 0x11 / 0xD). Unit `test_rogue_stealth.cpp`; in game S191 (turn-based), S191b (real time).
 - Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
   party can take; page Gameplay with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
   `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
   through a LOCALS mark `PFSTOCK` (= had its roll, also when it got nothing; written and read back first, no mark = no items), then `CreateItem`
   (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
   on what fails the roll. Items are the table in `core/foe_items.h`: healing (Bandages, Blood Fly, Needle, Clot, Blood, Heart), protection,
-  mage armor, strength or luck, tricks (Adder's Tear, Thrice-Blind Charm, Murk), candies, and the Dustmen and githzerai rolls of their own.
+  mage armor (Crunchity Candy), strength, tricks (Murk), and the Dustmen, githzerai and wererat rolls of their own (wererats: only the
+  Thrice-Blind Charm, nobody else has it). No other candies and no Adder's Tear (user's rule).
   `GroupFits`/`GroupAllows` decide the class and faction/race groups; a group that would pass 100% shares the 100 out. `Select` order:
   `PickHeal` (self or an ally worse hurt, within 80 ft), `PickEmbalm` (an undead of its side), `PickOffense` (nearest party for single-target
   items; `PickArea` for Murk, whose Blacksphere area is "all but friends", so only the most party caught matters), then `PickBuff` (self
-  protection, mage armor, strength/luck, candies; a caster gives a Strength to a fighter ally). Real time orders `UseItem("RES",Myself)` or,
+  protection, mage armor, strength; a caster gives a Strength to a fighter ally). Real time orders `UseItem("RES",Myself)` or,
   for another creature, `UseItem("RES",target)` through `engine::OrderAt`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
   enemy's turn (the item is the action), and `RealTimeUse` returns while `tbc::FightRunning()`. `data/override/PFEJAR.ITM`, made by
   `tools/make_pfejar.py`, is the vanilla jar with its target changed from the user to another creature (the original `EMBALM` is self-only).
   Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used, failed; `PSTF_FoeStock(id)` ->
   stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log `enemy items:` (a targeted use
   names the target). Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*`: S190 turn-based self heal, S190b rolls/flags/recovery/
-  mark, S190c special rolls, ally heal, embalming and the jar, S190d Adder's Tear/Thrice-Blind/Quivering Candy/Murk, S190e turn-based ally
+  mark, S190c special rolls, ally heal, embalming and the jar, S190d a wererat's Thrice-Blind Charm and Murk, S190e turn-based ally
   heal, S190f a whole brawl with nothing staged (real time: `-Env @{PSTF_TBC_NOFIGHT='1'}`), S190g who heals or buffs whom, nobody twice.
   Nobody gets an effect it already has: `Item::gives` names the spell, `HasOf` = effects running plus gifts on their way (`State.gifts`), `HealingFor` =
   heals on their way. An order we give up on must be called off (`CallOff`): `SetNoInterrupt` keeps the creature's own script out of it for good.

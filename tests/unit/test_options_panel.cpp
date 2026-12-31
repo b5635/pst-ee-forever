@@ -304,8 +304,8 @@ TEST_CASE("options window: the enemy items card on the Gameplay page draws its t
     const std::vector<std::string> full = cells(&f);
     CHECK(f.dropped == 0);
     CHECK(full.size() == size_t(pstf::foe::kItemCount * pstf::foe::kBands));
-    CHECK(!full.empty() && full[0] == "20%");  // Bandages, the first row
-    CHECK(std::find(full.begin(), full.end(), "25%") != full.end());  // the Clot Charm
+    CHECK(!full.empty() && full[0] == "10%");  // Bandages, the first row
+    CHECK(std::find(full.begin(), full.end(), "25%") != full.end());  // the Heart Charm
     const Text* details = nullptr;
     for (const Text& x : f.texts)
       if (x.group == 'B') details = &x;
@@ -316,8 +316,8 @@ TEST_CASE("options window: the enemy items card on the Gameplay page draws its t
       if (x.group == 'M' && x.text.back() == '%') CHECK(x.r.Bottom() <= details->r.y && x.r.Right() <= details->r.Right() + 16);
     chance = 200;
     const std::vector<std::string> more = cells(&f);
-    CHECK(!more.empty() && more[0] == "30%");  // Bandages at 200 %
-    CHECK(std::find(more.begin(), more.end(), "39%") != more.end());  // the Clot Charm, shared out with its group
+    CHECK(!more.empty() && more[0] == "20%");  // Bandages at 200 %
+    CHECK(std::find(more.begin(), more.end(), "50%") != more.end());  // the Heart Charm
   }
 }
 

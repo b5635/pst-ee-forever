@@ -255,11 +255,11 @@ uint32_t HasOf(int32_t id) {
   at = g.now;
   return mask = GiftsOf(running);
 }
-// Strength, Armor and Protection from Evil leave effects without a name, which only the turn-based part can tell apart: those are
+// Strength and Armor leave effects without a name, which only the turn-based part can tell apart: those are
 // remembered as long as a buff of its own. The others are the engine's to say, once they have had time to land.
 uint32_t GiftTicks(int item) {
   const std::string_view s = kItems[item].gives;
-  return s == "SPWI211" || s == "SPWI102" || s == "SPPR106" ? kActiveSeconds * 15 : kUseWait;
+  return s == "SPWI211" || s == "SPWI102" ? kActiveSeconds * 15 : kUseWait;
 }
 int HealingFor(int32_t id) {
   int n = 0;
@@ -282,7 +282,7 @@ foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe
   const Pockets p = Look(id);
   std::copy(std::begin(p.held), std::end(p.held), n.held);
   bool gifts = false;  // only then is it worth asking what runs on whom
-  for (int i = 0; i < kItemCount; ++i) gifts = gifts || (p.held[i] > 0 && *kItems[i].gives && kItems[i].use != Use::None);
+  for (int i = 0; i < kItemCount; ++i) gifts = gifts || (p.held[i] > 0 && *kItems[i].gives);
   if (gifts) n.has = HasOf(id);
   const int32_t missed = f.missed_until > g.now ? f.missed : -1;
   const std::vector<int32_t> party = engine::PartyIds();

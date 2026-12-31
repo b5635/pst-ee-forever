@@ -394,3 +394,5 @@
 140246800	CMultiplayerSettings::SetCharacterControlledByPlayer(int,int,uchar,uchar)	2ACC00
 1402D28B0	CInfGame::CanRestParty(uint &,uchar)
 1402B2D90	CTimerWorld::AddCurrentTime(uint)
+1403E7DE0	CGameSprite::SetModalState(uchar,int)	5224E0
+140257570	CPlanescape::IsSpriteInDark(CGameSprite *)	5A5CE0

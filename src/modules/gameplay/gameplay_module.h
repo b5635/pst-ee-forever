@@ -8,6 +8,10 @@
 namespace pstf::gameplay {
 
 void InstallGameplay(const IniMap& ini);
+// A turn-based fight begins ([gameplay] rogue_stealth: the rogues hide before the first turn).
+void TurnFightOpens();
+// In stealth, with [gameplay] rogue_stealth on: no attack of opportunity gives it away, the player says when it strikes.
+bool LiesInWait(int32_t id);
 // This creature's hits can paralyze ([gameplay] ghoul_paralysis on and it is a ghoul): the party AI counts it as dangerous.
 bool HitsParalyze(int32_t id);
 

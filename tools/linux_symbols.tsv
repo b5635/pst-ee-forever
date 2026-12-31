@@ -360,6 +360,13 @@ site	TileRenderCall	_ZN9CGameArea6RenderEP8CVidMode+1C6	5	call:_ZN9CInfinity6Ren
 site	PickLockCall	_ZN11CGameSprite13ExecuteActionEv+1C6A	5	call:_ZN11CGameSprite8PickLockEP11CGameAIBase	win 14040D53D, call 1/1
 site	BashDoorCall	_ZN11CGameSprite13ExecuteActionEv+1B8B	5	call:_ZN11CGameSprite8BashDoorEP11CGameAIBase	win 14040D70C, call 1/1
 site	PickLockRand	_ZN11CGameSprite8PickLockEP11CGameAIBase+188	5	call:_ZN5CUtil11UtilRandIntEll	win 14041EC9C, call 1/1
+fn	Hide	_ZN11CGameSprite4HideEv	16		called only; win 140414250
+fn	CheckModal	_ZN11CGameSprite10CheckModalEv	16		called only; win 140401760
+site	ModalTick	_ZN11CGameSprite10CheckModalEv+35	6	disp:3A4	win 140401783
+site	ModalRound	_ZN11CGameSprite10CheckModalEv+77	8	disp:4B4C	win 1404017AD
+site	HideNearestCall	_ZN11CGameSprite4HideEv+15D	5	call:_ZN9CGameArea10GetNearestEiRK13CAIObjectTypesPKhiiihi	win 14041442C
+site	HideDarkCall	_ZN11CGameSprite4HideEv+2FE	5	call:_ZN11CPlanescape14IsSpriteInDarkEP11CGameSprite	win 1404144BD
+site	ModalRead	_ZN11CGameSprite13SetModalStateEhi+22	7	disp:3709	win 1403E7DEF
 site	BashRand	_ZN11CGameSprite8BashDoorEP11CGameAIBase+2F4	5	call:_ZN5CUtil11UtilRandIntEll	win 1403FE7CB, call 1/1
 site	FloorLightTint	_ZN9CInfinity21FXLockPrepForLightingER5CRectRK6CPointS4_RK5CSizejjj+25A	5	call:_ZN9CVidImage12SetTintColorEj	win 140309BC0, call 1/1
 site	SetZoomFrozen	_ZN9CInfinity7SetZoomEfb+8F	7		win 1403096F3, disp 670 d0 n11/14 of 1->1
@@ -701,6 +708,10 @@ off	kOffStatDex	0x56			same as on Windows (read in the Linux pseudocode)
 off	kOffStatCon	0x58			same as on Windows (read in the Linux pseudocode)
 off	kOffStatChr	0x5A			same as on Windows (read in the Linux pseudocode)
 off	kOffStatLockpicking	0x36			same as on Windows (read in the Linux pseudocode)
+off	kOffStatNoStealth	0xB20		_ZN11CGameSprite4HideEv+1F3:7	win +B28
+off	kOffSpriteModalTick	0x3A4		_ZN11CGameSprite10CheckModalEv+35:6	win +3A4
+off	kOffSpriteModalRound	0x4B4C		_ZN11CGameSprite10CheckModalEv+77:8	win +4B64
+off	kOffSpriteModal	0x3709		_ZN11CGameSprite13SetModalStateEhi+22:7	win +3721
 off	kOffStatLuck	0x42			same as on Windows (read in the Linux pseudocode)
 off	kOffStatStrExtra	0x50			same as on Windows (read in the Linux pseudocode)
 off	kOffStaticX	0x7C			win +80, assumed: not read in the Linux code yet

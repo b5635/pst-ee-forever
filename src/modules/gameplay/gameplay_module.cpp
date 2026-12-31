@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // [gameplay] ghoul_paralysis (rules: ghoul_touch.h). A landed melee hit is noted inside the engine's swing; on the next frame
 // the hold goes onto the victim as an ordinary effect, so the save, immunities and feedback are the engine's own.
+// [gameplay] rogue_stealth (rules: rogue_stealth.h): as a fight starts each rogue of the party runs the engine's own Hide once.
 #include "modules/gameplay/gameplay_module.h"
 
 #include <algorithm>
@@ -15,10 +16,17 @@
 #include "engine/area_search.h"
 #include "engine/combat.h"
 #include "engine/lua.h"
+#include "engine/party.h"
 #include "engine/sprites.h"
+#include "engine/stealth.h"
+#include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/gameplay/ghoul_touch.h"
+#include "modules/gameplay/rogue_stealth.h"
 #include "modules/net/net_bus.h"
+#include "modules/tbc/round_rules.h"
+#include "modules/tbc/tbc_module.h"
+#include "modules/tbc/turn_control.h"
 
 namespace pstf::gameplay {
 namespace {
@@ -39,6 +47,12 @@ struct State {
   std::vector<Check> checks;
   int seen = 0, asked = 0, held = 0;  // ghoul hits that could paralyze, those that asked for the save, those that held
   std::mt19937 rng{std::random_device{}()};
+
+  bool stealth = false, stealth_ticks = false;
+  FightWatch fight;
+  uint32_t now = 0;
+  uint64_t area = 0;
+  int fights = 0, tries = 0, hidden = 0;  // fights begun with it on, rogues that tried, that hid
 } g;
 
 std::string Who(int32_t id) {
@@ -125,6 +139,74 @@ void OnGhoulTouch(int32_t, net::NetReader& r) {
   if (h.victim != -1 && net::Mine(h.victim)) Paralyze(h);
 }
 
+// One try each. A creature another player runs hides on that PC, which sees the same fight begin.
+void RoguesHide(const char* how) {
+  ++g.fights;
+  for (const int32_t id : engine::PartyIds()) {
+    if (!net::Mine(id)) continue;
+    Sneak s;
+    engine::SpriteInfo info;
+    uint8_t cls = 0, specific = 0;
+    if (!engine::GetSprite(id, &info) || !engine::SpriteClass(id, &cls, &specific)) continue;
+    const int64_t state = engine::SpriteState(id);
+    s.cls = cls, s.alive = info.alive, s.here = engine::VisibleAreaKey() == info.area;
+    s.able = !tbc::LosesTurn(state) && !tbc::EngineDrivesAi(state) && !tbc::IsConfused(state);
+    s.state = static_cast<uint32_t>(state), s.modal = engine::ModalState(id);
+    const char* why = WhyNotHide(s);
+    if (why && !*why) continue;
+    std::string said = why ? std::string("does not hide: ") + why : "";
+    if (!why) {
+      switch (engine::HideUnseen(id)) {
+        case engine::HideResult::Hidden: ++g.tries, ++g.hidden, said = "hides"; break;
+        case engine::HideResult::Failed: ++g.tries, said = "fails to hide"; break;
+        case engine::HideResult::Barred: said = "does not hide: its stealth is disabled"; break;
+        case engine::HideResult::Busy: said = "does not hide: the player is aiming something"; break;
+        case engine::HideResult::Gone: said = "does not hide: not found"; break;
+      }
+    }
+    Log("gameplay: %s fight starts: %s (%s, class %d, stealth %d) %s", how, engine::ScriptName(id).c_str(), Who(id).c_str(), s.cls,
+        engine::DerivedStat(id, 27), said.c_str());  // STATS.IDS 27 STEALTH
+  }
+}
+
+void StealthTick(uint64_t) {
+  uint32_t now = 0;
+  bool running = false;
+  if (!g.stealth || !engine::WorldTime(&now, &running) || !running) return;
+  FightWatch::Now n;
+  const uint64_t area = engine::VisibleAreaKey();
+  n.new_world = now < g.now || area != g.area;
+  g.now = now, g.area = area;
+  n.turn_based = tbc::TurnBasedMode(), n.running = tbc::FightRunning(), n.battle = engine::VisibleBattleCounter();
+  if (g.fight.Step(n)) RoguesHide("a real-time");
+}
+
+bool HookStealth() {
+  if (g.stealth_ticks) return true;
+  if (!engine::InstallStealth() || !AddTickHandler(&StealthTick, "rogues hide")) return false;
+  return g.stealth_ticks = true;
+}
+
+void LiveStealth(std::string_view, int v) {
+  const bool ok = !v || HookStealth();
+  g.stealth = v && ok;
+  g.fight = {};
+  Log("gameplay: rogue_stealth = %d from the options panel%s", v, ok ? "" : ": Hide differs from the manifest");
+  if (!ok) LiveFailed();
+}
+
+// PSTF_RogueStealth([on]) -> on, fights that began with it on, tries, rogues that hid.
+int __cdecl LuaRogueStealth(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.stealth = on != 0 && HookStealth(), g.fight = {};
+  for (const int v : {g.stealth ? 1 : 0, g.fights, g.tries, g.hidden}) engine::LuaPushNumber(L, v);
+  return 4;
+}
+// PSTF_Modal(id) -> the creature's modal state (3 = stealth).
+int __cdecl LuaModal(engine::LuaState* L) {
+  engine::LuaPushNumber(L, engine::ModalState(static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1))));
+  return 1;
+}
+
 bool Hook() {
   if (g.hooked) return true;
   if (!engine::EffectsAvailable() || !engine::InstallRollHooks() || !AddTickHandler(&Tick, "gameplay")) return false;
@@ -152,7 +234,21 @@ int __cdecl LuaGhoulTouch(engine::LuaState* L) {
 
 bool HitsParalyze(int32_t id) { return g.on && IsGhoul(engine::CreatureRace(id), engine::SpriteAnimId(id)); }
 
+void TurnFightOpens() {
+  if (g.stealth && g.fight.Opens()) RoguesHide("a turn-based");
+}
+
+bool LiesInWait(int32_t id) { return g.stealth && engine::ModalState(id) == engine::kModalStealth; }
+
 void InstallGameplay(const IniMap& ini) {
+  const bool stealth = IniBool(ini, "gameplay.rogue_stealth", false);
+  dev::AddLuaFunction("PSTF_RogueStealth", &LuaRogueStealth);
+  dev::AddLuaFunction("PSTF_Modal", &LuaModal);
+  RegisterLive("gameplay.rogue_stealth", &LiveStealth);
+  g.stealth = stealth && HookStealth();
+  Log("gameplay: the party's rogues %s", g.stealth ? "try to hide as a fight starts"
+                                         : stealth ? "do NOT hide as a fight starts: the engine's bytes differ"
+                                                   : "don't hide by themselves (off in ini)");
   const bool on = IniBool(ini, "gameplay.ghoul_paralysis", false);
   dev::AddLuaFunction("PSTF_GhoulTouch", &LuaGhoulTouch);
   RegisterLive("gameplay.ghoul_paralysis", &LiveGhouls);

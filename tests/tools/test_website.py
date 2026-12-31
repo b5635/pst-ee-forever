@@ -77,9 +77,10 @@ def test_enemy_item_chances():
         return f"{n}%" if n else "-"
 
     groups_for = {
-        "Fighter": ["Healing", "Protection", "Might", "Tricks", "Candies"],
-        "Mage": ["Healing", "MageArmor", "Tricks", "Candies"],
-        "Priest": ["Healing", "Tricks", "Candies"],
+        "Fighter": ["Healing", "Protection", "Might", "Tricks"],
+        "Mage": ["Healing", "MageArmor", "Tricks"],
+        "Priest": ["Healing", "Tricks"],
+        "Wererat": [],
     }
 
     def one_of(groups, band, own=None):
@@ -102,17 +103,18 @@ def test_enemy_item_chances():
             continue
         parts = [p.strip() for p in kind.split(",")]
         base, own_group = parts[0], next((p for p in parts[1:] if p in ("Dustmen", "Githzerai")), None)
+        own_group = "Wererats" if base == "Wererat" else own_group
         calling = "Fighter" if base in ("Fighter", "Thief") else base
         if calling not in groups_for:
             continue
         n = int(level)
         band = 3 if n >= 9 else 2 if n >= 6 else 1 if n >= 3 else 0
-        cols = ["Healing", "Protection", "MageArmor", "Might", "Tricks", "Candies"]
-        assert len(cells) == 7, (who, cells)
-        for c, g in zip(cells[:6], cols):
+        cols = ["Healing", "Protection", "MageArmor", "Might", "Tricks"]
+        assert len(cells) == 6, (who, cells)
+        for c, g in zip(cells[:5], cols):
             if re.fullmatch(r"\d+%|-", c):
                 assert c == (pct(g, band) if g in groups_for[calling] else "-"), (who, g)
-        own_cell = cells[6]
+        own_cell = cells[5]
         if re.fullmatch(r"\d+%|-", own_cell):
             assert own_cell == (pct(own_group, band) if own_group else "-"), (who, "Own")
         if any(not re.fullmatch(r"\d+%|-", c) for c in cells):

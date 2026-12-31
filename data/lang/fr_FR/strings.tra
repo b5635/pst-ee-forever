@@ -356,6 +356,8 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @save.save = ~Sauvegarde~
 @save.success = ~Sauvegarde réussie : {0} ({1})~
 @save.failed = ~Sauvegarde ratée : {0} ({1})~
+@save.hide_succeeded = ~Tentative de Se Cacher dans l'ombre réussie~
+@save.hide_failed = ~Tentative de Se Cacher dans l'ombre ratée~
 
 // ---- cond
 @cond.paralyzed = ~Paralysé~
@@ -422,11 +424,11 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @foe.g_healing = ~Soins (tout le monde)~
 @foe.g_protection = ~Protection (ni mages ni prêtres)~
 @foe.g_mage = ~Protection (mages seulement)~
-@foe.g_might = ~Force et chance (ni mages ni prêtres)~
+@foe.g_might = ~Force (ni mages ni prêtres)~
 @foe.g_tricks = ~Ruses (tout le monde)~
-@foe.g_candies = ~Bonbons (tout le monde)~
 @foe.g_dustmen = ~Hommes-Poussière~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Rats-garous~
 @foe.clot = ~Charme de caillot~
 @foe.blood = ~Charme de sang~
 @foe.heart = ~Charme de cœur~
@@ -434,21 +436,14 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @foe.roach = ~Charme de cafard~
 @foe.crunch = ~Bonbon croquant~
 @foe.knot = ~Charme de nœud~
-@foe.lucky = ~Bonbon porte-bonheur~
 @foe.bandage = ~Bandages~
 @foe.bloodfly = ~Charme de Mouche à sang~
 @foe.needle = ~Fil et aiguille~
-@foe.adders = ~Larme de Vipère~
 @foe.thrice = ~Charme des Trois Aveugles~
 @foe.murk = ~Liquide sombre~
 @foe.embchrm = ~Charme d'embaumement mineur~
 @foe.embalm = ~Bocal de lotion d'embaumement~
 @foe.spice = ~Fiole Murmurante~
-@foe.blessed = ~Chocolat sanctifié~
-@foe.holy = ~Chocolat béni~
-@foe.mechanus = ~Bonbon de Méchanus~
-@foe.frosty = ~Bonbon à la menthe fraîche~
-@foe.quivering = ~Chocolat frétillant~
 @foe.heals = ~soigne {0}~
 @foe.heals_regen = ~soigne {0}, régénération~
 @foe.heals_aid = ~soigne {0}, sort Aide~
@@ -456,14 +451,8 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @foe.embalms = ~embaume les morts-vivants : soigne {0}, +1 classe d'armure~
 @foe.casts_armor = ~sort Armure~
 @foe.casts_strength = ~sort Force~
-@foe.casts_luck = ~sort Chance~
-@foe.casts_adders = ~sort Baiser de la vipère~
 @foe.casts_blindness = ~sort Cécité~
 @foe.casts_blacksphere = ~sort Sphère noire~
-@foe.casts_blessing = ~sort Bénédiction~
-@foe.casts_protection = ~sort Protection contre le mal~
-@foe.casts_lightning = ~sort Appel de la foudre~
-@foe.casts_friends = ~sort Amitié~
 @foe.uses = ~{0} utilise : {1}~
 
 // ---- lock
@@ -815,8 +804,10 @@ Les nombres d'un même coup d'arme s'additionnent en un seul. Le texte reste imm
 
 - S'affiche pour les sauvegardes réussies et ratées. Le jeu ne vous annonçait que les réussies.
 - Remplace la ligne « Sauvegarde contre la mort : 18 » du moteur.
+- Se cacher donne le même dé et les mêmes sons, avec « Tentative de Se Cacher dans l'ombre réussie » ou « Tentative de Se Cacher dans l'ombre ratée ».
 - Marche aussi hors des combats.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Sons de réussite et d'échec~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~Pareil pour se cacher~
 @opt.tbc.conditions.title = ~États~
 @opt.tbc.conditions.blurb = ~Paralysé, inconscient, étourdi, aveuglé et les autres reçoivent un nom. Il apparaît au-dessus de la créature, figure sur sa fiche de survol et à côté des portraits.~
 @opt.tbc.conditions.details = ~Les états sont nommés selon ce qu'ils font, quelle qu'en soit la cause. Une immobilisation, un sort de sommeil et un étourdissement apparaissent chacun comme l'état qu'ils provoquent, pour voir d'un coup d'œil qui ne peut pas agir.
@@ -852,13 +843,20 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 - Un personnage paralysé ne peut pas agir, et toutes les attaques contre lui touchent.
 - Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie.
 - Marche en temps réel et dans les combats au tour par tour.~
+@opt.gameplay.rogue_stealth.title = ~Les voleurs commencent les combats cachés~
+@opt.gameplay.rogue_stealth.blurb = ~Quand un combat commence, chaque voleur de ton groupe tente de se cacher, comme s'il faisait nuit et que personne ne l'avait encore vu.~
+@opt.gameplay.rogue_stealth.details = ~- C'est le jet du jeu lui-même, avec les meilleures chances qu'il donne : 1d100 moins 20 contre la compétence Furtivité. Avec 40, ça marche 60 % du temps, à partir de 80 presque toujours.
+- Un voleur caché peut ouvrir avec une attaque sournoise. Attaquer le rend de nouveau visible, comme toujours.
+- Ils restent cachés 3 rounds. Ensuite, le jeu relance les dés tous les 3 rounds selon ses règles normales, au début de leur tour dans les combats au tour par tour.
+- Au tour par tour, un voleur caché ne fait pas d'attaques d'opportunité : c'est toi qui décides quand frapper.
+- Vaut pour les voleurs et tous ceux qui le sont en partie, comme Annah, ou le Sans-Nom tant qu'il est voleur. Fonctionne en temps réel et au tour par tour.~
 @opt.gameplay.enemy_items.title = ~Les ennemis utilisent des objets~
-@opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes, des bandages, des bonbons et des ruses sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau, de leur classe et de ce qu'ils sont.~
-@opt.gameplay.enemy_items.details = ~- Seuls les gens ont des objets : humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures et Thokolas. Les goules et autres morts-vivants, les fiélons, les rats-garous, les animaux et les créatures artificielles, jamais.
-- Chacun a au plus un objet de soin, un de protection, un de force ou de chance, une ruse et un bonbon. Le tableau montre la probabilité de chacun. Les Hommes-Poussière ont un jet supplémentaire pour les objets d'embaumement, les Githzeraïs pour les Fioles Murmurantes.
+@opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes, des bandages et des ruses sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau, de leur classe et de ce qu'ils sont.~
+@opt.gameplay.enemy_items.details = ~- Seuls les gens ont des objets : humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures et Thokolas. Les goules et autres morts-vivants, les fiélons, les animaux et les créatures artificielles, jamais. Les rats-garous n'ont que des Charmes des Trois Aveugles.
+- Chacun a au plus un objet de soin, un de protection, un de force et une ruse. Le tableau montre la probabilité de chacun. Les Hommes-Poussière ont un jet supplémentaire pour les objets d'embaumement, les Githzeraïs pour les Fioles Murmurantes.
 - Ils reçoivent leurs objets quand ton groupe s'approche pour la première fois, pas au milieu du combat.
 - Un objet qu'ils n'ont pas utilisé a 25 % de chances d'être là pour toi. Tu peux régler ça de Jamais à 100 %. Les objets qu'ils ont dans le jeu original sont toujours là.
-- Sous la moitié de leur santé, ils se soignent, et un allié plus mal en point qu'eux reçoit le soin en premier. Un lanceur de sorts donne un Charme de Nœud à un combattant à ses côtés. Les Hommes-Poussière embaument les morts-vivants de leur camp. Quand l'un de vous s'approche, ils se protègent et se renforcent, et ils utilisent des Larmes de Vipère, des Charmes des Trois Aveugles et le Liquide sombre contre votre groupe.
+- Sous la moitié de leur santé, ils se soignent, et un allié plus mal en point qu'eux reçoit le soin en premier. Un lanceur de sorts donne un Charme de Nœud à un combattant à ses côtés. Les Hommes-Poussière embaument les morts-vivants de leur camp. Quand l'un de vous s'approche, ils se protègent et se renforcent, et ils utilisent le Liquide sombre contre votre groupe. Les rats-garous utilisent leurs Charmes des Trois Aveugles contre vous.
 - Utiliser un objet prend du temps en temps réel, et leur action dans un combat au tour par tour.
 - Les objets déjà distribués restent dans la sauvegarde si tu désactives l'option, mais plus personne ne s'en sert.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Fréquence des objets~
@@ -1604,6 +1602,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.initiative_dice_sounds = ~Bruits de dés pour le jet d'initiative (de vrais enregistrements).~
 @ini.tbc.save_sounds = ~Son de réussite/échec (pst_forever\sounds\save_*.wav) quand le résultat d'un jet de sauvegarde s'affiche.~
 @ini.tbc.save_banner = ~Bannière de jet de sauvegarde au-dessus de la créature pour chaque sauvegarde, réussie ou ratée : un d20 roule dans un hexagone et se change en verdict, « Sauvegarde réussie : 18 (Mort) » / « Sauvegarde ratée : 12 (Mort) », affiché environ 3 s, puis il s'efface. Remplace la ligne « Sauvegarde contre la mort : 18 » du moteur (montrée seulement pour une sauvegarde réussie). Désactivé : la ligne du moteur.~
+@ini.tbc.hide_banner = ~Le même dé et les mêmes sons quand quelqu'un tente de se cacher : « Tentative de Se Cacher dans l'ombre réussie » / « Tentative de Se Cacher dans l'ombre ratée ». Nécessite save_banner. 0 = le texte simple du jeu.~
 @ini.tbc.combat_text = ~Texte de combat comme dans Baldur's Gate 3 : rien ne monte ; chaque ligne reste là où était la tête de la créature et s'efface. Les dégâts sont un simple nombre (blanc pour les armes, coloré selon le type de dégâts), les soins en vert, « Raté ! » ou « Échec critique ! », « Coup critique ! » en rouge, le nom d'un bonus ou d'un malus quand il commence et barré quand il finit. Désactivé : le texte montant du moteur.~
 @ini.tbc.item_names = ~Le nom d'un objet s'affiche au-dessus de celui qui l'utilise, comme le nom d'un sort lancé. Nécessite combat_text. 0 = sorts seulement.~
 @ini.tbc.conditions = ~Les états reçoivent leur propre nom et une icône : Paralysé, Inconscient, Étourdi, Panique, Aveuglé, Empoisonné et ainsi de suite, quelle qu'en soit la cause. Le nom s'affiche au-dessus de la créature quand l'état commence et est barré quand il finit (avec combat_text), et il figure sous la barre de santé de la créature que vous pointez et à côté des portraits. 0 = seuls les sorts et objets sont listés.~
@@ -1750,7 +1749,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.locks.retry_hours = ~Après un jet raté, ce personnage peut réessayer la même serrure après ce nombre d'heures de jeu (un repos en fait passer 8). 0 = réessayer tout de suite.~
 @ini.locks.container_colors = ~Les contenants vides ont un contour gris (quand vous les pointez, maintenez Tab ou utilisez le bouton Révéler les détails). Ceux qui contiennent des objets gardent le cyan habituel. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Les goules paralysent, comme dans Baldur's Gate 1 et 2 : chaque fois qu'une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort ou rester paralysée pendant 5 secondes (1 tour perdu dans un combat au tour par tour). Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie. Temps réel et tour par tour. 0 = original : le coup d'une goule ne fait que blesser.~
-@ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes, des bandages, des bonbons et des ruses selon leur niveau et leur classe, et s'en servent : soins (le plus mal en point d'abord), protection, force au bon allié, embaumement des morts-vivants par les Hommes-Poussière, Fioles Murmurantes des Githzeraïs et ruses contre ton groupe. Ils les reçoivent quand le groupe s'approche pour la première fois. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Règles du jeu des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
+@ini.gameplay.rogue_stealth = ~Les voleurs commencent les combats cachés : quand un combat commence, chaque voleur de ton groupe (guerriers-voleurs et autres aussi) tente de se cacher, comme s'il faisait nuit et que personne ne l'avait encore vu. C'est le jet du jeu lui-même avec les meilleures chances : 1d100 moins 20 contre la compétence Furtivité. Ils restent cachés 3 rounds ou jusqu'à ce qu'ils attaquent. Temps réel et tour par tour. 0 = original : ils se cachent quand tu le leur demandes.~
+@ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes, des bandages et des ruses selon leur niveau et leur classe, et s'en servent : soins (le plus mal en point d'abord), protection, force au bon allié, embaumement des morts-vivants par les Hommes-Poussière, Fioles Murmurantes des Githzeraïs et ruses contre ton groupe. Ils les reçoivent quand le groupe s'approche pour la première fois. Les rats-garous n'ont que des Charmes des Trois Aveugles. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Règles du jeu des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
 @ini.gameplay.enemy_items_chance = ~À quelle fréquence ils ont des objets, en pourcentage du tableau : 100 = tel quel, 50 = moitié moins souvent, 200 = deux fois plus souvent.~
 @ini.gameplay.enemy_items_recover = ~La probabilité, en pourcentage, que tu puisses prendre un objet qu'un ennemi a reçu et n'a pas utilisé. Le reste est perdu avec son propriétaire. 0 = tu n'en trouves jamais, 100 = toujours. Les objets du jeu original ne sont pas concernés.~
 @ini.hires.areas = ~Zones HD : les zones qui ont une version agrandie dans pst_forever\assets\hires (TIS + pages PVRZ, x4) la dessinent au lieu des tuiles d'origine de 64 px. Les zones sans version restent telles quelles. 0 = original.~

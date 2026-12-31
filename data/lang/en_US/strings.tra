@@ -359,6 +359,8 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @save.save = ~Save~
 @save.success = ~Save Success: {0} ({1})~
 @save.failed = ~Save Failed: {0} ({1})~
+@save.hide_succeeded = ~Hide Succeeded~
+@save.hide_failed = ~Hide Failed~
 
 // ---- cond: conditions the game has no word for
 @cond.paralyzed = ~Paralyzed~
@@ -427,11 +429,11 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @foe.g_healing = ~Healing (everyone)~
 @foe.g_protection = ~Protection (not mages or priests)~
 @foe.g_mage = ~Protection (mages only)~
-@foe.g_might = ~Strength and luck (not mages or priests)~
+@foe.g_might = ~Strength (not mages or priests)~
 @foe.g_tricks = ~Tricks (everyone)~
-@foe.g_candies = ~Candies (everyone)~
 @foe.g_dustmen = ~Dustmen~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Wererats~
 @foe.clot = ~Clot Charm~
 @foe.blood = ~Blood Charm~
 @foe.heart = ~Heart Charm~
@@ -439,21 +441,14 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @foe.roach = ~Cockroach Charm~
 @foe.crunch = ~Crunchity Candy~
 @foe.knot = ~Knot Charm~
-@foe.lucky = ~Lucky Candy~
 @foe.bandage = ~Bandages~
 @foe.bloodfly = ~Blood Fly Charm~
 @foe.needle = ~Needle and Thread~
-@foe.adders = ~Adder's Tear~
 @foe.thrice = ~Thrice-Blind Charm~
 @foe.murk = ~Murk~
 @foe.embchrm = ~Dustman Embalming Charm, Lesser~
 @foe.embalm = ~Jar of Embalming Fluid~
 @foe.spice = ~Whispering Flask~
-@foe.blessed = ~Blessed Candy~
-@foe.holy = ~Holy Candy~
-@foe.mechanus = ~Mechanus Candy~
-@foe.frosty = ~Frosty Mint Candy~
-@foe.quivering = ~Quivering Candy~
 @foe.heals = ~heals {0}~
 @foe.heals_regen = ~heals {0}, regeneration~
 @foe.heals_aid = ~heals {0}, the spell Aid~
@@ -461,14 +456,8 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @foe.embalms = ~embalms the undead: heals {0}, +1 armor class~
 @foe.casts_armor = ~the spell Armor~
 @foe.casts_strength = ~the spell Strength~
-@foe.casts_luck = ~the spell Luck~
-@foe.casts_adders = ~the spell Adder's Kiss~
 @foe.casts_blindness = ~the spell Blindness~
 @foe.casts_blacksphere = ~the spell Blacksphere~
-@foe.casts_blessing = ~the spell Blessing~
-@foe.casts_protection = ~the spell Protection from Evil~
-@foe.casts_lightning = ~the spell Call Lightning~
-@foe.casts_friends = ~the spell Friends~
 @foe.uses = ~{0} uses: {1}~
 
 // ---- lock: lock rolls
@@ -820,8 +809,10 @@ Numbers from one weapon hit add up into one. Text sits still and fades after abo
 
 - Shows for made and failed saves. The game only told you about made ones.
 - Replaces the engine's "Save vs. death : 18" line.
+- Hiding gets the same die and sounds, with "Hide Succeeded" or "Hide Failed".
 - Works out of fights too.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Success and failure sounds~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~The same for hiding~
 @opt.tbc.conditions.title = ~Conditions~
 @opt.tbc.conditions.blurb = ~Paralyzed, unconscious, stunned, blinded and the rest get a name. It pops up over the creature, sits on its hover card and next to the portraits.~
 @opt.tbc.conditions.details = ~Conditions are named for what they do, whatever caused them. A hold, a sleep spell and a stun each show up as the condition they cause, so you can tell at a glance who can't act.
@@ -857,13 +848,20 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 - A paralyzed character can't act, and every attack on them hits.
 - It doesn't work on the undead or on anyone immune to paralysis.
 - Works in real time and in turn-based fights.~
+@opt.gameplay.rogue_stealth.title = ~Rogues start fights hidden~
+@opt.gameplay.rogue_stealth.blurb = ~When a fight starts, every rogue in your party tries to hide, as if it were dark and nobody had seen them yet.~
+@opt.gameplay.rogue_stealth.details = ~- It's the game's own stealth roll with the best odds it gives: a d100 minus 20 against their stealth skill. A skill of 40 hides 60% of the time, 80 or more nearly always.
+- A hidden rogue can open with a backstab. Attacking shows them again, as always.
+- They stay hidden for 3 rounds. After that the game rolls again every 3 rounds by its normal rules. In turn-based fights that's at the start of their turn.
+- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.
+- Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in turn-based fights.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~
-@opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on their level, class and what they are.~
-@opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, wererats, animals and constructs never do.
-- Each of them carries at most one item for healing, one for protection, one for strength or luck, one trick and one candy. The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for Whispering Flasks.
+@opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on their level, class and what they are.~
+@opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, animals and constructs never do. Wererats only carry Thrice-Blind Charms.
+- Each of them carries at most one item for healing, one for protection, one for strength and one trick. The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for Whispering Flasks.
 - They get their items when your party first comes near, not in the middle of the fight.
 - An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they carry in the original game are always there.
-- Below half health they heal, and an ally hurt worse than they are gets the healing first. A caster gives a Strength charm to a fighter beside it. Dustmen embalm the undead of their side. When one of you comes close, they protect and strengthen themselves, and they use Adder's Tears, Thrice-Blind Charms and Murk on your party.
+- Below half health they heal, and an ally hurt worse than they are gets the healing first. A caster gives a Strength charm to a fighter beside it. Dustmen embalm the undead of their side. When one of you comes close, they protect and strengthen themselves, and they use Murk on your party. Wererats use their Thrice-Blind Charms on you.
 - Using an item takes time in real time, and in a turn-based fight it takes their action.
 - Items already handed out stay in the savegame when you turn this off, but nobody uses them any more.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~How often they carry items~
@@ -1610,6 +1608,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.initiative_dice_sounds = ~Dice sounds for the initiative throw (real recordings).~
 @ini.tbc.save_sounds = ~Success/fail sound (pst_forever\sounds\save_*.wav) when a saving throw's result shows.~
 @ini.tbc.save_banner = ~~~~~Saving-throw banner over the creature for every save, made or failed: a d20 tumbles in a hexagon and turns into the verdict, "Save Success: 18 (Death)" / "Save Failed: 12 (Death)", held ~3 s, then it fades. Replaces the engine's "Save vs. death : 18" line (only shown for a save made). Off: the engine's line.~~~~~
+@ini.tbc.hide_banner = ~The same die and sounds when someone tries to hide: "Hide Succeeded" / "Hide Failed". Needs save_banner. 0 = the game's plain text.~
 @ini.tbc.combat_text = ~Combat text as in Baldur's Gate 3: nothing floats up; each line sits where the creature's head was and fades. Damage is a bare number (white for weapons, coloured by damage type), heals green, "Miss!" or "Critical Miss!", "Critical Hit!" in red, a buff or debuff's name when it starts and struck through when it ends. Off: the engine's rising text.~
 @ini.tbc.item_names = ~The name of an item shows over whoever uses it, like the name of a spell being cast. Needs combat_text. 0 = spells only.~
 @ini.tbc.conditions = ~Conditions get their own name and icon: Paralyzed, Unconscious, Stunned, Panic, Blinded, Poisoned and so on, whatever caused them. The name shows over the creature when it starts and is struck through when it ends (with combat_text), and it is listed under the health bar of the creature you point at and next to the portraits. 0 = only spells and items are listed.~
@@ -1756,7 +1755,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
 @ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 5 seconds (1 lost turn in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
-@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages, candies and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Gameplay page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
+@ini.gameplay.rogue_stealth = ~Rogues start fights hidden: as a fight starts, every thief in your party (fighter-thieves and the like too) tries to hide, as if it were dark and nobody had seen them yet. It's the game's own stealth roll with its best odds: a d100 minus 20 against the stealth skill. They stay hidden for 3 rounds or until they attack. Real time and turn-based. 0 = vanilla: they hide when you tell them to.~
+@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Wererats carry only Thrice-Blind Charms. Undead, fiends, animals and constructs never do. The table is on the Gameplay page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
 @ini.gameplay.enemy_items_chance = ~How often they carry items, in percent of the table: 100 = as it stands, 50 = half as often, 200 = twice as often.~
 @ini.gameplay.enemy_items_recover = ~The chance, in percent, that you can take an item an enemy was given and didn't use. The rest is lost with its owner. 0 = you never find any, 100 = always. Items from the original game are not affected.~
 @ini.hires.areas = ~HD areas: areas with an upscaled version in pst_forever\assets\hires (TIS + PVRZ pages, x4) draw it instead of the original 64 px tiles. Areas without one stay as they are. 0 = vanilla.~

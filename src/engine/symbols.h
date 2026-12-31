@@ -1989,6 +1989,26 @@ inline constexpr uint8_t kBashRandBytes[] = {0xE8, 0xB0, 0x85, 0x08, 0x00};
 constexpr uint32_t kRvaPickLockRand = 0x41EC9C, kRvaBashRand = 0x3FE7CB;
 constexpr uint64_t kVaUtilRandInt = 0x140486D80ull;
 constexpr uint32_t kOffStatLockpicking = 0x36, kOffStatLuck = 0x42, kOffStatStrExtra = 0x50;
+// Hide in the best conditions (engine/stealth.*). CGameSprite::Hide (lin 4D9080 / win 140414250), script action 18: d100 (100 always
+// fails) minus HIDE_DARK_BONUS 20 when CPlanescape::IsSpriteInDark (lin 5A5CE0 / win 140257570, `call` at 1404144BD) must not
+// be over the stealth skill, and CGameArea::GetNearest (`call` at 14041442C) must find no enemy in sight (-1). Success: modal
+// state 3, feedback 0x11, invisibility for HIDE_FREQUENCY 3 rounds. The stat that forbids it (1404144DE: +0x1B10 / +0x27C0 = the
+// stats +0xB28) is opcode 144's button 0 (lin 1D4990).
+// The modal state byte: CGameSprite::SetModalState(uchar, int) lin 5224E0 / win 1403E7DE0 (the port calls it IsSpriteInDark) reads it.
+inline constexpr uint8_t kHideBytes[] = {0x40, 0x55, 0x56, 0x41, 0x54, 0x41, 0x57, 0x48, 0x8D, 0x6C, 0x24, 0xC1};
+inline constexpr uint8_t kHideNearestCallBytes[] = {0xE8, 0x7F, 0x04, 0xD8, 0xFF};
+inline constexpr uint8_t kHideDarkCallBytes[] = {0xE8, 0xAE, 0x30, 0xE4, 0xFF};
+inline constexpr uint8_t kModalReadBytes[] = {0x0F, 0xB6, 0x81, 0x21, 0x37, 0x00, 0x00};
+constexpr uint32_t kRvaHide = 0x414250, kRvaHideNearestCall = 0x41442C, kRvaHideDarkCall = 0x4144BD, kRvaModalRead = 0x3E7DEF;
+constexpr uint32_t kOffStatNoStealth = 0xB28, kOffSpriteModal = 0x3721;
+// CGameSprite::CheckModal (lin 4F2620 / win 140401760, called by ProcessAI only): when the creature's own AI tick +0x3A4 (140401783)
+// % ROUND_LENGTH == its id % ROUND_LENGTH it counts a round (+0x4B64, 1404017AD); stealth rolls when that count % HIDE_FREQUENCY 3
+// is 0, with the real light and without asking who is near, as long as it hid before (+0x4B68).
+inline constexpr uint8_t kCheckModalBytes[] = {0x40, 0x55, 0x53, 0x48, 0x8D, 0xAC, 0x24, 0xF8, 0xFE, 0xFF, 0xFF, 0x48, 0x81, 0xEC, 0x08, 0x02};
+inline constexpr uint8_t kModalTickBytes[] = {0x8B, 0x81, 0xA4, 0x03, 0x00, 0x00};
+inline constexpr uint8_t kModalRoundBytes[] = {0xFF, 0x83, 0x64, 0x4B, 0x00, 0x00};
+constexpr uint32_t kRvaCheckModal = 0x401760, kRvaModalTick = 0x401783, kRvaModalRound = 0x4017AD;
+constexpr uint32_t kOffSpriteModalTick = 0x3A4, kOffSpriteModalRound = 0x4B64;
 // Both start with `vtbl+8` GetObjectType: 33 door, 17 container (else ACTION_ERROR). Door: flags u32 +0x564 (bit
 // 2 locked), difficulty u32 +0x660, the two places to stand +0x5A4 / +0x5AC (x, y i32; CGameDoor::GetMoveDest
 // win 1401B2730 picks the nearer by dx^2 + 16*dy^2/9). Container: difficulty u16 +0x952, flags u32 +0x954 (bit 1
@@ -2625,6 +2645,13 @@ inline constexpr Symbol kAll[] = {
              "lin 1CADC0 / win 1401AAED5"),
     PSTF_SYM("CGameSprite::ExecuteAction.PickLock", kRvaPickLockCall, kPickLockCallBytes, "lin 4FDCC0 / win 14040D53D"),
     PSTF_SYM("CGameSprite::ExecuteAction.BashDoor", kRvaBashDoorCall, kBashDoorCallBytes, "lin 4FDCC0 / win 14040D70C"),
+    PSTF_FN("CGameSprite::Hide", kRvaHide, kHideBytes, "lin 4D9080 / win 140414250"),
+    PSTF_FN("CGameSprite::CheckModal", kRvaCheckModal, kCheckModalBytes, "lin 4F2620 / win 140401760"),
+    PSTF_SYM("CGameSprite::CheckModal.tick", kRvaModalTick, kModalTickBytes, "lin 4F2620 / win 140401783"),
+    PSTF_SYM("CGameSprite::CheckModal.round", kRvaModalRound, kModalRoundBytes, "lin 4F2620 / win 1404017AD"),
+    PSTF_SYM("CGameSprite::Hide.GetNearest", kRvaHideNearestCall, kHideNearestCallBytes, "lin 4D9080 / win 14041442C"),
+    PSTF_SYM("CGameSprite::Hide.IsSpriteInDark", kRvaHideDarkCall, kHideDarkCallBytes, "lin 4D9080 / win 1404144BD"),
+    PSTF_SYM("CGameSprite::SetModalState.modal", kRvaModalRead, kModalReadBytes, "lin 5224E0 / win 1403E7DEF"),
     PSTF_SYM("CGameSprite::PickLock.UtilRandInt", kRvaPickLockRand, kPickLockRandBytes, "lin 4DC5D0 / win 14041EC9C"),
     PSTF_SYM("CGameSprite::BashDoor.UtilRandInt", kRvaBashRand, kBashRandBytes, "lin 4DD980 / win 1403FE7CB"),
     PSTF_SYM("CBaldurEngine::RenderUI", kRvaRenderUiJmp, kRenderUiJmpBytes, "lin 15C7A0 / win 1401429D0"),

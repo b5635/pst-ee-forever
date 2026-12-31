@@ -314,7 +314,7 @@ struct RollEvent {
   int total = 0;        // attack: roll + bonuses
   int needs = 0;        // attack: THAC0 - AC of the target (the total that hits)
   bool success = false; // hit / saved
-  int save_type = 0;    // bit index of the save (0 spell .. 4 polymorph)
+  int save_type = 0;    // bit index of the save (0 spell .. 4 polymorph), kHideRoll = no save: it tried to hide
   int save_arg = 0;     // the CheckSave argument the roll came from (3 death, 4 wands, 5 polymorph, 6 breath, 7 spell)
   uint8_t outcome = 0;  // attack: 0 as the engine rolled, 1 blocked, 2 takedown (hit, no damage)
   uint8_t site = 0;     // attack: which of Swing's Hit calls rolled it (1..3, symbols.h Swing.hitN)
@@ -325,6 +325,7 @@ struct RollEvent {
   bool helpless = false;  // sure: the target has STATE_HELPLESS 0x20 (held, unconscious)
   bool foreseen = true; // attack: the roll's verdict agreed with `natural`
 };
+constexpr int kHideRoll = 5;  // RollEvent::save_type: CGameSprite::Hide or CheckModal said "Hide Succeeded" / "Hide Failed"
 // Floating text: every CFloatMessage the engine lists (CGameArea::AddToFloaterList, symbols.h kRvaAddFloater) is
 // shown to `fn` first; `fn` returns true to drop it (freed, never drawn; a combat-log copy is the caller's to make).
 // Messages raised inside CGameEffectDamage::ApplyEffect carry that effect's damage type bits (param2 >> 16).
@@ -339,6 +340,7 @@ struct FloaterInfo {
   uint32_t damage_parent_type = 0;  // the damage effect's parent (+0x90): 0 none, 1 spell, 2 item
   std::string damage_parent_res;    // its parent resref (+0x94)
   uint32_t caller_rva = 0;
+  bool in_hide = false;      // "Hide Succeeded" / "Hide Failed"
 };
 using FloaterFn = bool (*)(const FloaterInfo&);
 bool InstallFloaterHook(FloaterFn fn);

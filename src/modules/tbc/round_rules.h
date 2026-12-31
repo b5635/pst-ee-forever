@@ -266,6 +266,12 @@ inline int16_t StepCastAura(int16_t counter, uint32_t ticks, uint32_t round_leng
   return static_cast<int16_t>(c > 0x7FFF ? 0x7FFF : c);
 }
 
+// Stealth lasts HIDE_FREQUENCY 3 rounds, then the engine rolls again; it counts those rounds in the creature's own AI ticks
+// (engine/stealth.h RollStealth), so in turns the roll came long after the invisibility had run out. In a fight it is due at the
+// start of the turn in which that has gone: a few ticks in, once the engine has taken the spent effect off.
+constexpr uint32_t kStealthSettleTicks = 3;
+constexpr bool StealthRollDue(bool sneaking, bool invisible, uint32_t ticks) { return sneaking && !invisible && ticks >= kStealthSettleTicks; }
+
 // Script timers (StartTimer / StartRandomTimer, TimerActive) count down one second per 15 of the creature's own AI
 // updates (CGameAIBase::CheckTimers from ProcessAI), so in a fight they ran only during its turn: the Transcendent
 // One's StartTimer(2,30) lasted 11 of its turns instead of 6 rounds. Each round gives every combatant one round of

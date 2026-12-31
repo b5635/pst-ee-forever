@@ -356,6 +356,8 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @save.save = ~Rettungswurf~
 @save.success = ~Rettungswurf geschafft: {0} ({1})~
 @save.failed = ~Rettungswurf misslungen: {0} ({1})~
+@save.hide_succeeded = ~Erfolgreich versteckt~
+@save.hide_failed = ~Verstecken fehlgeschlagen~
 
 // ---- cond
 @cond.paralyzed = ~Gelähmt~
@@ -422,11 +424,11 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @foe.g_healing = ~Heilung (alle)~
 @foe.g_protection = ~Schutz (nicht für Magier und Priester)~
 @foe.g_mage = ~Schutz (nur Magier)~
-@foe.g_might = ~Stärke und Glück (nicht für Magier und Priester)~
+@foe.g_might = ~Stärke (nicht für Magier und Priester)~
 @foe.g_tricks = ~Tricks (alle)~
-@foe.g_candies = ~Bonbons (alle)~
 @foe.g_dustmen = ~Staubmenschen~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Werratten~
 @foe.clot = ~Gerinnsel-Talisman~
 @foe.blood = ~Blut-Talisman~
 @foe.heart = ~Herz-Talisman~
@@ -434,21 +436,14 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @foe.roach = ~Kakerlaken-Talisman~
 @foe.crunch = ~Knusperbonbon~
 @foe.knot = ~Knoten-Talisman~
-@foe.lucky = ~Glücksbonbon~
 @foe.bandage = ~Bandagen~
 @foe.bloodfly = ~Blutfliegentalisman~
 @foe.needle = ~Nadel und Faden~
-@foe.adders = ~Natternträne~
 @foe.thrice = ~Dreischwänziger Talisman~
 @foe.murk = ~Dunkelheit~
 @foe.embchrm = ~Staubmenschen-Balsamierungszauber, niedriger~
 @foe.embalm = ~Glas mit Balsamierungsöl~
 @foe.spice = ~Flüsternder Flakon~
-@foe.blessed = ~Gesegnetes Bonbon~
-@foe.holy = ~Heiliges Bonbon~
-@foe.mechanus = ~Mechanus-Bonbon~
-@foe.frosty = ~Eiskaltes Minzbonbon~
-@foe.quivering = ~Zuckendes Bonbon~
 @foe.heals = ~heilt {0}~
 @foe.heals_regen = ~heilt {0}, Regeneration~
 @foe.heals_aid = ~heilt {0}, Zauber Hilfe~
@@ -456,14 +451,8 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @foe.embalms = ~balsamiert die Untoten ein: heilt {0}, +1 Rüstungsklasse~
 @foe.casts_armor = ~Zauber Rüstung~
 @foe.casts_strength = ~Zauber Stärke~
-@foe.casts_luck = ~Zauber Glück~
-@foe.casts_adders = ~Zauber Natternkuß~
 @foe.casts_blindness = ~Zauber Blindheit~
 @foe.casts_blacksphere = ~Zauber Schwarze Sphäre~
-@foe.casts_blessing = ~Zauber Segen~
-@foe.casts_protection = ~Zauber Schutz vor Bösem~
-@foe.casts_lightning = ~Zauber Blitze herbeirufen~
-@foe.casts_friends = ~Zauber Freunde~
 @foe.uses = ~{0} benutzt: {1}~
 
 // ---- lock
@@ -815,8 +804,10 @@ Zahlen aus einem Waffentreffer werden zu einer zusammengezählt. Text bleibt sti
 
 - Erscheint bei geschafften und misslungenen Rettungswürfen. Das Spiel hat dir nur die geschafften gemeldet.
 - Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine.
+- Beim Verstecken kommen derselbe Würfel und dieselben Klänge, mit „Erfolgreich versteckt“ oder „Verstecken fehlgeschlagen“.
 - Funktioniert auch außerhalb von Kämpfen.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Klänge für Erfolg und Fehlschlag~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~Dasselbe fürs Verstecken~
 @opt.tbc.conditions.title = ~Zustände~
 @opt.tbc.conditions.blurb = ~Gelähmt, bewusstlos, betäubt, geblendet und die übrigen bekommen einen Namen. Er erscheint über der Kreatur, steht auf ihrer Infokarte und neben den Porträts.~
 @opt.tbc.conditions.details = ~Zustände werden nach ihrer Wirkung benannt, egal was sie verursacht hat. Ein Festhalten, ein Schlafzauber und eine Betäubung erscheinen jeweils als der Zustand, den sie bewirken, sodass du auf einen Blick siehst, wer nicht handeln kann.
@@ -852,13 +843,20 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 - Wer gelähmt ist, kann nicht handeln, und jeder Angriff auf ihn trifft.
 - Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht.
 - Funktioniert in Echtzeit und in rundenbasierten Kämpfen.~
+@opt.gameplay.rogue_stealth.title = ~Diebe beginnen Kämpfe versteckt~
+@opt.gameplay.rogue_stealth.blurb = ~Wenn ein Kampf beginnt, versucht jeder Dieb deiner Gruppe sich zu verstecken, als wäre es dunkel und als hätte ihn noch niemand gesehen.~
+@opt.gameplay.rogue_stealth.details = ~- Es ist der Wurf des Spiels selbst, mit den besten Chancen, die es gibt: 1W100 minus 20 gegen die Fertigkeit List. Mit 40 klappt es in 60 % der Fälle, ab 80 fast immer.
+- Ein versteckter Dieb kann mit einem hinterhältigen Angriff beginnen. Wer angreift, ist wie immer wieder sichtbar.
+- Sie bleiben 3 Runden versteckt. Danach würfelt das Spiel alle 3 Runden nach seinen normalen Regeln neu, in rundenbasierten Kämpfen zu Beginn ihres Zugs.
+- In rundenbasierten Kämpfen macht ein versteckter Dieb keine Gelegenheitsangriffe, du entscheidest also, wann er zuschlägt.
+- Gilt für Diebe und alle, die zum Teil Diebe sind, etwa Annah, oder den Namenlosen, solange er Dieb ist. Funktioniert in Echtzeit und in rundenbasierten Kämpfen.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
-@opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
-@opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Werratten, Tiere und Konstrukte nie.
-- Jeder von ihnen hat höchstens einen Gegenstand zum Heilen, einen zum Schutz, einen für Stärke oder Glück, einen Trick und ein Bonbon. Die Tabelle zeigt, wie wahrscheinlich jeder ist. Staubmenschen haben einen zusätzlichen Wurf auf Balsamierungsgegenstände, Githzerai auf Flüsternde Flakons.
+@opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
+@opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Tiere und Konstrukte nie. Werratten haben nur Dreischwänzige Talismane.
+- Jeder von ihnen hat höchstens einen Gegenstand zum Heilen, einen zum Schutz, einen für Stärke und einen Trick. Die Tabelle zeigt, wie wahrscheinlich jeder ist. Staubmenschen haben einen zusätzlichen Wurf auf Balsamierungsgegenstände, Githzerai auf Flüsternde Flakons.
 - Sie bekommen ihre Gegenstände, wenn deine Gruppe zum ersten Mal in die Nähe kommt, nicht mitten im Kampf.
 - Ein Gegenstand, den sie nicht benutzt haben, liegt mit einer Chance von 25 % für dich bereit. Das kannst du von Nie bis 100 % einstellen. Was sie im Originalspiel dabeihaben, ist immer da.
-- Unter der Hälfte ihrer Trefferpunkte heilen sie, und ein Verbündeter, dem es schlechter geht, wird zuerst geheilt. Ein Zauberwirker gibt dem Kämpfer neben sich einen Knotentalisman. Staubmenschen balsamieren die Untoten ihrer Seite ein. Kommt einer von euch nahe heran, schützen und stärken sie sich und setzen Natterntränen, Dreischwänzige Talismane und Dunkelheit gegen eure Gruppe ein.
+- Unter der Hälfte ihrer Trefferpunkte heilen sie, und ein Verbündeter, dem es schlechter geht, wird zuerst geheilt. Ein Zauberwirker gibt dem Kämpfer neben sich einen Knotentalisman. Staubmenschen balsamieren die Untoten ihrer Seite ein. Kommt einer von euch nahe heran, schützen und stärken sie sich und setzen Dunkelheit gegen eure Gruppe ein. Werratten benutzen ihre Dreischwänzigen Talismane gegen euch.
 - Einen Gegenstand zu benutzen kostet in Echtzeit Zeit und in einem rundenbasierten Kampf ihre Aktion.
 - Schon verteilte Gegenstände bleiben im Spielstand, wenn du das ausschaltest, aber niemand benutzt sie mehr.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben~
@@ -1604,6 +1602,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.initiative_dice_sounds = ~Würfelgeräusche für den Initiativewurf (echte Aufnahmen).~
 @ini.tbc.save_sounds = ~Klang für Erfolg/Fehlschlag (pst_forever\sounds\save_*.wav), wenn das Ergebnis eines Rettungswurfs erscheint.~
 @ini.tbc.save_banner = ~Rettungswurf-Banner über der Kreatur für jeden Rettungswurf, geschafft oder misslungen: ein W20 purzelt in einem Sechseck und wird zum Ergebnis, „Rettungswurf geschafft: 18 (Tod)“ / „Rettungswurf misslungen: 12 (Tod)“, etwa 3 s gehalten, dann verblasst es. Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine (nur bei einem geschafften Wurf gezeigt). Aus: die Zeile der Engine.~
+@ini.tbc.hide_banner = ~Derselbe Würfel und dieselben Klänge, wenn sich jemand verstecken will: „Erfolgreich versteckt“ / „Verstecken fehlgeschlagen“. Braucht save_banner. 0 = der einfache Text des Spiels.~
 @ini.tbc.combat_text = ~Kampftext wie in Baldur's Gate 3: nichts schwebt hoch; jede Zeile steht, wo der Kopf der Kreatur war, und verblasst. Schaden ist eine bloße Zahl (weiß für Waffen, nach Schadensart gefärbt), Heilungen grün, „Verfehlt!“ oder „Kritischer Fehlschlag!“, „Kritischer Treffer!“ in Rot, der Name einer Stärkung oder Schwächung, wenn sie beginnt, und durchgestrichen, wenn sie endet. Aus: der aufsteigende Text der Engine.~
 @ini.tbc.item_names = ~Der Name eines Gegenstands erscheint über dem, der ihn benutzt, so wie der Name eines gewirkten Zaubers. Braucht combat_text. 0 = nur Zauber.~
 @ini.tbc.conditions = ~Zustände bekommen einen eigenen Namen und ein Symbol: Gelähmt, Bewusstlos, Betäubt, Panik, Geblendet, Vergiftet und so weiter, egal was sie verursacht hat. Der Name erscheint über der Kreatur, wenn er beginnt, und wird durchgestrichen, wenn er endet (mit combat_text), und er steht unter der Gesundheitsleiste der Kreatur, auf die du zeigst, und neben den Porträts. 0 = nur Zauber und Gegenstände werden aufgeführt.~
@@ -1750,7 +1749,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
 @ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 5 Sekunden lang gelähmt dasteht (1 verlorener Zug in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
-@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Spielregeln in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
+@ini.gameplay.rogue_stealth = ~Diebe beginnen Kämpfe versteckt: Wenn ein Kampf beginnt, versucht jeder Dieb deiner Gruppe (auch Kämpfer-Diebe und Ähnliche) sich zu verstecken, als wäre es dunkel und als hätte ihn noch niemand gesehen. Es ist der Wurf des Spiels selbst mit den besten Chancen: 1W100 minus 20 gegen die Fertigkeit List. Sie bleiben 3 Runden versteckt oder bis sie angreifen. Echtzeit und rundenbasiert. 0 = Original: Sie verstecken sich, wenn du es ihnen sagst.~
+@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Werratten haben nur Dreischwänzige Talismane. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Spielregeln in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
 @ini.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben, in Prozent der Tabelle: 100 = wie angegeben, 50 = halb so oft, 200 = doppelt so oft.~
 @ini.gameplay.enemy_items_recover = ~Die Chance in Prozent, dass du einen Gegenstand nehmen kannst, den ein Gegner bekommen und nicht benutzt hat. Der Rest geht mit seinem Besitzer verloren. 0 = du findest nie einen, 100 = immer. Gegenstände aus dem Originalspiel betrifft das nicht.~
 @ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~

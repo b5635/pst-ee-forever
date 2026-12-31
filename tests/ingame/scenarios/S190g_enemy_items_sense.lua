@@ -2,10 +2,9 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S190g ([gameplay] enemy_items, real time): are the items used where they make sense? One small scene after another, each
 -- with fresh creatures (their own scripts and items taken away) that get only the items named here:
---   self      one with a Knot Charm and a Quivering Candy, both the spell Strength: one is used, the other stays;
+--   self      one with two Knot Charms (the spell Strength): one is used, the other stays;
 --   handon    a fighter with both beside another fighter: takes one itself and gives the other one the charm;
---   bless     two Blessed Candies side by side, the second one turning hostile once the first has blessed both: it keeps its own;
---   strength  a mage with a Knot Charm beside a fighter whose own candy already gave it Strength: not a second one for him;
+--   strength  a mage with a Knot Charm beside a fighter whose own charm already gave it Strength: not a second one for him;
 --   heal2     two healers with a Heart Charm each and one ally at 35 of 80: one charm is enough, the other stays (the second healer stands in
 --             the first one's way: if that one can't get there, the other must take over);
 --   worst     a healer at 45 % beside an ally at 10 %: the ally gets it;
@@ -15,7 +14,7 @@
 S.maxFrames = 3000
 local on = PSTF_FoeItems(-1, 0, 100)
 local ALL = {'BANDAGE', 'BLOODFLY', 'NEEDLE', 'CLOTCHRM', 'BLOOCHRM', 'HEARCHRM', 'SPICE', 'BONECHRM', 'ROCHCHRM', 'C_2102', 'KNOTCHRM',
-	'C_2214', 'ADDRTEAR', 'TBCHRM', 'MURK', 'C_1101', 'C_1106', 'C_1301', 'C_2114', 'C_2211', 'EMBCHRM', 'PFEJAR'}
+	'TBCHRM', 'MURK', 'EMBCHRM', 'PFEJAR'}
 local LEN, ai_on = 230, false  -- `len`: a creature uses one item in 90 world ticks (180 of these), a second use needs longer
 local c = {}
 local function held(k) return (select(4, PSTF_FoeStock(c[k]))) end
@@ -25,20 +24,16 @@ local function hp(k) return (select(3, PSTF_SpritePos(c[k], 1))) or 0 end
 local function strong(k) return (';' .. (PSTF_StatusFxEffects(c[k]) or '')):find(';44:', 1, true) ~= nil end
 -- cre, items, hit points now and at most, ticks after the first ones at which it turns hostile
 local SCENES = {
-	{name = 'self', len = 420, who = {{'ATHUG', {'KNOTCHRM', 'C_2211'}, 40, 40}}, check = function()
-		local n = (has(1, 'KNOTCHRM') and 1 or 0) + (has(1, 'C_2211') and 1 or 0)
+	{name = 'self', len = 420, who = {{'ATHUG', {'KNOTCHRM', 'KNOTCHRM'}, 40, 40}}, check = function()
+		local n = select(2, string.gsub(held(1), 'KNOTCHRM:', ''))
 		if n == 2 then S.issue('self: used neither of its Strength items') elseif n == 0 then S.issue('self: used Strength twice') end
 	end},
-	{name = 'handon', len = 440, who = {{'ATHUG', {'KNOTCHRM', 'C_2211'}, 40, 40, 12}, {'ATHUG', {}, 40, 40}}, check = function()
-		if has(1, 'KNOTCHRM') or has(1, 'C_2211') then S.issue('handon: it kept one of its Strength items to itself') end
+	{name = 'handon', len = 440, who = {{'ATHUG', {'KNOTCHRM', 'KNOTCHRM'}, 40, 40, 12}, {'ATHUG', {}, 40, 40}}, check = function()
+		if has(1, 'KNOTCHRM') then S.issue('handon: it kept one of its Strength items to itself') end
 		if not strong(2) then S.issue('handon: the other fighter got no Strength') end
 	end},
-	{name = 'bless', who = {{'ATHUG', {'C_1101'}, 40, 40}, {'ATHUG', {'C_1101'}, 40, 40, 90}}, check = function()
-		if has(1, 'C_1101') then S.issue('bless: the first one did not use its candy') end
-		if not has(2, 'C_1101') then S.issue('bless: the second one blessed again') end
-	end},
-	{name = 'strength', who = {{'ATHUG', {'C_2211'}, 40, 40}, {'MAGEM1', {'KNOTCHRM'}, 40, 40, 90}}, check = function()
-		if has(1, 'C_2211') then S.issue('strength: the fighter did not use its candy') end
+	{name = 'strength', who = {{'ATHUG', {'KNOTCHRM'}, 40, 40}, {'MAGEM1', {'KNOTCHRM'}, 40, 40, 90}}, check = function()
+		if has(1, 'KNOTCHRM') then S.issue('strength: the fighter did not use its charm') end
 		if not has(2, 'KNOTCHRM') and not strong(2) then S.issue('strength: the mage gave the fighter a second Strength') end
 	end},
 	{name = 'heal2', len = 520, watch = 40, who = {{'ATHUG', {'HEARCHRM'}, 40, 40}, {'ATHUG', {'HEARCHRM'}, 40, 40}, {'ATHUG', {}, 35, 80}}, check = function()

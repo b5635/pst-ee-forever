@@ -19,6 +19,8 @@
 #include "modules/chargen/chargen_body.h"
 #include "modules/gameplay/foe_items_module.h"
 #include "modules/gameplay/gameplay_module.h"
+#include "modules/gameplay/rogue_stealth.h"
+#include "modules/gameplay/rogue_stealth.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/net/net_bus.h"
 #include "modules/tbc/turn_sync.h"
@@ -63,6 +65,7 @@
 #include "engine/soft_draw.h"
 #include "engine/screens.h"
 #include "engine/sprites.h"
+#include "engine/stealth.h"
 #include "engine/symbols.h"
 #include "engine/ui_point.h"
 #include "engine/world.h"
@@ -155,6 +158,7 @@ struct Turn {
   std::pair<int, int> order_checked{-1, -1};  // the end of the order's walk that was checked for "Too far!"
   bool end_requested = false;
   // [tbc] turn_lock (turn_control.h): what the player may do on a party member's turn, worked out every tick.
+  bool stealth_due = false;       // it began in stealth: roll again once its 3 rounds of invisibility are up
   bool unsettled = false;         // it could not be commanded as the turn began: decided once its state is fresh (lose_check)
   Control control = Control::Player;
   Hold hold = Hold::None;
@@ -298,6 +302,7 @@ struct State : Turn {
   uint64_t cam_steps = 0;            // camera follow steps since install (probe PSTF_CameraSteps)
   int32_t step_logged = -1;
   bool test_tick = false;            // env PSTF_TEST_TICK=1: call Lua pstfTestTick() every frame
+  bool installed = false;
   bool no_fight = false;             // env PSTF_TBC_NOFIGHT=1: probes only, fights stay real time
   // [tbc] turn_based: the player's choice, switched in play by the HUD button or mode_key (0 = real time with pause:
   // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
@@ -375,6 +380,7 @@ struct State : Turn {
   bool items = false;                // item use hooks installed: an instant item use takes the action
   bool save_sounds = true;           // [tbc] save_sounds: success/fail sound with the engine's "Save vs." line
   int save_sound_ms = 0;             // banner sound delay: 0 = at once (SaveSoundDue keeps the rule testable)
+  bool hide_banner = true;           // [tbc] hide_banner: the same for tries to hide
   bool save_banner = false;          // [tbc] save_banner: icon + "Save Success: N (Death)" over every save
   bool save_menu = false, init_menu = false, ct_menu = false;  // their menus are in UI.MENU (made only at the start)
   bool save_silenced = false;        // the engine's own "Save vs." line is patched out
@@ -1346,6 +1352,7 @@ void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
   for (int32_t id : ids)
     if (net::Mine(id)) engine::DropPath(id);  // nobody keeps walking into someone else's turn
   g.running = g.dir->Running();
+  gameplay::TurnFightOpens();
   g.mates.clear();
   ++g.turn_gen;
   g.current = g.focus = g.switch_to = -1;
@@ -1870,6 +1877,7 @@ void BeginTurn(int32_t next) {
     Log("tbc: %s turn start: effects step %u ticks (hp %d, %d timed, %d persistent)", Who(next).c_str(),
         g.effect_round_ticks, had ? before.hp : -1, static_cast<int>(engine::TimedEffects(next).size()),
         engine::PersistentCount(next));
+    g.stealth_due = PartySlot(next) >= 0 && engine::HoldStealthRoll(next);  // ActingTick rolls when it is due
     std::string timed;
     for (const auto& e : engine::TimedEffects(next))
       if (e.left > 0) timed += " op" + std::to_string(e.opcode) + ":" + std::to_string((e.left + 74) / 75) + "rd";
@@ -3007,6 +3015,7 @@ void HoldStance(int32_t id) {
 bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::SpriteInfo* o) {
   if (id == mover || IsActing(id) || !Foes(id, mover) || !MayOpportunityId(id)) return false;
   if (!engine::GetSprite(id, o) || !o->alive || o->area != me.area || !CanReact(engine::SpriteState(id))) return false;
+  if (gameplay::LiesInWait(id)) return false;  // the swing would show it and waste its backstab
   const auto st = g.stance.find(id);
   return st == g.stance.end() || (!st->second.reaction_used && !st->second.prone);
 }
@@ -4313,10 +4322,11 @@ void PlayResultSound(bool good) {  // the game's mixer, interface channel (sound
   Log("tbc: save sound %s (%s)", good ? "success" : "failed", ok ? "playing" : "not played");
 }
 
+bool HideBannerOn() { return g.save_banner && g.hide_banner; }
 // A save shown over the creature that rolled (save_banner.h); the sound plays at once.
 void AddSaveBanner(const engine::RollEvent& e) {
   const uint32_t now = plat::Ticks32();
-  const std::string text = SaveBannerText(e.success, e.total, e.save_type);
+  const std::string text = e.save_type == engine::kHideRoll ? HideBannerText(e.success) : SaveBannerText(e.success, e.total, e.save_type);
   for (auto& b : g.banners)
     if (b.id == e.actor && SaveBannerSameRoll(now - b.t0, b.text == text)) return;  // another effect of the same spell
   // A banner of an older save gives way; two different saves at once stay, one above the other (combat text slots).
@@ -4369,6 +4379,7 @@ bool OnFloater(const engine::FloaterInfo& f) {
         static_cast<unsigned>(f.owner), f.type, f.color, f.caller_rva, f.in_damage ? " (damage effect)" : "",
         f.damage_parent_type, f.damage_parent_res.c_str());
   }
+  if (f.in_hide && HideBannerOn()) return ++g.ct_swallowed, true;  // the banner says it
   if (!g.ctext || f.type == 5) return false;  // 5: a creature's own words (CGameAIBase::FloatMessage) stay the engine's
   const int32_t id = f.owner != -1 ? f.owner : f.damage_target;
   engine::SpriteInfo o;
@@ -4577,8 +4588,13 @@ void ShowAttackDie(const engine::RollEvent& e) {
       DieEquation(e.roll, e.total).c_str(), DieVerdict(e.roll, e.success, e.crit, e.outcome, e.needs).c_str(),
       spun ? "was spinning since the swing began" : "no swing seen: settles at once");
 }
+void ShowHide(const engine::RollEvent& e) {
+  if (HideBannerOn()) AddSaveBanner(e);
+  if (g.running && Contains(g.in, e.actor)) CLog("HIDE", Name(e.actor) + (e.success ? " hides" : " fails to hide"));
+}
 // A roll another PC made: the words, the banner and the die, no rules (tbc_net.inl).
 void ShowRoll(const engine::RollEvent& e, const std::string& who) {
+  if (e.kind == engine::RollEvent::Save && e.save_type == engine::kHideRoll) return ShowHide(e);
   if (e.kind == engine::RollEvent::Save) {
     if (g.save_banner) AddSaveBanner(e);
     else if (g.save_sounds) PlayResultSound(e.success);
@@ -4598,6 +4614,10 @@ void TakeRolls() {
     {
       const auto nm = g.ct_no_miss.find(e.target);
       SendRoll(e, !e.success && nm != g.ct_no_miss.end() && plat::Ticks32() - nm->second < 500);
+    }
+    if (e.kind == engine::RollEvent::Save && e.save_type == engine::kHideRoll) {
+      ShowHide(e);
+      continue;
     }
     // CheckSave posts its "Save vs. ...: N" feedback line in the same call that queued this event:
     // the sound goes with that line, this frame (the last save of the frame wins).
@@ -6142,6 +6162,17 @@ void ActingTick(uint32_t dt, uint32_t now) {
   if (g.handed) {
     if (plat::Ticks32() - g.handed_at >= kEndTurnAgainMs) SayTurnOver(cur);
     return;
+  }
+
+  if (g.stealth_due && now - g.turn_w0 >= kStealthSettleTicks) {
+    g.stealth_due = false;
+    const bool unseen = (engine::SpriteState(cur) & gameplay::kInvisible) != 0;
+    if (StealthRollDue(engine::ModalState(cur) == engine::kModalStealth, unseen, now - g.turn_w0) &&
+        engine::RollStealth(cur, engine::RoundLengthTicks())) {
+      const bool hidden = engine::ModalState(cur) == engine::kModalStealth;
+      Log("tbc: %s: its 3 rounds of stealth are up: rolled again, %s", Who(cur).c_str(), hidden ? "still hidden" : "seen");
+      CLog("HIDE", Name(cur) + "'s 3 rounds of stealth are up: rolls again");
+    }
   }
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
@@ -8446,6 +8477,7 @@ bool SaveBannerPart(bool on) {  // on: the engine's own "Save vs." line is patch
   g.save_banner = on && g.rolls;
   if (g.save_banner) g.save_silenced = engine::SilenceSaveFeedback();
   else if (g.save_silenced) g.save_silenced = !engine::RestoreSaveFeedback();
+  if (g.save_banner && g.hide_banner) engine::InstallFloaterHook(&OnFloater);  // takes the engine's own "Hide Succeeded" away
   return !on || g.save_banner;
 }
 bool CombatTextPart(bool on) {
@@ -8472,6 +8504,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.initiative_dice") g.init_dice = on;  // from the next throw
   else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
   else if (id == "tbc.save_banner") ok = SaveBannerPart(on);
+  else if (id == "tbc.hide_banner") g.hide_banner = on, ok = SaveBannerPart(g.save_banner);
   else if (id == "tbc.combat_text") ok = CombatTextPart(on);
   else if (id == "tbc.item_names") g.item_names = on;
   else if (id == "tbc.save_sounds") g.save_sounds = on;
@@ -8526,12 +8559,13 @@ void RegisterLiveTbc() {
     RegisterLive(id, &LiveTbc);
   for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.camera_action", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
   // menus of their own: made at the start, on or off, when the options panel is there to switch them
-  if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc);
+  if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc), RegisterLive("tbc.hide_banner", &LiveTbc);
   if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
   if (g.ct_menu) RegisterLive("tbc.combat_text", &LiveTbc);
   if (g.ct_menu && g.item_told) RegisterLive("tbc.item_names", &LiveTbc);
   if (g.confusion_hook) RegisterLive("tbc.confusion_turns", &LiveTbc);
   if (g.knife_hook) RegisterLive("tbc.ice_knife", &LiveTbc);
+  g.installed = true;
   if (g.draw) RegisterLive("tbc.ground_fx", &LiveTbc);
   if (g.hud)
     RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
@@ -8544,6 +8578,7 @@ void RegisterLiveTbc() {
 }  // namespace
 
 bool FightRunning() { return g.running; }
+bool TurnBasedMode() { return g.running || (g.installed && !NoFights()); }
 
 std::vector<std::string> RunningSpells(int32_t id) {
   std::vector<std::string> out;
@@ -8631,6 +8666,7 @@ bool InstallTbc(const IniMap& ini) {
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
+  g.hide_banner = IniBool(ini, "tbc.hide_banner", true);
   g.wear_sound = IniBool(ini, "sound.wear_off", true);
   g.paralyze_sound = IniBool(ini, "sound.paralyze", true);
   g.item_names = IniBool(ini, "tbc.item_names", true);

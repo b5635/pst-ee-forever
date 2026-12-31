@@ -237,12 +237,13 @@ const std::vector<Feature>& RawFeatures() {
        "Every saving throw, made or failed, shows over the creature with its roll and type, like \"Save Success: 18 "
        "(Death)\".",
        Preview::Video, "save_banner", Need::None, "save_success.wav|save_failed.wav", Rec::Default, {},
-       {{"tbc.save_sounds", "Success and failure sounds"}},
+       {{"tbc.save_sounds", "Success and failure sounds"}, {"tbc.hide_banner", "The same for hiding"}},
        "A d20 tumbles in a hexagon over the creature and turns into the result. It stays about 3 seconds, then "
        "fades.\n"
        "\n"
        "- Shows for made and failed saves. The game only told you about made ones.\n"
        "- Replaces the engine's \"Save vs. death : 18\" line.\n"
+       "- Hiding gets the same die and sounds, with \"Hide Succeeded\" or \"Hide Failed\".\n"
        "- Works out of fights too."},
       {"tbc.conditions", "combat", "Conditions",
        "Paralyzed, unconscious, stunned, blinded and the rest get a name. It pops up over the creature, sits on its "
@@ -293,25 +294,36 @@ const std::vector<Feature>& RawFeatures() {
        "- A paralyzed character can't act, and every attack on them hits.\n"
        "- It doesn't work on the undead or on anyone immune to paralysis.\n"
        "- Works in real time and in turn-based fights."},
+      {"gameplay.rogue_stealth", "gameplay", "Rogues start fights hidden",
+       "When a fight starts, every rogue in your party tries to hide, as if it were dark and nobody had seen them yet.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- It's the game's own stealth roll with the best odds it gives: a d100 minus 20 against their stealth skill. A skill of 40 "
+       "hides 60% of the time, 80 or more nearly always.\n"
+       "- A hidden rogue can open with a backstab. Attacking shows them again, as always.\n"
+       "- They stay hidden for 3 rounds. After that the game rolls again every 3 rounds by its normal rules. In turn-based fights that's at "
+       "the start of their turn.\n"
+       "- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.\n"
+       "- Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in "
+       "turn-based fights."},
       // the card draws the table of core/foe_items.h
       {"gameplay.enemy_items", "gameplay", "Enemies use items",
-       "The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on "
+       "The people you fight can carry charms, bandages and tricks, and they use them. What they carry depends on "
        "their level, class and what they are.",
        Preview::None, "", Need::None, "", Rec::Default,
        {{"gameplay.enemy_items_chance", "How often they carry items", 10, 200, 10, "%"},
         {"gameplay.enemy_items_recover", "Unused items you can take", 0, 100, 5, "%"}},
        {},
        "- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other "
-       "undead, fiends, wererats, animals and constructs never do.\n"
-       "- Each of them carries at most one item for healing, one for protection, one for strength or luck, one trick and one "
-       "candy. The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for "
+       "undead, fiends, animals and constructs never do. Wererats only carry Thrice-Blind Charms.\n"
+       "- Each of them carries at most one item for healing, one for protection, one for strength and one trick. "
+       "The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for "
        "Whispering Flasks.\n"
        "- They get their items when your party first comes near, not in the middle of the fight.\n"
        "- An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they "
        "carry in the original game are always there.\n"
        "- Below half health they heal, and an ally hurt worse than they are gets the healing first. A caster gives a Strength "
        "charm to a fighter beside it. Dustmen embalm the undead of their side. When one of you comes close, they protect and "
-       "strengthen themselves, and they use Adder's Tears, Thrice-Blind Charms and Murk on your party.\n"
+       "strengthen themselves, and they use Murk on your party. Wererats use their Thrice-Blind Charms on you.\n"
        "- Using an item takes time in real time, and in a turn-based fight it takes their action.\n"
        "- Items already handed out stay in the savegame when you turn this off, but nobody uses them any more."},
       // ---- HD art
@@ -1304,6 +1316,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.initiative_dice", {"tbc.enabled"}},
       {"tbc.save_sounds", {"tbc.enabled"}},
       {"tbc.save_banner", {"tbc.enabled"}},
+      {"tbc.hide_banner", {"tbc.save_banner"}},
       {"tbc.combat_text", {"tbc.enabled"}},
       {"tbc.conditions", {"tbc.enabled"}},
       {"tbc.lie_down", {"tbc.enabled"}},

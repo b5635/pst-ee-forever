@@ -7,6 +7,12 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Added
+- **Rogues start fights hidden.** When a fight starts, every thief in your party tries to hide, as if it were dark and nobody had seen them
+  yet. It's the game's own stealth roll with its best odds (a skill of 40 hides 60% of the time, 80 nearly always), so a skilled rogue can open
+  with a backstab. Works for part-time thieves like Annah, in real time and in turn-based fights. `[gameplay] rogue_stealth`, on by default, on
+  the Gameplay page. You can switch it while you play.
+- **A die for hiding.** When someone tries to hide, the same tumbling die and sounds as for a saving throw show whether it worked. `[tbc]
+  hide_banner`, on by default, under Saving throw banner.
 - **Footsteps.** People make a sound when they walk and run, and the ground changes it: stone, wood, dirt, grass, rugs, tombs and water. Chain
   and plate armor clink with every step, going by the armor a creature already sounds like when it's hit. Whoever floats, flies or crawls makes no
   sound, such as Morte, Ignus and the dabus. The game could always play footsteps, it just shipped without the sounds; these are from Icewind
@@ -28,6 +34,10 @@ New ini keys get their defaults the next time the game starts or the options win
   game's own interface sounds. They are 4 dB louder now; the End Turn button has no sound of its own.
 - **Ghouls paralyze for one round.** A failed save now holds the victim for 5 seconds, or 1 lost turn in a turn-based fight. It used to be 30
   seconds.
+- **Fewer kinds of enemy items.** Enemies no longer carry Adder's Tears or candies; only mages still have Crunchity Candy. Thrice-Blind Charms are
+  now only for wererats, who carry nothing else.
+- **Enemies carry items less often.** A level 1 or 2 enemy now has something about 1 time in 4 (it was 85%), and the strongest fighters about 2 in
+  3 (it was nearly all of them). The Gameplay page and the website show the new chances.
 - **Enemy items moved to the Gameplay page.** The switch, both sliders and the table are now on the Gameplay page in both options windows. The
   Enemy items page is gone.
 - **Enemies decide to run before they move.** In turn-based fights an enemy whose target is too far to walk to now runs from the start of its
@@ -36,6 +46,8 @@ New ini keys get their defaults the next time the game starts or the options win
   no hit chance.
 
 ### Fixed
+- **Stealth lasts in turn-based fights.** A hidden character became visible after 3 turns and the game's next stealth roll came many turns too
+  late. Now it rolls at the start of the turn in which those 3 rounds are up.
 - **Walks follow the line you see.** In turn-based fights the movement line and the walk were planned separately, so your character could pass
   somebody on the other side than the line showed, or change course halfway. They now walk along the line.
 - **No short stops in a walk around others.** Walking around somebody used to be several walks in a row, with a small stop at every corner. It's one

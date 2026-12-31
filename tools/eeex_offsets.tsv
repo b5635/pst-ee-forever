@@ -254,6 +254,9 @@ kOffAttachedEnd	0x3fc	-
 kOffAttachedKind	0x42c	-
 kOffAttachedPulse	0x434	-
 kOffAttachedCountdown	0x40c	-
+kOffGameSelectedCount	0xa2b0	CInfGame: m_group.m_memberList.CPtrList::m_nCount
+kOffChitinCursor	0x10c0	CBaldurChitin: m_pObjectCursor
+kOffCursorShape	0x558	-
 kOffAnimCycle	0x1ce8	CGameAnimationType: (past its end)
 kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
 kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
@@ -335,6 +338,10 @@ kOffStatChr	0x5a	CDerivedStats: CDerivedStatsTemplate::m_nCHR
 kOffStatLockpicking	0x36	CDerivedStats: CDerivedStatsTemplate::m_nLockPicking
 kOffStatLuck	0x42	CDerivedStats: CDerivedStatsTemplate::m_nLuck
 kOffStatStrExtra	0x50	CDerivedStats: CDerivedStatsTemplate::m_nSTRExtra
+kOffStatNoStealth	0xb28	CDerivedStats: m_disabledButtons
+kOffSpriteModal	0x3721	CGameSprite: m_nModalState
+kOffSpriteModalTick	0x3a4	CGameSprite: CGameAIBase::m_PAICallCounterNoMod
+kOffSpriteModalRound	0x4b64	CGameSprite: m_modalCounter
 kOffStaticX	0x80	-
 kOffStaticY	0x82	-
 kOffStaticSchedule	0x84	-

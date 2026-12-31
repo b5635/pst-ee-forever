@@ -1,7 +1,8 @@
 -- scenario: save=000000126 env=PSTF_TBC_AUTOPARTY=1 timeout=400
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S190f ([gameplay] enemy_items): a whole brawl with nothing staged but the hit points. Thugs, a mage, a githzerai, a Dustman and
--- a zombie keep their own scripts, get their items by the shipped chances and fight the party. Turn-based; the same in real
+-- a zombie keep their own scripts, get their items (at twice the shipped chances, or some
+-- runs have too few at level 1 to show anything) and fight the party. Turn-based; the same in real
 -- time with -Env @{PSTF_TBC_NOFIGHT='1'}. Checks: everyone but the zombie had its roll, items were used, no order
 -- failed, and (lib.lua) no turn got stuck. An order given in the ticks before the turn-based fight starts is cut off by it and
 -- given again on the creature's own turn, so failures count from 300 ticks on. In real time the party is told to attack (its
@@ -14,7 +15,7 @@ local WHO = {{'ATHUG', 90, 40}, {'ATHUG', -90, 40}, {'THUGB1', 110, -30}, {'MAGE
 local foes, start = {}, nil
 local function count(k) return select(k, PSTF_FoeItems()) end
 local function heal_party() for i = 0, 7 do local p = PSTF_PartyId(i) if p and p ~= -1 then PSTF_SetHp(p, 400, 400) end end end
-S.steps[4] = heal_party
+S.steps[4] = function() heal_party() PSTF_FoeItems(-1, 1000) end
 for k, w in ipairs(WHO) do
 	S.steps[8 + k * 8] = function()
 		local x, y = S.pos(S.tno())
@@ -71,6 +72,7 @@ S.tick = function(frame)
 		end
 		if used == 0 then S.issue('nobody used an item') end
 		if failed > 0 then S.issue(failed .. ' item order(s) failed') end
+		PSTF_FoeItems(-1, 100)
 		return S.finish('brawl')
 	end
 end

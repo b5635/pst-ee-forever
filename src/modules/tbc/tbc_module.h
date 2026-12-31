@@ -14,6 +14,9 @@ bool InstallTbc(const IniMap& ini);
 // A turn-based fight is running (false in real time and between fights).
 bool FightRunning();
 
+// The player plays turn-based: a fight that starts now is one (false with combat off or in real time).
+bool TurnBasedMode();
+
 // The spells and items whose effects are on a creature, those of nameless effects too (Strength's, status.h). Empty with combat off.
 std::vector<std::string> RunningSpells(int32_t id);
 

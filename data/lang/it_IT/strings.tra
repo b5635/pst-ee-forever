@@ -356,6 +356,8 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @save.save = ~Tiro salvezza~
 @save.success = ~Tiro salvezza riuscito: {0} ({1})~
 @save.failed = ~Tiro salvezza fallito: {0} ({1})~
+@save.hide_succeeded = ~Nascondersi Riuscito~
+@save.hide_failed = ~Nascondersi Fallito~
 
 // ---- cond
 @cond.paralyzed = ~Paralizzato~
@@ -422,11 +424,11 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @foe.g_healing = ~Cura (tutti)~
 @foe.g_protection = ~Protezione (non maghi né sacerdoti)~
 @foe.g_mage = ~Protezione (solo maghi)~
-@foe.g_might = ~Forza e fortuna (non maghi né sacerdoti)~
+@foe.g_might = ~Forza (non maghi né sacerdoti)~
 @foe.g_tricks = ~Trucchi (tutti)~
-@foe.g_candies = ~Caramelle (tutti)~
 @foe.g_dustmen = ~Cinerei~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Ratti mannari~
 @foe.clot = ~Amuleto di grumo~
 @foe.blood = ~Amuleto di sangue~
 @foe.heart = ~Amuleto di cuore~
@@ -434,21 +436,14 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @foe.roach = ~Amuleto di scarafaggio~
 @foe.crunch = ~Caramella croccante~
 @foe.knot = ~Amuleto di nodo~
-@foe.lucky = ~Caramella fortunata~
 @foe.bandage = ~Bende~
 @foe.bloodfly = ~Amuleto della Mosca del Sangue~
 @foe.needle = ~Ago e Filo~
-@foe.adders = ~Lacrima di Vipera~
 @foe.thrice = ~Talismano della Triplice Cecità~
 @foe.murk = ~Tenebra~
 @foe.embchrm = ~Braccialetto Cinereo dell'Imbalsamazione Minore~
 @foe.embalm = ~Vasetto di Fluido Imbalsamante~
 @foe.spice = ~Otre Sussurrante~
-@foe.blessed = ~Cioccolatino Benedetto~
-@foe.holy = ~Cioccolatino Sacro~
-@foe.mechanus = ~Caramella di Mechanus~
-@foe.frosty = ~Caramella alla Menta Ghiacciata~
-@foe.quivering = ~Cioccolatino Tremolante~
 @foe.heals = ~cura {0}~
 @foe.heals_regen = ~cura {0}, rigenerazione~
 @foe.heals_aid = ~cura {0}, magia Aiuto~
@@ -456,14 +451,8 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @foe.embalms = ~imbalsama i non morti: cura {0}, +1 alla CA~
 @foe.casts_armor = ~magia Armatura~
 @foe.casts_strength = ~magia Forza~
-@foe.casts_luck = ~magia Fortuna~
-@foe.casts_adders = ~magia Bacio di Vipera~
 @foe.casts_blindness = ~magia Accecare~
 @foe.casts_blacksphere = ~magia Sfera Oscura~
-@foe.casts_blessing = ~magia Benedizione~
-@foe.casts_protection = ~magia Protezione dal Male~
-@foe.casts_lightning = ~magia Invocare il Fulmine~
-@foe.casts_friends = ~magia Amici~
 @foe.uses = ~{0} usa: {1}~
 
 // ---- lock
@@ -815,8 +804,10 @@ I numeri di un solo colpo d'arma si sommano in uno. Il testo resta fermo e svani
 
 - Compare per i tiri riusciti e falliti. Il gioco ti diceva solo quelli riusciti.
 - Sostituisce la riga del motore "Tiro salvezza contro la morte : 18".
+- Per chi si nasconde ci sono lo stesso dado e gli stessi suoni, con "Nascondersi Riuscito" o "Nascondersi Fallito".
 - Funziona anche fuori dagli scontri.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Suoni di successo e fallimento~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~Lo stesso per chi si nasconde~
 @opt.tbc.conditions.title = ~Condizioni~
 @opt.tbc.conditions.blurb = ~Paralizzato, privo di sensi, stordito, accecato e il resto hanno un nome. Compare sopra la creatura, sta sulla sua scheda e accanto ai ritratti.~
 @opt.tbc.conditions.details = ~Le condizioni prendono il nome da ciò che fanno, qualunque sia la causa. Una paralisi, un incantesimo di sonno e uno stordimento compaiono ognuno come la condizione che causano, così vedi a colpo d'occhio chi non può agire.
@@ -852,13 +843,20 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 - Chi è paralizzato non può agire, e ogni attacco contro di lui va a segno.
 - Non ha effetto sui non morti né su chi è immune alla paralisi.
 - Funziona in tempo reale e nei combattimenti a turni.~
+@opt.gameplay.rogue_stealth.title = ~I ladri iniziano gli scontri nascosti~
+@opt.gameplay.rogue_stealth.blurb = ~Quando inizia uno scontro, ogni ladro del gruppo prova a nascondersi, come se fosse buio e nessuno lo avesse ancora visto.~
+@opt.gameplay.rogue_stealth.details = ~- È il tiro del gioco stesso, con le probabilità migliori che dà: 1d100 meno 20 contro l'abilità Furtività. Con 40 riesce il 60% delle volte, da 80 in su quasi sempre.
+- Un ladro nascosto può cominciare con una pugnalata alle spalle. Attaccare lo rende di nuovo visibile, come sempre.
+- Restano nascosti per 3 round. Poi il gioco tira di nuovo ogni 3 round con le sue regole normali, all'inizio del loro turno nei combattimenti a turni.
+- Nei combattimenti a turni un ladro nascosto non fa attacchi di opportunità, quindi decidi tu quando colpire.
+- Vale per i ladri e per chi lo è in parte, come Annah, o il Senza Nome finché è un ladro. Funziona in tempo reale e nei combattimenti a turni.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
-@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende, caramelle e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
-@opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, ratti mannari, animali e costrutti mai.
-- Ognuno ha al massimo un oggetto di cura, uno di protezione, uno di forza o fortuna, un trucco e una caramella. La tabella mostra quanto è probabile ciascuno. I Cinerei hanno un tiro extra per gli oggetti da imbalsamazione, i Githzerai per gli Otre Sussurranti.
+@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
+@opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, animali e costrutti mai. I ratti mannari hanno solo Talismani della Triplice Cecità.
+- Ognuno ha al massimo un oggetto di cura, uno di protezione, uno di forza e un trucco. La tabella mostra quanto è probabile ciascuno. I Cinerei hanno un tiro extra per gli oggetti da imbalsamazione, i Githzerai per gli Otre Sussurranti.
 - Ricevono gli oggetti quando il tuo gruppo si avvicina per la prima volta, non nel mezzo dello scontro.
 - Un oggetto che non hanno usato ha il 25% di probabilità di restare lì per te. Puoi regolarlo da Mai a 100%. Gli oggetti che hanno nel gioco originale ci sono sempre.
-- Sotto metà salute si curano, e un alleato messo peggio di loro riceve prima la cura. Un incantatore dà un Amuleto del Nodo a un combattente accanto. I Cinerei imbalsamano i non morti del loro schieramento. Quando uno di voi si avvicina, si proteggono e si rafforzano, e usano Lacrime di Vipera, Talismani della Triplice Cecità e Tenebra contro il tuo gruppo.
+- Sotto metà salute si curano, e un alleato messo peggio di loro riceve prima la cura. Un incantatore dà un Amuleto del Nodo a un combattente accanto. I Cinerei imbalsamano i non morti del loro schieramento. Quando uno di voi si avvicina, si proteggono e si rafforzano, e usano Tenebra contro il tuo gruppo. I ratti mannari usano i loro Talismani della Triplice Cecità contro di voi.
 - Usare un oggetto richiede tempo in tempo reale, e in un combattimento a turni costa la loro azione.
 - Gli oggetti già distribuiti restano nel salvataggio se disattivi l'opzione, ma nessuno li usa più.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti~
@@ -1604,6 +1602,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.initiative_dice_sounds = ~Suoni dei dadi per il lancio dell'iniziativa (registrazioni vere).~
 @ini.tbc.save_sounds = ~Suono di successo/fallimento (pst_forever\sounds\save_*.wav) quando compare il risultato di un tiro salvezza.~
 @ini.tbc.save_banner = ~Banner del tiro salvezza sopra la creatura per ogni tiro, riuscito o fallito: un d20 rotola in un esagono e diventa il verdetto, "Tiro salvezza riuscito: 18 (Morte)" / "Tiro salvezza fallito: 12 (Morte)", resta circa 3 s, poi svanisce. Sostituisce la riga del motore "Tiro salvezza contro la morte : 18" (mostrata solo per un tiro riuscito). Spento: la riga del motore.~
+@ini.tbc.hide_banner = ~Lo stesso dado e gli stessi suoni quando qualcuno prova a nascondersi: "Nascondersi Riuscito" / "Nascondersi Fallito". Richiede save_banner. 0 = il testo semplice del gioco.~
 @ini.tbc.combat_text = ~Testo di combattimento come in Baldur's Gate 3: niente sale; ogni riga resta dove era la testa della creatura e svanisce. Il danno è un numero semplice (bianco per le armi, colorato per tipo di danno), cure in verde, "Mancato!" o "Fallimento critico!", "Colpo critico!" in rosso, il nome di un beneficio o di una penalità quando inizia e barrato quando finisce. Spento: il testo che sale del motore.~
 @ini.tbc.item_names = ~Il nome di un oggetto appare sopra chi lo usa, come il nome di un incantesimo lanciato. Richiede combat_text. 0 = solo incantesimi.~
 @ini.tbc.conditions = ~Le condizioni hanno nome e icona propri: Paralizzato, Privo di sensi, Stordito, Panico, Accecato, Avvelenato e così via, qualunque sia la causa. Il nome compare sopra la creatura quando inizia ed è barrato quando finisce (con combat_text), ed è elencato sotto la barra della salute della creatura che indichi e accanto ai ritratti. 0 = sono elencati solo incantesimi e oggetti.~
@@ -1750,7 +1749,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
 @ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 5 secondi (1 turno perso in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
-@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende, caramelle e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Regole di gioco di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
+@ini.gameplay.rogue_stealth = ~I ladri iniziano gli scontri nascosti: quando inizia uno scontro, ogni ladro del gruppo (anche guerrieri-ladri e simili) prova a nascondersi, come se fosse buio e nessuno lo avesse ancora visto. È il tiro del gioco stesso con le probabilità migliori: 1d100 meno 20 contro l'abilità Furtività. Restano nascosti per 3 round o finché non attaccano. Tempo reale e a turni. 0 = originale: si nascondono quando glielo dici tu.~
+@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. I ratti mannari hanno solo Talismani della Triplice Cecità. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Regole di gioco di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
 @ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
 @ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~

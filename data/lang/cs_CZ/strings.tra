@@ -356,6 +356,8 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @save.save = ~Záchranný hod~
 @save.success = ~Záchranný hod uspěl: {0} ({1})~
 @save.failed = ~Záchranný hod selhal: {0} ({1})~
+@save.hide_succeeded = ~Ukrytí úspěšné~
+@save.hide_failed = ~Ukrytí selhalo~
 
 // ---- cond
 @cond.paralyzed = ~Ochromen~
@@ -422,11 +424,11 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @foe.g_healing = ~Léčení (všichni)~
 @foe.g_protection = ~Ochrana (ne mágové a kněží)~
 @foe.g_mage = ~Ochrana (jen mágové)~
-@foe.g_might = ~Síla a štěstí (ne mágové a kněží)~
+@foe.g_might = ~Síla (ne mágové a kněží)~
 @foe.g_tricks = ~Triky (všichni)~
-@foe.g_candies = ~Bonbony (všichni)~
 @foe.g_dustmen = ~Spalovači~
 @foe.g_githzerai = ~Githzerai~
+@foe.g_wererats = ~Krysodlaci~
 @foe.clot = ~Talisman ze sraženiny~
 @foe.blood = ~Talisman z krve~
 @foe.heart = ~Talisman ze srdce~
@@ -434,21 +436,14 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @foe.roach = ~Talisman ze švába~
 @foe.crunch = ~Křupavý bonbon~
 @foe.knot = ~Talisman z uzlu~
-@foe.lucky = ~Bonbon pro štěstí~
 @foe.bandage = ~Obvazy~
 @foe.bloodfly = ~Amulet Krvavé mouchy~
 @foe.needle = ~Jehla a nit~
-@foe.adders = ~Zmijí slza~
 @foe.thrice = ~Třikrát slepý amulet~
 @foe.murk = ~Temná tekutina~
 @foe.embchrm = ~Balzamovací amulet Spalovačů, nižší~
 @foe.embalm = ~Lahvička balzamovací tekutiny~
 @foe.spice = ~Šeptající láhev~
-@foe.blessed = ~Požehnané cukroví~
-@foe.holy = ~Svaté cukroví~
-@foe.mechanus = ~Mechanuské cukroví~
-@foe.frosty = ~Ledové cukroví~
-@foe.quivering = ~Chvějící se cukroví~
 @foe.heals = ~léčí {0}~
 @foe.heals_regen = ~léčí {0}, regenerace~
 @foe.heals_aid = ~léčí {0}, kouzlo Pomoc~
@@ -456,14 +451,8 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @foe.embalms = ~balzamuje nemrtvé: léčí {0}, +1 obranné číslo~
 @foe.casts_armor = ~kouzlo Zbroj~
 @foe.casts_strength = ~kouzlo Síla~
-@foe.casts_luck = ~kouzlo Štěstí~
-@foe.casts_adders = ~kouzlo Polibek zmije~
 @foe.casts_blindness = ~kouzlo Slepota~
 @foe.casts_blacksphere = ~kouzlo Černá koule~
-@foe.casts_blessing = ~kouzlo Požehnání~
-@foe.casts_protection = ~kouzlo Ochrana proti zlu~
-@foe.casts_lightning = ~kouzlo Přivolej blesk~
-@foe.casts_friends = ~kouzlo Přátelé~
 @foe.uses = ~{0} použil(a): {1}~
 
 // ---- lock
@@ -815,8 +804,10 @@ Každý má stále vlastní pohyb, akci a hody na útok a každý může vyvolat
 
 - Ukazuje se pro úspěšné i neúspěšné záchranné hody. Hra hlásila jen úspěšné.
 - Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“.
+- Skrývání má stejnou kostku a zvuky, s textem „Ukrytí úspěšné“ nebo „Ukrytí selhalo“.
 - Funguje i mimo boj.~
 @opt.tbc.save_banner.sub.tbc.save_sounds = ~Zvuky úspěchu a neúspěchu~
+@opt.tbc.save_banner.sub.tbc.hide_banner = ~Totéž pro skrývání~
 @opt.tbc.conditions.title = ~Stavy~
 @opt.tbc.conditions.blurb = ~Ochromení, bezvědomí, omráčení, oslepení a další dostanou název. Objeví se nad tvorem, je na jeho kartě a vedle portrétů.~
 @opt.tbc.conditions.details = ~Stavy se jmenují podle toho, co dělají, ať je způsobilo cokoli. Znehybnění, kouzlo spánku i omráčení se ukážou jako stav, který způsobují, takže je hned vidět, kdo nemůže jednat.
@@ -852,13 +843,20 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 - Ochromená postava nemůže jednat a každý útok na ni zasáhne.
 - Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní.
 - Funguje v reálném čase i v tahových soubojích.~
+@opt.gameplay.rogue_stealth.title = ~Zloději začínají boj skrytí~
+@opt.gameplay.rogue_stealth.blurb = ~Když začne boj, každý zloděj v družině se zkusí skrýt, jako by byla tma a nikdo ho ještě neviděl.~
+@opt.gameplay.rogue_stealth.details = ~- Je to vlastní hod hry na skrytí s nejlepší šancí, jakou dává: k100 minus 20 proti dovednosti Skrytí. S dovedností 40 se skryje v 60 % případů, s 80 a víc skoro vždycky.
+- Skrytý zloděj může začít bodnutím do zad. Útok ho jako vždy odhalí.
+- Skrytí zůstanou 3 kola. Potom hra háže každá 3 kola znovu podle svých běžných pravidel, v tahových soubojích na začátku jejich tahu.
+- V tahových soubojích skrytý zloděj nedělá příležitostné útoky, takže o prvním úderu rozhoduješ ty.
+- Platí pro zloděje a každého, kdo je zlodějem zčásti, třeba pro Annah, nebo pro Bezejmenného, dokud je zlodějem. Funguje v reálném čase i v tahových soubojích.~
 @opt.gameplay.enemy_items.title = ~Nepřátelé používají předměty~
-@opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany, obvazy, bonbony a triky, a taky je používají. Co mají, záleží na jejich úrovni, povolání a na tom, co jsou zač.~
-@opt.gameplay.enemy_items.details = ~- Předměty mají jen lidé a jim podobní: lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové a Thokola. Ghúlové a další nemrtví, běsi, krysodlaci, zvířata a konstrukty nikdy.
-- Každý má nejvýš jeden předmět na léčení, jeden na ochranu, jeden na sílu nebo štěstí, jeden trik a jeden bonbon. Tabulka ukazuje, jak je který pravděpodobný. Spalovači mají navíc hod na balzamovací předměty, Githzerai na Šeptající lahve.
+@opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany, obvazy a triky, a taky je používají. Co mají, záleží na jejich úrovni, povolání a na tom, co jsou zač.~
+@opt.gameplay.enemy_items.details = ~- Předměty mají jen lidé a jim podobní: lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové a Thokola. Ghúlové a další nemrtví, běsi, zvířata a konstrukty nikdy. Krysodlaci mají jen Třikrát slepé amulety.
+- Každý má nejvýš jeden předmět na léčení, jeden na ochranu, jeden na sílu a jeden trik. Tabulka ukazuje, jak je který pravděpodobný. Spalovači mají navíc hod na balzamovací předměty, Githzerai na Šeptající lahve.
 - Předměty dostanou, když se tvoje družina poprvé přiblíží, ne uprostřed boje.
 - Předmět, který nepoužili, tu na tebe s 25% šancí zbude. Můžeš to nastavit od Nikdy do 100 %. Co mají v původní hře, tam je vždycky.
-- Pod polovinou zdraví se léčí a léčbu dostane dřív spojenec, který je na tom hůř. Kouzelník dá Uzlový amulet bojovníkovi po boku. Spalovači balzamují nemrtvé na své straně. Když se někdo z vás přiblíží, chrání se a posilují a používají na vaši družinu Zmijí slzy, Třikrát slepé amulety a Temnou tekutinu.
+- Pod polovinou zdraví se léčí a léčbu dostane dřív spojenec, který je na tom hůř. Kouzelník dá Uzlový amulet bojovníkovi po boku. Spalovači balzamují nemrtvé na své straně. Když se někdo z vás přiblíží, chrání se a posilují a používají na vaši družinu Temnou tekutinu. Krysodlaci na vás používají Třikrát slepé amulety.
 - Použití předmětu stojí v reálném čase čas a v tahovém souboji jejich akci.
 - Už rozdané předměty zůstanou v uložené hře, i když tohle vypneš, ale nikdo je dál nepoužívá.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Jak často mají předměty~
@@ -1604,6 +1602,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.initiative_dice_sounds = ~Zvuky kostek pro hod na iniciativu (skutečné nahrávky).~
 @ini.tbc.save_sounds = ~Zvuk úspěchu/neúspěchu (pst_forever\sounds\save_*.wav), když se ukáže výsledek záchranného hodu.~
 @ini.tbc.save_banner = ~Pruh záchranného hodu nad tvorem při každém hodu, úspěšném i ne: d20 se převaluje v šestiúhelníku a změní se ve verdikt, „Záchranný hod uspěl: 18 (Smrt)“ / „Záchranný hod selhal: 12 (Smrt)“, zůstane asi 3 s a zmizí. Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“ (ukazoval se jen při úspěchu). Vypnuto: řádek enginu.~
+@ini.tbc.hide_banner = ~Stejná kostka a zvuky, když se někdo zkusí skrýt: „Ukrytí úspěšné“ / „Ukrytí selhalo“. Vyžaduje save_banner. 0 = prostý text hry.~
 @ini.tbc.combat_text = ~Bojový text jako v Baldur's Gate 3: nic nestoupá; každý řádek stojí tam, kde byla hlava tvora, a zmizí. Zranění je prosté číslo (bílé pro zbraně, barevné podle typu zranění), léčení zeleně, „Minul!“ nebo „Kritické minutí!“, „Kritický zásah!“ červeně, název posílení nebo oslabení při začátku a přeškrtnutý při konci. Vypnuto: stoupající text enginu.~
 @ini.tbc.item_names = ~Název předmětu se ukáže nad tím, kdo ho použije, stejně jako název sesílaného kouzla. Vyžaduje combat_text. 0 = jen kouzla.~
 @ini.tbc.conditions = ~Stavy dostanou vlastní název a ikonu: Ochromen, V bezvědomí, Omráčen, Panika, Oslepen, Otráven a tak dále, ať je způsobilo cokoli. Název se objeví nad tvorem při začátku a přeškrtne se při konci (s combat_text) a je uveden pod pruhem zdraví tvora, na kterého ukazujete, a vedle portrétů. 0 = uvádějí se jen kouzla a předměty.~
@@ -1750,7 +1749,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
 @ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 5 sekund ochromená (1 ztracený tah v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
-@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy, bonbony a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Pravidla hry v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
+@ini.gameplay.rogue_stealth = ~Zloději začínají boj skrytí: když začne boj, každý zloděj v družině (i bojovník-zloděj a podobně) se zkusí skrýt, jako by byla tma a nikdo ho ještě neviděl. Je to vlastní hod hry na skrytí s nejlepší šancí: k100 minus 20 proti dovednosti Skrytí. Skrytí zůstanou 3 kola, nebo dokud nezaútočí. Reálný čas i tahy. 0 = původní hra: skryjí se, když jim to řekneš.~
+@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Krysodlaci mají jen Třikrát slepé amulety. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Pravidla hry v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
 @ini.gameplay.enemy_items_chance = ~Jak často mají předměty, v procentech tabulky: 100 = jak je uvedeno, 50 = o polovinu méně často, 200 = dvakrát častěji.~
 @ini.gameplay.enemy_items_recover = ~Šance v procentech, že si můžeš vzít předmět, který nepřítel dostal a nepoužil. Zbytek zmizí s majitelem. 0 = nikdy žádný nenajdeš, 100 = vždycky. Předmětů z původní hry se to netýká.~
 @ini.hires.areas = ~HD oblasti: oblasti se zvětšenou verzí v pst_forever\assets\hires (TIS + stránky PVRZ, x4) ji kreslí místo původních dlaždic 64 px. Oblasti bez ní zůstanou, jak jsou. 0 = původní.~

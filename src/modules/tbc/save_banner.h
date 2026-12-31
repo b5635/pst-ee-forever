@@ -62,6 +62,9 @@ inline const char* SaveTypeLabel(int bit) {
   }
 }
 
+// A try to hide gets the same banner and sounds ([tbc] hide_banner); it has no number: the engine rolls a d100 and tells nobody.
+inline std::string HideBannerText(bool hidden) { return Tx(hidden ? T::save_hide_succeeded : T::save_hide_failed); }
+
 // `total`: the d20 plus the effect's save bonus, the number the engine printed.
 inline std::string SaveBannerText(bool saved, int total, int save_bit) {
   return Txf(saved ? T::save_success : T::save_failed, {std::to_string(total), SaveTypeLabel(save_bit)});

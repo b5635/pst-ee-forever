@@ -1682,6 +1682,7 @@ int64_t __fastcall HookCheckSave(void* eff, void* sprite, uint8_t* death, uint8_
   return r;
 }
 FeedBackFn g_feedback_all = nullptr;
+bool g_in_hide = false;          // FeedBack is saying how a try to hide went
 std::map<int32_t, int> g_casts;  // feedback 5 per sprite: the engine's "casts <spell>" line, sent when a cast fires
 std::vector<SpellCast> g_cast_events;  // the same, until tbc's tick takes them
 bool g_feedback_log = false;     // env PSTF_FEEDBACK_LOG: also log every FeedBack
@@ -1695,7 +1696,16 @@ void __fastcall HookFeedBackAll(void* self, uint32_t type, int a, int b, uint32_
     ++g_casts[id];
     if (g_cast_events.size() < 32) g_cast_events.push_back({id, CurrentSpell(id)});
   }
+  // FeedBack 0x11 / 0xD: stealth succeeded / failed (lin 4D9080 Hide, 4F2620 CheckModal), shown at once
+  const bool hide = type == 0x11 || type == 0xD;
+  if (hide && g_rolls.size() < 64) {
+    RollEvent r;
+    r.kind = RollEvent::Save, r.actor = IdOf(self), r.success = type == 0x11, r.save_type = kHideRoll;
+    g_rolls.push_back(r);
+  }
+  g_in_hide = hide;
   g_feedback_all(self, type, a, b, c, d, e, str);
+  g_in_hide = false;
 }
 }  // namespace
 
@@ -2693,6 +2703,7 @@ int64_t __fastcall HookAddFloater(void* area, void* msg, int replace, int to_log
       f.text.assign(s, n);
     }
     f.in_damage = g_damage.on;
+    f.in_hide = g_in_hide;
     f.damage_target = g_damage.target;
     f.damage_bits = g_damage.bits;
     f.damage_parent_type = g_damage.parent_type;
