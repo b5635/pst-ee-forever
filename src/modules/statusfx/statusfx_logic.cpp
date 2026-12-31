@@ -1376,8 +1376,9 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       if (q.haunt) {  // frames 4..8: the jaw opens and shuts; 9..19: it tears apart
         const float left = q.life - q.age;
         d.frame = left < kHauntEnd ? 9.0f + 10.0f * Clamp01(1 - left / kHauntEnd) : 6.0f - 2.0f * std::cos(q.age * 3.6f);
-      } else if (q.dread && q.strip == kSkullStrip) d.frame = 6.0f - 2.0f * std::cos(q.age * 4.4f);  // the same scream
-      else if (q.still) d.frame = q.sframe;
+      } else if (q.dread && q.strip == kSkullStrip) {  // the same scream; whole frames: two blended ones let the fire through
+        d.frame = std::round(6.0f - 2.0f * std::cos(q.age * 4.4f));
+      } else if (q.still) d.frame = q.sframe;
       else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(s.n));
       else d.frame = f * static_cast<float>(s.n - 1);
       d.mono = q.mono;

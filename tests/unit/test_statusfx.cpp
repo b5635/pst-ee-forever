@@ -198,7 +198,7 @@ TEST_CASE("statusfx: fear = small black burning skulls that sink from over the h
     if (d.strip != kSkullStrip) continue;
     CHECK(d.r <= 0.15f && d.g <= 0.15f && d.b <= 0.15f);  // black
     CHECK(d.h <= 0.54f * ppm + 0.01f);                 // smaller than the old one (0.75 m)
-    CHECK(d.frame >= 3.9f && d.frame <= 8.1f);         // whole, its jaw working
+    CHECK(d.frame >= 4 && d.frame <= 8 && d.frame == std::floor(d.frame));  // its jaw working; never two frames blended (see-through)
     (d.x < a.x ? left : right) = true;
     skulls.push_back(d);
   }
