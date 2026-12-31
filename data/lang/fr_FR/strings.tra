@@ -333,7 +333,7 @@ Utilisations : 2 jusqu'au prochain repos~
 @move.act_left = ~{0} ({1} utilisation(s) restante(s) sur 2)~
 @move.act_armed = ~{0} : prêt, attaquez un ennemi (cliquez encore pour annuler)~
 @move.cleave = ~Fauchage~
-@move.cleave_desc = ~Un large coup frappe la cible et jusqu'à 3 ennemis proches d'elle. Chacun a son propre jet d'attaque et de dégâts, et chacun subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
+@move.cleave_desc = ~Un large coup frappe la cible et jusqu'à 3 autres ennemis à portée de mêlée. Chacun a son propre jet d'attaque et de dégâts, et chacun subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
 @move.lacerate = ~Lacération~
 @move.lacerate_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou saigner : elle perd 2 points de vie au début de chacun de ses 2 rounds suivants.~
 @move.mighty = ~Frappe puissante~

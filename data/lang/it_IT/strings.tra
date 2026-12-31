@@ -333,7 +333,7 @@ Usi: 2 fino al prossimo riposo~
 @move.act_left = ~{0} ({1} usi rimasti su 2)~
 @move.act_armed = ~{0}: pronto, attacca un nemico (clicca di nuovo per annullare)~
 @move.cleave = ~Fendente ampio~
-@move.cleave_desc = ~Un solo ampio fendente colpisce il bersaglio e fino a 3 nemici vicini. Ognuno ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuno subisce metà danni. Degli anelli mostrano chi verrà colpito.~
+@move.cleave_desc = ~Un solo ampio fendente colpisce il bersaglio e fino a 3 altri nemici a portata di mischia. Ognuno ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuno subisce metà danni. Degli anelli mostrano chi verrà colpito.~
 @move.lacerate = ~Lacerazione~
 @move.lacerate_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o sanguina: perde 2 punti ferita all'inizio di ognuno dei suoi prossimi 2 round.~
 @move.mighty = ~Colpo possente~

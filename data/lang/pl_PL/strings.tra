@@ -333,7 +333,7 @@ Użycia: 2 do następnego odpoczynku~
 @move.act_left = ~{0} (zostało {1} z 2 użyć)~
 @move.act_armed = ~{0}: gotowe, zaatakuj wroga (kliknij ponownie, aby anulować)~
 @move.cleave = ~Zamaszyste cięcie~
-@move.cleave_desc = ~Jeden szeroki zamach trafia cel i do 3 wrogów tuż obok niego. Dla każdego jest osobny rzut na atak i na obrażenia, a każdy otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
+@move.cleave_desc = ~Jeden szeroki zamach trafia cel i do 3 innych wrogów w zasięgu walki wręcz. Dla każdego jest osobny rzut na atak i na obrażenia, a każdy otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
 @move.lacerate = ~Rozszarpanie~
 @move.lacerate_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo krwawi: na początku każdej z 2 następnych rund traci 2 punkty życia.~
 @move.mighty = ~Potężny cios~

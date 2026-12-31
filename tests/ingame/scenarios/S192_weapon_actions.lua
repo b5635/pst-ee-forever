@@ -25,15 +25,15 @@ local function stats(id)
 end
 local function left(what, act) return tonumber(string.match(what, act .. '=(%d)') or -1) end
 local function strong() for i = 0, 7 do local q = PSTF_PartyId(i) if q and q ~= -1 then PSTF_SetHp(q, 400, 400) end end end
-local function beside()  -- the target next to him, the other two behind it: it stays his nearest enemy
-	S.near(H, 45, 10)
+local function beside()  -- the target and one more next to him, the third behind the target, out of his reach
+	S.near(H, 32, 4)
 	for k, id in ipairs(mates) do
-		if id ~= -1 and not S.dead(id) then PSTF_SetHp(id, 500, 500) S.near(id, 95, k == 1 and -22 or 42) end
+		if id ~= -1 and not S.dead(id) then PSTF_SetHp(id, 500, 500) S.near(id, k == 1 and 14 or 95, k == 1 and -33 or 30) end
 	end
 end
 for k, d in ipairs({{120, 60}, {60, 90}}) do
 	S.steps[4 + 10 * (k - 1)] = function() strong() mates[k] = S.ids() S.spawn('ATHUG', d[1], d[2]) end
-	S.steps[10 + 10 * (k - 1)] = function() mates[k] = S.newIn(mates[k]) if mates[k] ~= -1 then PSTF_SetHp(mates[k], 500, 500) PSTF_MakeEnemy(mates[k]) end end
+	S.steps[10 + 10 * (k - 1)] = function() mates[k] = S.newIn(mates[k]) if mates[k] ~= -1 then PSTF_SetHp(mates[k], 500, 500) else S.issue('a thug did not appear') end end
 end
 S.steps[24] = function()
 	PSTF_SharedTurns(0) PSTF_Swarm(0)  -- PSTF_TbcCurrent is then whose turn it is
@@ -46,6 +46,7 @@ S.steps[30] = function()
 	S.near(H, 90, 40)
 	PSTF_SetHp(H, 3000, 3000)
 	PSTF_MakeEnemy(H)
+	for _, id in ipairs(mates) do if id ~= -1 then PSTF_MakeEnemy(id) end end  -- not before both are there: a fight holds whoever creates them
 end
 S.steps[36] = function() base = {PSTF_Stats(H)} S.note(string.format('the thug: thac0 %d ac %d', base[1], base[2])) end
 local function check(p)
@@ -129,6 +130,16 @@ S.tick = function(frame, cur)
 		pend.s0, pend.snd = stats(cur), S.sounds()
 		pend.left = left(pend.s0.what, pend.w[2])
 		pend.near = PSTF_ActTargets(cur, H, pend.w[2])
+		if pend.w[2] == 'cleave' then
+			local x, y = S.pos(cur)
+			for id in string.gmatch(pend.near, '%x+') do
+				local a, b = S.pos(tonumber(id, 16))
+				if math.max(math.abs(a - x) / 16, math.abs(b - y) / 12) >= 4 then S.issue(string.format('Cleave would strike %d,%d px away', a - x, b - y)) end
+			end
+			S.note('Cleave would strike ' .. pend.near .. ' beside the target; the one out of reach is ' .. string.format('%X', mates[2]))
+			if string.find(' ' .. pend.near .. ' ', ' ' .. string.format('%X', mates[2]) .. ' ', 1, true) then S.issue('Cleave would strike the one behind the target') end
+		end
+		if pend.left < 0 and (pend.late or 0) < 5 then pend.late, pend.wait = (pend.late or 0) + 1, 12 return end  -- not in his hand yet
 		if pend.left < 0 then S.issue(pend.w[1] .. ' does not offer ' .. pend.w[2] .. ': ' .. pend.s0.what) at = at + 1 pend = nil return PSTF_EndTurn() end
 		if not PSTF_Maneuver(pend.w[2]) then
 			-- no orders during an attack of opportunity: ask again once it is over

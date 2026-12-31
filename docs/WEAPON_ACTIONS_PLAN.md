@@ -9,7 +9,7 @@ creatures using them. Not run in the game: the native Linux build (it builds, it
 
 | Weapon | Actions |
 |---|---|
-| Axe | Cleave: target and up to 3 enemies close to it, half damage, each with its own rolls. Lacerate: save vs death or 2 damage at the start of its next 2 rounds |
+| Axe | Cleave: target and up to 3 other enemies within melee reach, half damage, each with its own rolls. Lacerate: save vs death or 2 damage at the start of its next 2 rounds |
 | Hammer | Mighty Strike: damage rolled twice, the higher counts. Concussive Blow: save vs death or 2 THAC0 penalty for 2 rounds |
 | Club, mace | Sunder Armor: save vs death or 1 AC penalty for 2 rounds. Concussive Blow |
 | Dak'kon's blade, other swords | Cleave, Mighty Strike |
@@ -31,7 +31,8 @@ Change any of these if it isn't what you meant.
 1. **Precise Strike has no save.** The request names a save vs death, but the action has no lasting effect that a save could avoid.
 2. **`fireball.ogg` plays as Ignus throws**, for Flare and Fire Blast alike, hit or miss (the user's answer). Nothing more plays when it lands.
 3. **Other swords count as Dak'kon's kind.** The game has few: the skeleton's great sword, celestial fire, invisible enemy swords.
-4. **Close to the target** means within 7 feet (cells) of the target, the closest first (`kCleaveFeet`).
+4. **Cleave only strikes whom the attacker's weapon reaches** from where it stands (the user's call; 3 cells between two people), at most 7 feet from the
+   target, the closest to it first (`CleaveOthers`). While you aim from afar the rings go by where it will stop (`SwingSpot`).
 5. **Piercing Shot always counts the creature you aimed at**, plus the first two it meets on the way. With more in the way, the ones after those two
    are spared, not the target. The line is 1.6 feet wide to each side (`kPierceFeet`).
 6. **Only enemies are hit** by Cleave and Piercing Shot, never your own side.

@@ -301,7 +301,7 @@ PSTF_TEXT(move, act_head, "Action: The first attack of the round\nUses: 2 until 
 PSTF_TEXT(move, act_left, "{0} ({1} of 2 uses left)")
 PSTF_TEXT(move, act_armed, "{0} ready: attack a foe (click again to cancel)")
 PSTF_TEXT(move, cleave, "Cleave")
-PSTF_TEXT(move, cleave_desc, "One wide swing strikes the target and up to 3 enemies close to it. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.")
+PSTF_TEXT(move, cleave_desc, "One wide swing strikes the target and up to 3 other enemies within melee reach. Each of them gets an attack roll and a damage roll of its own, and each takes half damage. Rings show who will be struck.")
 PSTF_TEXT(move, lacerate, "Lacerate")
 PSTF_TEXT(move, lacerate_desc, "The attack deals its normal damage. If it hits, the target must save vs. death or bleed: it loses 2 hit points at the start of each of its next 2 rounds.")
 PSTF_TEXT(move, mighty, "Mighty Strike")

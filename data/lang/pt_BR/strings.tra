@@ -333,7 +333,7 @@ Usos: 2 até o próximo descanso~
 @move.act_left = ~{0} (restam {1} de 2 usos)~
 @move.act_armed = ~{0}: pronto, ataque um inimigo (clique de novo para cancelar)~
 @move.cleave = ~Golpe amplo~
-@move.cleave_desc = ~Um único golpe largo atinge o alvo e até 3 inimigos perto dele. Cada um tem sua própria jogada de ataque e de dano, e cada um sofre metade do dano. Anéis mostram quem será atingido.~
+@move.cleave_desc = ~Um único golpe largo atinge o alvo e até 3 outros inimigos ao alcance corpo a corpo. Cada um tem sua própria jogada de ataque e de dano, e cada um sofre metade do dano. Anéis mostram quem será atingido.~
 @move.lacerate = ~Lacerar~
 @move.lacerate_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sangra: perde 2 pontos de vida no início de cada uma das suas próximas 2 rodadas.~
 @move.mighty = ~Golpe poderoso~

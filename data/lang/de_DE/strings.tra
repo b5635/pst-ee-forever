@@ -333,7 +333,7 @@ Einsätze: 2 bis zur nächsten Rast~
 @move.act_left = ~{0} (noch {1} von 2 Einsätzen)~
 @move.act_armed = ~{0} bereit: greif einen Feind an (erneut klicken zum Abbrechen)~
 @move.cleave = ~Rundumschlag~
-@move.cleave_desc = ~Ein weiter Schwung trifft das Ziel und bis zu 3 Feinde dicht daneben. Für jeden wird eigens auf Angriff und Schaden gewürfelt, und jeder nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
+@move.cleave_desc = ~Ein weiter Schwung trifft das Ziel und bis zu 3 weitere Feinde in Nahkampfreichweite. Für jeden wird eigens auf Angriff und Schaden gewürfelt, und jeder nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
 @move.lacerate = ~Aufschlitzen~
 @move.lacerate_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es blutet: Zu Beginn jeder seiner nächsten 2 Runden verliert es 2 Trefferpunkte.~
 @move.mighty = ~Mächtiger Schlag~

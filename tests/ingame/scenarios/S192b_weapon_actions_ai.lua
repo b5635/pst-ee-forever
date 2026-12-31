@@ -14,9 +14,11 @@ for k, d in ipairs({{90, 40}, {-90, 40}, {110, -30}, {130, 60}}) do
 	S.steps[8 + k * 8] = function() foes[k] = S.ids() S.spawn('ATHUG', d[1], d[2]) end
 	S.steps[14 + k * 8] = function()
 		local id = S.newIn(foes[k])
-		if id ~= -1 then foes[k] = id PSTF_SetHp(id, 120, 120) PSTF_MakeEnemy(id) end
+		if id ~= -1 then foes[k] = id PSTF_SetHp(id, 120, 120) else S.issue('a thug did not appear') end
 	end
 end
+-- hostile only once all four are there: a fight holds whoever creates the next one
+S.steps[56] = function() for _, id in ipairs(foes) do if type(id) == 'number' and id ~= -1 then PSTF_MakeEnemy(id) end end end
 S.tick = function(frame, cur)
 	if frame < 60 or frame % 60 ~= 0 then return end
 	local chosen, swung = ai()

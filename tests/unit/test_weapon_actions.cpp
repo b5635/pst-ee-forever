@@ -237,12 +237,21 @@ TEST_CASE("weapon actions: damage halves, takes the better roll or grows") {
         StrengthDamage(18, 100) == 6 && StrengthDamage(19, 0) == 7 && StrengthDamage(25, 0) == 14 && StrengthDamage(3, 0) == -1);
 }
 
-TEST_CASE("weapon actions: Cleave takes the three closest to the target") {
-  const ActFoe target{1, 1000, 1000};
-  const std::vector<ActFoe> foes = {{2, 1000 + 16 * 3, 1000}, {3, 1000, 1000 + 12 * 4}, {4, 1000 - 16 * 6, 1000},
-                                    {5, 1000, 1000 - 12 * 2}, {6, 1000 + 16 * 20, 1000}, target};
-  CHECK(CleaveOthers(target, foes, 3) == (std::vector<int32_t>{5, 2, 3}));
-  CHECK(CleaveOthers(target, {{6, 1000 + 16 * 20, 1000}}, 3).empty());
+TEST_CASE("weapon actions: Cleave takes the three closest to the target the weapon reaches") {
+  // cells of 16 x 12 px; two people reach each other from 3 cells (personal space 3)
+  const int reach = ReachCells(kMeleeRangeField, 3, 3);
+  CHECK(reach == 3);
+  const auto at = [&](int32_t id, int cx, int cy) { return ActFoe{id, 1600 + 16 * cx, 1200 + 12 * cy, reach}; };
+  const ActFoe target = at(1, 2, 0);  // the attacker stands at 1600,1200
+  CHECK(CleaveOthers(1600, 1200, target, {at(2, 0, 3), at(3, 3, 1), at(4, 2, -2), at(5, -3, 0), target}, 3) == (std::vector<int32_t>{3, 4, 2}));
+  // right behind or beside the target, but farther than the weapon reaches
+  CHECK(CleaveOthers(1600, 1200, target, {at(6, 4, 0), at(7, 5, 1), at(8, 2, 4)}, 3).empty());
+  // aimed from afar: from where it will stand, 3 cells from the target on this side
+  CHECK(SwingSpot(1600, 1200, target) == (std::pair<int, int>{1600, 1200}));
+  const ActFoe far_one = at(1, 20, 0);
+  const auto spot = SwingSpot(1600, 1200, far_one);
+  CHECK(InReach(spot.first, spot.second, far_one.x, far_one.y, reach) && !InReach(spot.first - 17, spot.second, far_one.x, far_one.y, reach));
+  CHECK(CleaveOthers(1600, 1200, far_one, {at(2, 18, 2), at(3, 22, 0)}, 3) == (std::vector<int32_t>{2}));
 }
 
 TEST_CASE("weapon actions: Piercing Shot takes whoever stands in the line, the first it meets first") {

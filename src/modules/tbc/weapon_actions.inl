@@ -231,13 +231,15 @@ std::vector<int32_t> OthersFor(int32_t attacker, int32_t target, WeaponAct a) {
   engine::SpriteInfo me, t;
   if (!r || !r->others || !engine::GetSprite(attacker, &me) || !engine::GetSprite(target, &t)) return {};
   std::vector<ActFoe> foes;
+  const int ps = PersonalSpace(attacker);
+  const auto reach = [ps](int32_t id) { return ReachCells(kMeleeRangeField, ps, PersonalSpace(id)); };
   for (int32_t id : g.in) {
     engine::SpriteInfo o;
     if (id == attacker || id == target || !Foes(id, attacker) || !engine::GetSprite(id, &o) || !o.alive || o.area != me.area) continue;
-    foes.push_back({id, o.x, o.y});
+    foes.push_back({id, o.x, o.y, reach(id)});
   }
-  const ActFoe at{target, t.x, t.y};
-  return a == WeaponAct::PiercingShot ? PierceOthers(me.x, me.y, at, foes, r->others) : CleaveOthers(at, std::move(foes), r->others);
+  const ActFoe at{target, t.x, t.y, reach(target)};
+  return a == WeaponAct::PiercingShot ? PierceOthers(me.x, me.y, at, foes, r->others) : CleaveOthers(me.x, me.y, at, std::move(foes), r->others);
 }
 
 // --- what happens to a creature: on its own PC -------------------------------------------------------------------------------

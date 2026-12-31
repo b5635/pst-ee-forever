@@ -354,16 +354,27 @@ inline int ActDamage(WeaponAct a, int rolled, int again, int extra) {
 struct ActFoe {
   int32_t id = -1;
   int x = 0, y = 0;
+  int reach = 0;  // cells from which the attacker's melee weapon gets to it (maneuvers.h ReachCells)
 };
 constexpr double kCleaveFeet = 7.0;  // from the target: whoever stands beside it
 constexpr double kPierceFeet = 1.6;  // from the bolt's line: about half a body
 
-// Cleave: the closest to the target first, `most` at the most.
-inline std::vector<int32_t> CleaveOthers(const ActFoe& target, std::vector<ActFoe> foes, int most) {
+// Where the attacker stands as it swings at the target: here, or, still out of reach, as near as it will walk straight up to it.
+inline std::pair<int, int> SwingSpot(int x, int y, const ActFoe& target) {
+  constexpr int kSteps = 256;
+  for (int i = 0; i < kSteps; ++i) {
+    const int sx = x + (target.x - x) * i / kSteps, sy = y + (target.y - y) * i / kSteps;
+    if (InReach(sx, sy, target.x, target.y, target.reach)) return {sx, sy};
+  }
+  return {target.x, target.y};
+}
+// Cleave from x,y: only whom the weapon reaches from there, the closest to the target first, `most` at the most.
+inline std::vector<int32_t> CleaveOthers(int x, int y, const ActFoe& target, std::vector<ActFoe> foes, int most) {
+  const auto [sx, sy] = SwingSpot(x, y, target);
   std::vector<std::pair<double, int32_t>> near;
   for (const ActFoe& f : foes) {
     const double ft = FeetBetween(target.x, target.y, f.x, f.y);
-    if (f.id != target.id && ft <= kCleaveFeet) near.push_back({ft, f.id});
+    if (f.id != target.id && ft <= kCleaveFeet && InReach(sx, sy, f.x, f.y, f.reach)) near.push_back({ft, f.id});
   }
   std::sort(near.begin(), near.end());
   std::vector<int32_t> out;
