@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/far_spells.h"
 
+#include "engine/object_ids.h"
+
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -33,7 +35,6 @@ using FireFn = void(__fastcall*)(uint64_t self, uint64_t area, int32_t source, i
 using ObjectFn = void(__fastcall*)(uint64_t self);
 using DeleteFn = void(__fastcall*)(uint64_t self, int32_t flag);
 using ApplyFn = int32_t(__fastcall*)(uint64_t effect, uint64_t sprite);
-using AddObjectFn = uint64_t(__fastcall*)(uint64_t array, int32_t* id, uint64_t object, uint64_t wait);
 using AddMessageFn = uint64_t(__fastcall*)(uint64_t handler, uint64_t message, int32_t local);
 using AddEffectFn = uint64_t(__fastcall*)(uint64_t sprite, uint64_t effect, uint8_t list, int32_t no_save, int32_t now);
 using AttachFn = uint64_t(__fastcall*)(uint64_t sprite, uint64_t object);
@@ -52,7 +53,6 @@ struct Tagged {
 };
 
 DecodeFn g_decode = nullptr;
-AddObjectFn g_add_object = nullptr;
 AddMessageFn g_add_message = nullptr;
 AddEffectFn g_add_effect = nullptr;
 AddEffectAddedFn g_added = nullptr;  // the turn clock's landing notifier (far_spells.h)
@@ -172,16 +172,13 @@ uint8_t __fastcall MultiDetour(uint64_t pst, uint64_t target, uint32_t caster) {
   return shot;
 }
 
-uint64_t __fastcall AddObjectDetour(uint64_t array, int32_t* id, uint64_t object, uint64_t wait) {
-  const uint64_t result = g_add_object(array, id, object, wait);
-  if (id) Trace('o', object, *id, R<uint8_t>(object + 8));
-  if (g_scope.tag && id) {
-    ++g_made;
-    g_objects[*id] = {g_scope.tag, g_scope.ghost};
-    if (g_scope.ghost) ++g_stats.ghosts;
-    WatchProjectile(*id);  // before its first tick
-  }
-  return result;
+void ObjectAdded(int32_t id, uint64_t object) {
+  Trace('o', object, id, R<uint8_t>(object + 8));
+  if (!g_scope.tag) return;
+  ++g_made;
+  g_objects[id] = {g_scope.tag, g_scope.ghost};
+  if (g_scope.ghost) ++g_stats.ghosts;
+  WatchProjectile(id);  // before its first tick
 }
 
 uint64_t __fastcall AddMessageDetour(uint64_t handler, uint64_t message, int32_t local) {
@@ -316,7 +313,9 @@ bool InstallFarSpells(const FarSpellEvents& e) {
   bool ok = EffectsAvailable();
   for (uint32_t r : decode) ok = ok && Checked(r);
   for (uint32_t r : apply) ok = ok && Checked(r);
-  for (uint32_t r : {sym::kRvaFarAddObject, sym::kRvaFarAddMessage, sym::kRvaFarAddEffect, sym::kRvaFarAddAttached, sym::kRvaAttachedUpdateCall,
+  // Two are hooked by then as a rule, for everybody: their bytes are our jump, a second check would refuse them.
+  ok = ok && ObjectIdsHooked() && (g_add_effect || Checked(sym::kRvaFarAddEffect));
+  for (uint32_t r : {sym::kRvaFarAddMessage, sym::kRvaFarAddAttached, sym::kRvaAttachedUpdateCall,
                      sym::kRvaMultiFire, sym::kRvaMultiFireSpell, sym::kRvaGameStateStore, sym::kRvaFreezeOwnerCmp})
     ok = ok && Checked(r);
   if (!ok) {
@@ -324,14 +323,14 @@ bool InstallFarSpells(const FarSpellEvents& e) {
     return false;
   }
   g_events = e;
-  g_add_object = reinterpret_cast<AddObjectFn>(InlineHook(*Checked(sym::kRvaFarAddObject), 7, reinterpret_cast<void*>(&AddObjectDetour)));
+  SetObjectAddedListener(&ObjectAdded);
   g_add_message = reinterpret_cast<AddMessageFn>(InlineHook(*Checked(sym::kRvaFarAddMessage), 10, reinterpret_cast<void*>(&AddMessageDetour)));
   if (!g_add_effect)  // the turn clock's landing notifier may have hooked it first
     g_add_effect = reinterpret_cast<AddEffectFn>(InlineHook(*Checked(sym::kRvaFarAddEffect), 10, reinterpret_cast<void*>(&AddEffectDetour)));
   g_attach = reinterpret_cast<AttachFn>(InlineHook(*Checked(sym::kRvaFarAddAttached), 10, reinterpret_cast<void*>(&AttachDetour)));
   g_multi = reinterpret_cast<MultiFn>(InlineHook(*Checked(sym::kRvaMultiFire), 11, reinterpret_cast<void*>(&MultiDetour)));
   g_attached_update = reinterpret_cast<AttachedUpdateFn>(RedirectCall(*Checked(sym::kRvaAttachedUpdateCall), reinterpret_cast<void*>(&AttachedUpdateDetour)));
-  if (!g_add_object || !g_add_message || !g_add_effect || !g_attach || !g_multi || !g_attached_update) {
+  if (!g_add_message || !g_add_effect || !g_attach || !g_multi || !g_attached_update) {
     g_on = false;
     Log("mp: spells on the other players' screens: a hook did not go in");
     return false;

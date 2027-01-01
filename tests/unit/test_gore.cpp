@@ -74,6 +74,12 @@ TEST_CASE("gore: the shipped hitmat.2da knows the BG2 / IWD bodies of Planescape
   CHECK(t.Of(0xEB20) == Material::Bone);
   CHECK(t.Of(0xED00) == Material::Flesh);
   CHECK(t.Of(0xED10) == Material::Flesh);
+  CHECK(t.Of(0x7302) == Material::Stone);   // shambling mound: a plant, and there is no plant material
+  CHECK(t.Of(0x7310) == Material::Fire);    // fire elemental
+  CHECK(t.Of(0xE24B) == Material::Stone);   // IWD earth elemental
+  CHECK(t.Of(0xE24C) == Material::Fire);    // magma elemental
+  CHECK(t.Of(0xE24D) == Material::Spirit);  // water elemental
+  CHECK(t.Of(0xEA20) == Material::Shadow);  // large shadow
   // PST's own bodies that share a low byte with them keep their material (the game's ids are 0xF000 + n)
   CHECK(t.Of(0xF040) == Material::Flesh);    // townie, 0xE240
   CHECK(t.Of(0xF041) == Material::Spirit);   // the Transcendent One, 0xE241

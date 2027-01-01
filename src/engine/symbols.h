@@ -794,6 +794,12 @@ inline constexpr uint8_t kDrawTopCallBytes[] = {0xE8, 0x80, 0xAF, 0xFF, 0xFF};
 constexpr uint32_t kRvaShakeCall = 0x19E707, kRvaDrawTopCall = 0x45707B;
 constexpr uint64_t kVaShakeDisplace = 0x1403078C0ull, kVaDrawTop = 0x140452000ull, kVaMenuFade = 0x1407B82C8ull;
 constexpr uint32_t kOffInfShake = 0x424;
+//   the sparks of an active portal: CGameTrigger::Render (lin 26C290 / win 1402199F0, vtable slot 19: lin +0x98, win 14062CFC8)
+//     counts 0..29 in the byte +0x5D0 (win 140219CA3) and asks for a spark every 6th count (+0x5D8 = 1, win 140219CC0) and for the
+//     EF03TPR3 piece once a round (+0x5D4 = 1, win 140219CE6); DoAIUpdate (lin 26D570 / win 140218200) makes them and clears both.
+inline constexpr uint8_t kSlotTriggerRenderBytes[] = {0xF0, 0x99, 0x21, 0x40, 0x01, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaSlotTriggerRender = 0x62CFC8;
+constexpr uint32_t kOffTriggerPortalCount = 0x5D0, kOffTriggerPortalPiece = 0x5D4, kOffTriggerPortalSpark = 0x5D8;
 //   Deathbolt's lightning: CPsSpellDeathBolt::Render (lin 2CB210, win 140293AF0) takes the flash picture (+0x640, shown while its
 //     +0x268 is 1) away again after one draw: `mov dword [rax+268h], 0` at 140293B13. AIUpdate only ever sets it to 1.
 inline constexpr uint8_t kDeathBoltRenderBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x83, 0xB9, 0x68, 0x02, 0x00, 0x00, 0x00};
@@ -1310,6 +1316,11 @@ constexpr uint32_t kVtEffApply = 0x10;  // ApplyEffect's place in an effect's vt
 // list, no save, now), CGameSprite::AddAttachedObject(object), UpdateSpriteEffect's call of the attached object's AIUpdate.
 constexpr uint32_t kRvaFarAddObject = 0x2D0290, kRvaFarAddMessage = 0x228390, kRvaFarAddEffect = 0x3FB060, kRvaFarAddAttached = 0x3B8150,
                    kRvaAttachedUpdateCall = 0x3F9816;
+// CGameObjectArray's own variables, as Add (win 1402D0290) uses them: the next running number (1402D02FB, 1402D032A; lin
+// m_nextObjectId), the last place in use (1402D02D5), the first free place (1402D02AC) and the array (1402D02B3): 16 bytes a place,
+// +0 int16 number (-1 = free), +8 the object. GetShare (win 1402DB2D0) refuses a number that is negative or not below the next one.
+constexpr uint64_t kVaObjectNextNumber = 0x14072D858ull, kVaObjectTop = 0x14072D854ull, kVaObjectFreeHead = 0x14072D85Cull,
+                   kVaObjectArray = 0x14072D860ull;
 // CGameEffect: +0x10 opcode .. +0x48 (GetItemEffect win 140205400), +0x4C (the attached object's kind), +0x5C flags, +0xCC first
 // application, +0xD0 the shield's points, +0x110 source id, +0x114 done. An attached object leaves when +0x428 is set.
 // Sprite +0x5122 (int16): the casting time of the spell being cast (SpellPointPST win 140431790 L199, ability +0x12). AIUpdate's cast
@@ -1638,6 +1649,9 @@ constexpr int16_t kSeqAttack = 0, kSeqDamage = 4, kSeqDie = 5, kSeqShoot = 8, kS
 inline constexpr uint8_t kHitSoundBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x48, 0x89};
 inline constexpr uint8_t kHitSoundPstBytes[] = {0x48, 0x8B, 0x0D, 0x3E, 0x36, 0x56, 0x00};
 constexpr uint32_t kRvaHitSound = 0x2503F0, kRvaHitSoundPst = 0x1C92AB;
+// That call itself (lin 221042): left out for a wound's damage.
+inline constexpr uint8_t kHitSoundCallBytes[] = {0xE8, 0x33, 0x71, 0x08, 0x00};
+constexpr uint32_t kRvaHitSoundCall = 0x1C92B8;
 constexpr uint64_t kVaPlanescape = 0x14072C8F0ull;
 constexpr uint32_t kHitSoundCrushing = 0, kHitSoundPiercing = 0x100000;
 // CAIObjectType of a creature at sprite +0x30 (EA +0x38 = kOffSpriteEa): EA +8, general +9, race +10, class +11
@@ -2497,6 +2511,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("CVidCell::FrameSet", kRvaFrameSet, kFrameSetBytes, "lin 68B710 / win 140499B90"),
     PSTF_FN("CVidCell::GetSequenceLength", kRvaSeqLength, kSeqLengthBytes, "lin 68B4E0 / win 14049A4E0"),
     PSTF_FN("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),
+    PSTF_SYM("CGameEffectDamage::ApplyEffect.hitSound", kRvaHitSoundCall, kHitSoundCallBytes, "lin 21F1B0 L815 / win 1401C92B8"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.g_PST", kRvaHitSoundPst, kHitSoundPstBytes, "win 1401C92AB"),
     PSTF_SYM("CMessageAddEffect::Run.AddEffect", kRvaAddEffectCall, kAddEffectCallBytes, "lin 2941E0 / win 140233237"),
     PSTF_SYM("tolua.GetButtonArray", kRvaButtonArray, kButtonArrayBytes, "win 14046102E"),
@@ -2723,6 +2738,7 @@ inline constexpr Symbol kData[] = {
     PSTF_SYM("AnimPst.vtbl.GetSndWalk", kRvaSlotSndWalk, kSlotSndWalkBytes, "lin 4574B0 / win 140395480; vtable win 1406470B0 +0xE0 / lin +0xE8"),
     PSTF_SYM("AnimPst.vtbl.GetSndWalkFreq", kRvaSlotSndWalkFreq, kSlotSndWalkFreqBytes, "lin 49BAB0 / win 140395590; vtable win +0xE8 / lin +0xF0"),
     PSTF_SYM("AnimPst.vtbl.SetSequence", kRvaSlotAnimSetSeq, kSlotAnimSetSeqBytes, "vtable win 1406470B0 +0x170"),
+    PSTF_SYM("CGameTrigger.vtbl.Render", kRvaSlotTriggerRender, kSlotTriggerRenderBytes, "lin 26C290 / win 1402199F0"),
     PSTF_SYM("CGameSprite.vtbl.SetCursor", kRvaSlotSpriteCursor, kSlotSpriteCursorBytes, "vtable win 140649328 slot 21 / lin slot 22"),
     PSTF_SYM("CGameSprite::SetCursor", kRvaSpriteSetCursor, kSpriteSetCursorBytes, "lin 5534F0"),
     PSTF_SYM("CGameSprite::SetCursor/selected", kRvaSpriteCursorSel, kSpriteCursorSelBytes, "cmp byte [game+0A2B0h], 0; lin 5537CC"),

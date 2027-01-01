@@ -130,6 +130,7 @@ set(PSTF_GAME_SRC
   src/engine/weapon_glow.cpp
   src/engine/story_travel.cpp
   src/engine/far_spells.cpp
+  src/engine/object_ids.cpp
   src/engine/portraits.cpp
   src/modules/smooth/smooth_module.cpp
   src/modules/tbc/tbc_module.cpp
@@ -185,7 +186,7 @@ set(PSTF_GAME_SRC
 # L0 unit tests: the sources (the target is made below, for Windows or for Linux)
 set(PSTF_TEST_SRC
   tests/unit/test_main.cpp tests/unit/test_big_layout.cpp tests/unit/test_party_packet.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
-  tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_deaths.cpp tests/unit/test_engine_names.cpp tests/unit/test_gameres.cpp
+  tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_deaths.cpp tests/unit/test_engine_names.cpp tests/unit/test_object_ids.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_turn_undead.cpp tests/unit/test_swing_skip.cpp tests/unit/test_order_watch.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp tests/unit/test_dlgroll_ui.cpp tests/unit/test_ui_mods.cpp tests/unit/test_text_voice_lua.cpp
   tests/unit/test_locks.cpp tests/unit/test_reveal_menu.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_presets.cpp tests/unit/test_start_choice.cpp tests/unit/test_rec_changes.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp tests/unit/test_spell_area.cpp
   tests/unit/test_live_options.cpp tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp tests/unit/test_card_fx.cpp

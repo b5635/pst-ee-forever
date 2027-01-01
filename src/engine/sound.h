@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "platform/abi.h"
+#include <string>
 
 namespace pstf::engine {
 
@@ -72,6 +73,7 @@ bool RestartSound();     // CChitin::UninitSound + InitSound, as world map trave
 bool InstallSameSoundCut();
 // How often this file was handed to the mixer to play, since the start (tests: did our sound really start?).
 uint32_t SoundStarts(const char* resref);
+std::string SoundStartList();  // "RES:times;.." since the start
 void SetSameSoundCut(bool on);
 void SetSameSoundCopies(int copies);  // [sound] same_sound_copies, clamped to 1..3
 struct SameSoundStats {

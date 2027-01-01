@@ -158,6 +158,12 @@ uint32_t SoundStarts(const char* resref) {
   return it == g_starts.end() ? 0 : it->second;
 }
 
+std::string SoundStartList() {
+  std::string out;
+  for (const auto& [res, n] : g_starts) out += res + ":" + std::to_string(n) + ";";
+  return out;
+}
+
 int StopCopies(const char* resref) {
   if (!g_same.installed) return 0;
   const sound::PlayingSound want = sound::NamedSound(resref);

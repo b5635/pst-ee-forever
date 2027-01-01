@@ -262,18 +262,20 @@ void ExpectBlow(int32_t target, int32_t attacker, WeaponAct a, int value) {
   if (!net::Mine(target)) return TellAct(ActMsg::Blow, target, attacker, a, value, 0);
   g_act.pending.push_back({attacker, target, a, value, plat::Ticks32()});
 }
-// Hit points off at once: the engine's own damage effect, with its resistances, pain and death.
-void Hurt(int32_t target, int32_t attacker, WeaponAct a, int amount, uint32_t type, uint32_t save) {
+// Hit points off at once: the engine's own damage effect, with its resistances, pain and death. A wound (`quiet`) makes no hit sound.
+bool g_quiet_wounds = true;  // PSTF_BleedSound
+void Hurt(int32_t target, int32_t attacker, WeaponAct a, int amount, uint32_t type, uint32_t save, bool quiet = false) {
   if (amount <= 0) return;
   if (!net::Mine(target)) return TellAct(ActMsg::Hurt, target, attacker, a, amount, type | save);
   engine::EffectSpec e;
   e.opcode = kOpDamage, e.param1 = static_cast<uint32_t>(amount), e.param2 = type;
   e.timing = 1;  // at once, for good
   e.save_type = save;
+  e.quiet = quiet && g_quiet_wounds;
   if (save) g_act.checks.push_back({attacker, target, a, 2, 0});
   const bool ok = engine::ApplyEffect(target, attacker, e);
   CLog("MOVE", Name(target) + ": " + ActName(a) + " " + std::to_string(amount) + " damage (type " + std::to_string(type >> 16) +
-                   (save ? ", save negates)" : ")") + (ok ? "" : ": could not be applied"));
+                   (save ? ", save negates" : "") + (e.quiet ? ", no hit sound)" : ")") + (ok ? "" : ": could not be applied"));
 }
 void ShowWound(int32_t id, bool open) {
   if (open) OpenWounds().insert(id);
@@ -483,7 +485,7 @@ void ActTurnStart(int32_t id) {
   if (it == g_act.bleeding.end()) return;
   const int32_t from = it->second.source;
   const int lost = it->second.TurnStart();
-  if (lost > 0) Hurt(id, from, WeaponAct::Rend, lost, kDamageSlashing, 0);
+  if (lost > 0) Hurt(id, from, WeaponAct::Rend, lost, kDamageSlashing, 0, true);
   if (it->second.rounds <= 0) g_act.bleeding.erase(it), ShowWound(id, false);
   RefreshMarks(id);
 }
@@ -600,6 +602,7 @@ std::string ActsLua(bool on, int32_t who) {
 bool ActsPart(bool on) {
   if (on && !g_act.blows) {
     g_act.blows = engine::SetWeaponDamageFilter(&WeaponDamage);
+    if (!engine::InstallQuietDamage()) Log("tbc: weapon actions: the hit sound's call differs from the manifest: wounds sound like blows");
     if (!g_act.blows) Log("tbc: weapon actions: the damage effect differs from the manifest: halved and raised damage is off");
     if (!FloorPoint() || !engine::InstallWorldFloor(&DrawActRings)) Log("tbc: weapon actions: no floor draw point: no rings under the targets");
   }
@@ -631,6 +634,16 @@ int __cdecl LuaWeaponActs(engine::LuaState* L) {
   engine::LuaPushString(L, b);
   engine::LuaPushNumber(L, bl == g_act.bleeding.end() ? 0 : bl->second.rounds);
   return 5;
+}
+// PSTF_BleedSound([on[, id]]) -> on, hit sounds left out so far. on 0 = a wound sounds like a blow (the A/B); with an id that creature
+// loses 1 hit point to a wound now, as at the start of its turn.
+int __cdecl LuaBleedSound(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g_quiet_wounds = on != 0;
+  if (const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1)); id != -1) Hurt(id, id, WeaponAct::Rend, 1, kDamageSlashing, 0, true);
+  Log("lua: PSTF_BleedSound -> on %d, left out %d", g_quiet_wounds ? 1 : 0, engine::QuietHits());
+  engine::LuaPushNumber(L, g_quiet_wounds ? 1 : 0);
+  engine::LuaPushNumber(L, engine::QuietHits());
+  return 2;
 }
 // PSTF_StrikeFx(act, id[, from]) -> 1: shows that action's hit effect on a creature, struck by `from` (tests, screenshots); 0: no such
 // action. Second value: the gore module's blood or the statusfx module's fire showed it.

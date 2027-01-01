@@ -30,6 +30,7 @@ struct ScreenFxStats {
   bool on = false;
   int shakes = 0, fades = 0;
   ScreenFxRun shake, fade;
+  int portal_draws = 0, portal_held = 0;  // an active portal drawn; of those, draws that did not count
 };
 ScreenFxStats ScreenFxState();
 void SetScreenFxOn(bool on);     // puts its hooks in the first time it is switched on

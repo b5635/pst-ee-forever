@@ -14,6 +14,8 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Elemental deaths.** Cold freezes the body until it shatters, fire burns it black, lightning chars it and it twitches, acid rots it away.
   The element only has to deal the killing blow. `[deaths] elements`, on by default.
 - All three work at once when you change them in the game. The HD spell effects download will have the pieces in HD.
+- **A guide for making your own voices** for the journal, quests, bestiary, biographies, items, spells and examine texts: `docs/VOICING.md`. Its
+  script lists every text the mod can read and turns your recordings into a mod you can install.
 
 ### Changed
 - Fire hits are smaller, with a bit more smoke than flame.
@@ -21,6 +23,12 @@ New ini keys get their defaults the next time the game starts or the options win
 - The HD pictures of items on the ground lost their thick black outlines and look like the originals again (HD creatures download).
 
 ### Fixed
+- The game crashed after a long session. The engine numbers everything it creates (sparks, missiles, creatures) and closed once it ran out of
+  numbers after 32767 of them. It starts over now.
+- Active portals threw sparks for every drawn frame, about four times too many at 120 fps or more. They're back to the original rate. Those extra
+  sparks also made the crash above come much sooner, for example in Ravel's maze.
+- Bleeding from Lacerate and Rend no longer plays a weapon hit sound every turn.
+- Multiplayer: the part that shows spells on the other players' screens didn't start when turn-based combat was on.
 - Damage effects could be drawn behind the creature that was hit. They show on it now, and whoever stands in front still covers them.
 
 ## v0.7.3 - 2026-12-31

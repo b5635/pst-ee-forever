@@ -181,6 +181,9 @@ by guoling222, which voices the game's dialogue. I worked with them on it so the
 text, quests, the journal, biographies, the bestiary and item and spell descriptions. Install PST Revoiced EE and those
 switch on by themselves. Without it the game sounds as it always did.
 
+Want to record your own, or voice another language? [`docs/VOICING.md`](docs/VOICING.md) explains which files the mod looks
+for, and comes with a script that lists every text and packs your recordings into a mod.
+
 ---
 
 ## Installing

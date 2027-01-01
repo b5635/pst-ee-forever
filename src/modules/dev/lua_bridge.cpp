@@ -13,6 +13,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/object_ids.h"
 #include "engine/floater_owner.h"
 #include "engine/lua.h"
 #include "engine/screens.h"
@@ -91,6 +92,13 @@ int __cdecl SelfTest(LuaState* L) {
   return Ret(L, "PSTF_SelfTest", fails.empty() ? std::string("ok") : fails);
 }
 
+// PSTF_ObjectIds([on[, number[, top]]]): engine/object_ids.h, the engine's object numbers and who makes objects.
+int __cdecl ObjectIds(engine::LuaState* L) {
+  const auto arg = [L](int i) { return static_cast<int>(engine::LuaNumberArg(L, i, -1)); };
+  engine::LuaPushString(L, engine::ObjectIdsProbe(arg(1), arg(2), arg(3)).c_str());
+  return 1;
+}
+
 // PSTF_Patches() -> number of writes into Torment.exe, "rva+len,..." (each distinct site once): what our modules
 // changed in the engine (G21: with every feature off, only the dev sites: frame tick, luaAuto call).
 int __cdecl Patches(LuaState* L) {
@@ -141,6 +149,7 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_RoundsForSeconds", RoundsForSeconds},
                    {"PSTF_TbcSim", TbcSim},           {"PSTF_SelfTest", SelfTest},
                    {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
+                   {"PSTF_ObjectIds", ObjectIds},
                    {"PSTF_Mem", Mem},                 {"PSTF_Note", Note},
                    {"PSTF_FloaterOwners", FloaterOwners}};
   g_lua = L;

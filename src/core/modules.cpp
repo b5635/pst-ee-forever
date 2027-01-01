@@ -10,6 +10,7 @@
 #include "modules/dev/input_probe.h"
 #include "engine/engine_fixes.h"
 #include "engine/floater_owner.h"
+#include "engine/object_ids.h"
 #include "engine/occlusion.h"
 #include "engine/walls.h"
 #include "modules/dlgroll/dlgroll_module.h"
@@ -92,6 +93,7 @@ void InstallModules(const IniMap& ini) {
   perf::InstallProbe();
   smooth::InstallSmooth(ini);
   net::InstallNetBus(ini);  // before the modules that talk to the other PCs of a multiplayer game
+  engine::InstallObjectIds();  // always; before the spells of other players, which listen on its hook
   tbc::InstallTbc(ini);
   net::InstallSpellSync(ini);
   gameplay::InstallGameplay(ini);

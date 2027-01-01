@@ -9151,6 +9151,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ActTargets", &LuaActTargets);
   dev::AddLuaFunction("PSTF_ActSounds", &LuaActSounds);
   dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
+  dev::AddLuaFunction("PSTF_BleedSound", &LuaBleedSound);
   dev::AddLuaFunction("PSTF_TurnUndead", &LuaTurnUndead);
   dev::AddLuaFunction("PSTF_TurnHover", &LuaTurnHover);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);

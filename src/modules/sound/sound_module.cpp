@@ -102,6 +102,12 @@ int __cdecl LuaSoundCopies(engine::LuaState* L) {
   return 1;
 }
 
+// Probe: PSTF_SoundStarts() -> "RES:times started;.." of every sound the mixer was given (the same-sound hook).
+int __cdecl LuaSoundStarts(engine::LuaState* L) {
+  engine::LuaPushString(L, engine::SoundStartList().c_str());
+  return 1;
+}
+
 // Probe: PSTF_SoundRestart() -> the mixer goes down and up again as in world map travel.
 int __cdecl LuaSoundRestart(engine::LuaState* L) {
   engine::LuaPushBool(L, engine::RestartSound());
@@ -158,6 +164,7 @@ void InstallSound(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundRestart", &LuaSoundRestart);
   dev::AddLuaFunction("PSTF_SameSound", &LuaSameSound);
   dev::AddLuaFunction("PSTF_SoundCopies", &LuaSoundCopies);
+  dev::AddLuaFunction("PSTF_SoundStarts", &LuaSoundStarts);
   RegisterUiSoundProbes();
   engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 3));
   RegisterLive("sound.same_sound_once", &LiveSameSound);

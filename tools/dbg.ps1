@@ -13,5 +13,5 @@ if (-not $Dump) {
 $sym = Join-Path (Split-Path -Parent $PSScriptRoot) 'build\Release'
 Write-Host "dbg: $Dump"
 & $cdb -z $Dump -y "$sym" -c ".ecxr; r; u @rip-20 L14; kn 25; $Extra; q" 2>&1 |
-  Select-String -NotMatch '^\s*$|NatVis|Symbol search|Deferred|Microsoft \(R\)|Copyright|\*\*\*|Files\WindowsApps|lizers\' |
+  Select-String -NotMatch '^\s*$|NatVis|Symbol search|Deferred|Microsoft \(R\)|Copyright|\*\*\*|Files\\WindowsApps|lizers\\' |
   ForEach-Object { $_.Line }

@@ -434,7 +434,11 @@ struct EffectSpec {
   uint32_t save_type = 0;    // feature block bits: 1 spell, 2 breath, 4 death, 8 wand, 16 polymorph
   int32_t save_bonus = 0;
   uint32_t special = 0;
+  bool quiet = false;  // op 12: no hit sound (InstallQuietDamage)
 };
+// The damage of an effect with `quiet` makes no hit sound. False when the engine's call differs: it sounds as ever.
+bool InstallQuietDamage();
+int QuietHits();  // hit sounds left out so far
 bool EffectsAvailable();
 // The nine roll bytes of a creature (symbols.h kOffSpriteRolls), comma separated; "" = no such creature. Probe.
 std::string SaveRollBytes(int32_t id);

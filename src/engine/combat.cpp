@@ -1917,6 +1917,24 @@ bool EffectsAvailable() {
   return ok != 0;
 }
 
+namespace {
+using HitSoundFn = void(__fastcall*)(void* pst, uint32_t type, void* sprite);
+HitSoundFn g_hit_sound = nullptr;
+bool g_quiet = false;
+int g_quiet_hits = 0;
+void __fastcall HitSoundDetour(void* pst, uint32_t type, void* sprite) {
+  if (g_quiet) ++g_quiet_hits;
+  else g_hit_sound(pst, type, sprite);
+}
+}  // namespace
+bool InstallQuietDamage() {
+  if (g_hit_sound) return true;
+  if (!AllOk({sym::kRvaHitSoundCall})) return false;
+  g_hit_sound = reinterpret_cast<HitSoundFn>(Va(sym::kRvaHitSound));
+  return RedirectCall(*Find(sym::kRvaHitSoundCall), reinterpret_cast<void*>(&HitSoundDetour)) != 0;
+}
+int QuietHits() { return g_quiet_hits; }
+
 bool ApplyEffect(int32_t target, int32_t source, const EffectSpec& s) {
   if (!EffectsAvailable()) return false;
   const uint64_t p = LookupSprite(target);
@@ -1940,8 +1958,10 @@ bool ApplyEffect(int32_t target, int32_t source, const EffectSpec& s) {
   const EnginePoint to{R<int32_t>(p + sym::kOffSpritePos), R<int32_t>(p + sym::kOffSpritePos + 4)};
   void* eff = reinterpret_cast<DecodeEffectFn>(sym::kImageBase + sym::kRvaDecodeEffect)(&fx, &from, source, &to, -1);
   if (!eff) return false;
+  g_quiet = s.quiet;  // AddEffect applies it before it returns
   reinterpret_cast<AddEffectFn>(R<uint64_t>(vt + sym::kVtblAddEffect))(reinterpret_cast<void*>(p), eff,
                                                                          sym::kEffectListTimed, 0, 1);
+  g_quiet = false;
   return true;
 }
 

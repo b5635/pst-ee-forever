@@ -395,6 +395,24 @@ void __fastcall ShakeDetour(void* inf) {
   if (stepped || g_shake_run.draws) g_shake_run.Draw(stepped);  // no step: the game is paused or not shown
 }
 
+// An active portal counts its draws and asks for a spark every 6th: between two ticks the count and what it asked for stay.
+using TriggerRenderFn = uint64_t(__fastcall*)(void*, void*, void*);
+TriggerRenderFn g_trigger_render = nullptr;
+uint64_t __fastcall TriggerRenderDetour(void* trigger, void* area, void* vid) {
+  const uint64_t t = reinterpret_cast<uint64_t>(trigger);
+  const auto count = R<uint8_t>(t + sym::kOffTriggerPortalCount);
+  const auto piece = R<int32_t>(t + sym::kOffTriggerPortalPiece), spark = R<int32_t>(t + sym::kOffTriggerPortalSpark);
+  const uint64_t r = g_trigger_render(trigger, area, vid);
+  if (R<uint8_t>(t + sym::kOffTriggerPortalCount) == count) return r;  // no active portal
+  ++g_fx.portal_draws;
+  if (!g_fx_on || !g_on || g_tick_frame) return r;
+  ++g_fx.portal_held;
+  W<uint8_t>(t + sym::kOffTriggerPortalCount, count);
+  W<int32_t>(t + sym::kOffTriggerPortalPiece, piece);
+  W<int32_t>(t + sym::kOffTriggerPortalSpark, spark);
+  return r;
+}
+
 char __fastcall DrawTopDetour(void* rect) {
   const uint64_t f = sym::kVaMenuFade;
   const smooth::MenuFade now{R<int32_t>(f), R<int32_t>(f + 4)};
@@ -621,6 +639,11 @@ void InstallScreenFx() {
     }
     ++n;
   }
+  if (const sym::Symbol* p = FindData(sym::kRvaSlotTriggerRender); p && CheckSymbol(*p)) {
+    g_trigger_render = reinterpret_cast<TriggerRenderFn>(R<uint64_t>(reinterpret_cast<uint64_t>(Va(p->rva))));
+    if (!ReplacePointer(*p, reinterpret_cast<void*>(&TriggerRenderDetour))) g_trigger_render = nullptr;
+  }
+  if (!g_trigger_render) Log("smooth: portals: their draw differs; they throw sparks at the draw rate");
   const sym::Symbol* bolt = Find(sym::kRvaDeathBoltRender);
   const sym::Symbol* off = Find(sym::kRvaDeathBoltFlashOff);
   if (n && bolt && off && CheckSymbol(*off))

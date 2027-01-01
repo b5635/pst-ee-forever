@@ -113,14 +113,16 @@ int __cdecl LuaKeyScroll(engine::LuaState* L) {
   return 8;
 }
 
-// PSTF_ScreenFx([on]) -> on, shakes finished, the last one's ticks, draws, steps; menu fades finished, ticks, draws, steps.
+// PSTF_ScreenFx([on]) -> on, shakes finished, the last one's ticks, draws, steps; menu fades finished, ticks, draws, steps,
+// draws of active portals, those that did not count for their sparks.
 int __cdecl LuaScreenFx(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on == 0 || on == 1) engine::SetScreenFxOn(on == 1);
   const engine::ScreenFxStats s = engine::ScreenFxState();
-  for (int v : {s.on ? 1 : 0, s.shakes, s.shake.ticks, s.shake.draws, s.shake.steps, s.fades, s.fade.ticks, s.fade.draws, s.fade.steps})
+  for (int v : {s.on ? 1 : 0, s.shakes, s.shake.ticks, s.shake.draws, s.shake.steps, s.fades, s.fade.ticks, s.fade.draws, s.fade.steps,
+                s.portal_draws, s.portal_held})
     engine::LuaPushNumber(L, v);
-  return 9;
+  return 11;
 }
 
 // PSTF_FaceTween([on]) -> installed, on, draws, smooth, between, steps, step_ms: the bottom bar's faces (engine/portraits.h).

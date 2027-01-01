@@ -200,6 +200,10 @@ fn	AllInPoly	_ZN9CGameArea12GetAllInPolyERK5CRectP6CPointsRK13CAIObjectTypePKhR1
 fn	MpResrefCompare	_ZNK7CResRefeqEPKc	16:7		win 1404866E0
 fn	MpResrefCopy	_ZN7CResRefC1EPKc	16:11		win 140486420
 fn	FarAddObject	_ZN16CGameObjectArray3AddEPiP11CGameObject	16:6		win 1402D0290
+va	ObjectNextNumber	_ZN16CGameObjectArray14m_nextObjectIdE			win 14072D858
+va	ObjectTop	_ZN16CGameObjectArray15m_maxArrayIndexE			win 14072D854
+va	ObjectFreeHead	_ZN16CGameObjectArray17m_deletedListHeadE			win 14072D85C
+va	ObjectArray	_ZN16CGameObjectArray8m_pArrayE			win 14072D860
 fn	FarAddMessage	_ZN15CMessageHandler10AddMessageEP8CMessagei	16:6		win 140228390
 fn	FarAddEffect	_ZN11CGameSprite9AddEffectEP11CGameEffecthii	16:6		win 1403FB060
 fn	FarAddAttached	_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject	16:6		win 1403B8150
@@ -280,6 +284,7 @@ site	RenderActionsLine	_ZN11CGameSprite13RenderActionsEv+703	5	call:_ZN8CVidMode
 site	VidMode	_ZN9CGameArea12RenderZoomedEv+4E	7		win 14019F8DD, disp 268 d0 n147/215 of 1->1
 site	GetCostCall	_ZN11CGameSprite9SetTargetEP14CSearchRequestih+2B1	5	call:_ZN13CSearchBitmap7GetCostERK6CPointPKhhRsi	win 1403E93D3, call 1/1
 site	GameSyncCall	_ZN12CScreenWorld22TimerSynchronousUpdateEv+B6	5	call:_ZN8CInfGame17SynchronousUpdateEv	win 140367824, call 1/1
+site	HitSoundCall	_ZN17CGameEffectDamage11ApplyEffectEP11CGameSprite+1E92	5	call:_ZN11CPlanescape26EffectDamageDecodeHitSoundEjP11CGameSprite	win 1401C92B8, the only call
 site	ShakeCall	_ZN9CGameArea6RenderEP8CVidMode+1AB	5	call:_ZN9CInfinity19RenderShakeDisplaceEv	win 14019E707, call 1/1
 site	DrawTopCall	_Z15uiDrawMenuStackv+109	5	call:_Z7drawTopPK8SDL_Rect	win 14045707B, call 1/1
 site	WalkStepXRead	_ZN11CGameSprite12AIUpdateWalkEv+6AA	6		win 1403B769D, disp 4434 d-C n4/4 of 6->2
@@ -490,6 +495,9 @@ off	kOffSpritePs	0x3948		_ZN8CAIGroup11AddToSearchEP13CSearchBitmap+102:7	win +3
 off	kOffAreaSearch	0xA38		_ZN9CGameArea12AdjustTargetE6CPointP8tagPOINThs+18C:7	
 off	kOffAreaMouse	0x25C		_ZN13CDerivedStats11GetAtOffsetEs+134:6	
 off	kOffAreaPicked	0x244		_ZN13CDerivedStats11GetAtOffsetEs+15E:6	
+off	kOffTriggerPortalCount	0x5D0		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode+2A3:8	
+off	kOffTriggerPortalPiece	0x5D4		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode+2D2:11	
+off	kOffTriggerPortalSpark	0x5D8		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode+2B9:11	
 off	kOffInfShake	0x424		_ZN9CInfinity18RenderShakeRestoreEv+8:6	
 off	kOffDeathBoltFlash	0x640		_ZN9CGameDoor10ToggleDoorERK13CAIObjectTypei+505:7	
 off	kOffProjShown	0x260		_ZN13CDerivedStats11GetAtOffsetEs+12D:6	win +268
@@ -917,6 +925,7 @@ va	SdlDisplayMode	SDL_GetCurrentDisplayMode			Linux only: the display rate for [
 slot	SlotProcessAI	_ZTV11CGameSprite+130		_ZN11CGameSprite9ProcessAIEv
 slot	SlotPendingTriggers	_ZTV11CGameSprite+1C0		_ZN11CGameSprite22ProcessPendingTriggersEi
 slot	SlotAIUpdate	_ZTV11CGameSprite+30		_ZN11CGameSprite8AIUpdateEv
+slot	SlotTriggerRender	_ZTV12CGameTrigger+A8		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode	win 14062CFC8
 slot	SlotSpriteCursor	_ZTV11CGameSprite+C0		_ZN11CGameSprite9SetCursorEi
 fn	SpriteSetCursor	_ZN11CGameSprite9SetCursorEi	16		called through the slot only
 ev	SpriteCursorSel	=5537CC			cmp byte [rbp+0A2B0h], 0

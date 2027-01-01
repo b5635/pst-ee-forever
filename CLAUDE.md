@@ -1323,6 +1323,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `test_voice_speed.cpp`, fake game + stand-in OpenAL `tests/linux/test_voice_speed.cpp`; in game `tests\ingame\voice_speed.lua` (run line in its header;
   `PSTF_VoiceSpeed(100)` = the toggle check), passes started at 100 and at 150. A function another module of ours
   hooks (AddSound) is never checked again with `CheckAll`: its bytes are our jump by then, and voice speed never went in.
+- Every text the voices can read, and a voice pack from recordings: `python -I tools/voice_lines.py list OUT.tsv [--missing] | check [DIR] | pack DIR OUT` (guide for
+  players and modders: `docs/VOICING.md`; test `tests/tools/test_voice_lines.py`: no installed `VT` file may be left over).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1908,6 +1910,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `MOS9500.PVRZ` (only the changed rectangle; the rest points at the game's own pages), deployed to `assets\menu`, an engine override folder.
   Letters: `graphics/forever_title.png`. Tests: `python -m pytest tests/tools/test_menu_title.py -q`, look: `tests\ingame\menu_title.lua`
   (run line in its header; `Infinity_PushMenu('BACKGROUND_START')` shows the menu picture over the world).
+- Object numbers (`src/engine/object_ids.*`, pure `object_ids_logic.h`, always on, no ini key: a crash fix; unit `test_object_ids.cpp`): engine fact: an object's id is
+  place << 16 | a signed 16 bit counter that never wraps, so after 32767 objects in one session every lookup failed (crash Torment.exe+1A172B, `SortLists`), and the
+  array's free places were lost but the last. The one hook on `CGameObjectArray::Add`; others listen with `SetObjectAddedListener`. Log `engine: all 32767 object numbers
+  used ..` with who made them (RVAs). Probe `PSTF_ObjectIds([on[, number[, top]]])` -> counter, top, made, rounds, reused, makers. Tests (run lines in their headers):
+  `tests\ingame\object_ids.lua` (prefixes for the crash itself), `object_ids_look.lua` (who makes how many).
+- Portal sparks (`[smooth] screen_effects`): `CGameTrigger::Render` counts draws, so it is held between ticks. `PSTF_ScreenFx` 10th/11th value = portal draws, held. Test
+  `tests\ingame\portal_sparks.lua` (run line in its header).
+- A wound's damage makes no hit sound (`EffectSpec::quiet`, `engine::InstallQuietDamage` on `ApplyEffect`'s one call; the creature's own cry of pain stays). Probes
+  `PSTF_BleedSound([on[, id]])` -> on, left out (0 = the A/B, id = wound it now), `PSTF_SoundStarts()` -> "RES:times;.." of every sound started. Test
+  `tests\ingame\bleed_sound.lua` (run line in its header).
 - Creatures the engine does not draw (sprite +0x3910, action `SetRenderable`; big spells hide the whole street): every overlay of
   ours asks `engine::HiddenSprite(info, "feature")` first (log `sprites: X is not drawn by the engine ...`), a new one must too.
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\renderable.lua -Env @{PSTF_TEST_TICK='1'} -Until 'renderable: ok|TEST FAIL'
