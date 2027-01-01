@@ -4,6 +4,12 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.4 - 2027-01-01
+
+### Fixed
+- **Updating from v0.7.3 now works.** The update check of v0.7.3 could not read a version with four parts, such as v0.7.3.1, so
+  it said the release had no zip. This release is otherwise the same as v0.7.3.1.
+
 ## v0.7.3.1 - 2027-01-01
 
 ### Fixed
