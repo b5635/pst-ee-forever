@@ -1103,10 +1103,18 @@ Les autres lueurs colorées des sorts temporaires s'affichent un instant puis s'
 - Acide : il colle à la poitrine et coule.
 - Poison : un nuage vert.
 
-Les coups d'arme et les dégâts magiques simples n'affichent rien de plus. Moins de 5 dégâts, c'est petit, 20 ou plus, c'est l'effet complet. Chacun disparaît en moins de deux secondes.~
+Les coups d'arme et les dégâts magiques simples n'affichent rien de plus. Moins de 5 dégâts, c'est petit, 20 ou plus, c'est l'effet complet. Chacun disparaît en moins de deux secondes.
+
+Quand les visuels de coup d’Icewind Dale sont activés, le feu, le froid, l’électricité et l’acide utilisent les animations de ce jeu au lieu des particules ci-dessus.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Chaque coup éclaire la scène un instant~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Chaleur ondulante et givre dans l'air~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~La même chose sur les sorts de feu et de froid du jeu~
+@opt.statusfx.damage_iwd.title = ~Visuels de coup d’Icewind Dale~
+@opt.statusfx.damage_iwd.blurb = ~Les coups de feu, de froid, d’électricité et d’acide jouent les animations et les sons d’Icewind Dale: Enhanced Edition. Désactivé, ils utilisent les particules de PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Feu, froid, électricité et acide : l'animation et le son d'impact d'Icewind Dale. Le feu et le froid magiques utilisent les animations de feu et de froid.
+- Le poison et l'étourdissement n'ont pas de visuel d'impact dans Icewind Dale et gardent les particules de PST Forever.
+- Chaque coup éclaire toujours la scène quand [lighting] et l'option de lumière sous « Effets d'impact des dégâts » sont activés.
+- Les animations HD suivent le commutateur des effets de sort HD.~
 @opt.cinematic.keep_ui.title = ~Garder l'interface pendant les grands sorts~
 @opt.cinematic.keep_ui.blurb = ~L'interface reste à l'écran pendant que de grands sorts comme la Hache de tourment se jouent.~
 @opt.cinematic.keep_ui.details = ~Les grands sorts de PST arrêtent le monde pendant qu'ils se jouent et cachent l'interface. Avec ceci, la barre d'action, les portraits et les panneaux de tour restent à l'écran. Vous ne pouvez toujours rien cliquer avant la fin du sort, comme dans le jeu.~
@@ -1837,6 +1845,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.statusfx.paralysis = ~Les créatures paralysées pulsent d'une lueur jaune jusqu'à ce qu'elles puissent bouger.~
 @ini.statusfx.confusion = ~Les créatures confuses ont des anneaux jaunes tournoyant au-dessus de la tête, portant des étoiles violettes, tant que dure la confusion, au lieu de la lueur colorée pulsante du sort.~
 @ini.statusfx.damage = ~Coups de dégâts : feu = une gerbe de feu, des flammes sur le corps, des braises et de la fumée ; feu magique = pareil avec une boule chauffée à blanc, des flammes dorées et sans fumée ; froid = des éclats de glace qui jaillissent, de la poudre de givre et de la brume ; froid magique = pareil avec des blocs de glace brisés ; électricité = des arcs qui parcourent le corps et des étincelles ; acide = il colle à la poitrine, coule et goutte ; poison = un nuage vert ; étourdissant = des scintillements violets. Les dégâts d'arme et magiques simples n'affichent rien. Ils grandissent avec les dégâts : moins de 5, c'est petit, 10 moyen, 20 ou plus l'effet complet.~
+@ini.statusfx.damage_iwd = ~Animations et sons d'impact d'Icewind Dale: Enhanced Edition pour le feu, le froid, l'électricité et l'acide. Désactivé = les particules de PST Forever. Nécessite damage=1.~
 @ini.statusfx.damage_light = ~Avec [lighting] activé, chaque coup éclaire aussi la scène autour de la créature un instant dans sa couleur.~
 @ini.statusfx.distortion = ~L'air se déforme avec les effets ci-dessus : une ondulation au-dessus du feu, une onde de choc pour un gros coup de feu, du givre au-dessus du froid.~
 @ini.statusfx.spell_distortion = ~La même chose sur les propres sorts de feu, d'explosion et de froid du jeu (pst_forever\assets\statusfx\spellwarp.tsv). Nécessite distortion=1 et [lighting].~

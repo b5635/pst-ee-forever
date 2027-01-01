@@ -268,6 +268,19 @@ float DamagePower(int amount);
 // Size of a hit effect of that power (medium = 1).
 inline float PowerSize(float power) { return 0.55f + 0.45f * power; }
 
+// The Icewind Dale hit art (data/override: PFFIREH.VVC etc., copied from DMGTYPES rows by
+// tools/import_iwd_damage_hits.py): the hit VVC, the lingering BAM, the hit WAV and the CGameSprite effect.
+enum class IwdHit : uint8_t { None, Fire, Cold, Electricity, Acid };
+struct IwdHitArt {
+  int row;           // DMGTYPES row
+  uint8_t effect;    // CGameSprite::EFFECT_* (1 flames, 2 sparks, 3 cold, 4 acid)
+  const char* vvc;   // ANIMATION1 with the PF prefix
+  const char* linger;// ANIMATION2 with the PF prefix, "" for none
+  const char* sound; // hit WAV with the PF prefix
+};
+IwdHit IwdHitFor(Fx f);  // Burn/Spectral -> fire, Frost/Rime -> cold, Shock -> electricity, Corrode -> acid, others None
+const IwdHitArt* IwdHitArtOf(IwdHit h);
+
 // The light a damage hit throws (lighting module flash, core/flash_lights.h): colour, radius px, height px,
 // rise s, fade s, flicker (0 steady, 1 fire, 2 strobe).
 struct HitLight {

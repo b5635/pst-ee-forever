@@ -1107,10 +1107,18 @@ Other colour glows from timed spells show for a moment and stop, so nobody stays
 - Acid: sticks to the chest and runs down.
 - Poison: a green cloud.
 
-Weapon hits and plain magic damage show nothing extra. Under 5 damage is small, 20 or more is the full thing. Every one is gone within two seconds.~
+Weapon hits and plain magic damage show nothing extra. Under 5 damage is small, 20 or more is the full thing. Every one is gone within two seconds.
+
+When Icewind Dale hit visuals is on, fire, cold, electricity and acid use that game's animations instead of the particles above.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Each hit lights the scene for a moment~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Heat shimmer and frost in the air~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~The same on the game's fire and cold spells~
+@opt.statusfx.damage_iwd.title = ~Icewind Dale hit visuals~
+@opt.statusfx.damage_iwd.blurb = ~Fire, cold, electricity and acid hits play Icewind Dale: Enhanced Edition's animations and sounds. Off, they use PST Forever's own particles.~
+@opt.statusfx.damage_iwd.details = ~- Fire, cold, electricity and acid: Icewind Dale's hit animation and hit sound. Magic fire and magic cold use the fire and cold animations.
+- Poison and stunning have no Icewind Dale hit art and keep PST Forever's particles.
+- Each hit still lights the scene when [lighting] and the light option under Damage hit effects are on.
+- The HD animations follow the HD spell effects switch.~
 @opt.cinematic.keep_ui.title = ~Keep the HUD in big spells~
 @opt.cinematic.keep_ui.blurb = ~The interface stays on screen while big spells like Ax of Torment play.~
 @opt.cinematic.keep_ui.details = ~PST's big spells stop the world while they play and hide the interface. With this the action bar, portraits and turn panels stay on screen. You still can't click anything until the spell is over, same as the game.~
@@ -1839,6 +1847,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.statusfx.paralysis = ~Paralyzed creatures pulse with a yellow glow until they can move again.~
 @ini.statusfx.confusion = ~Confused creatures get yellow rings swirling over the head with violet stars riding them, as long as the confusion lasts, instead of the spell's pulsing colour glow.~
 @ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = chips of ice bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~
+@ini.statusfx.damage_iwd = ~Icewind Dale: Enhanced Edition's hit animations and sounds for fire, cold, electricity and acid. Off = PST Forever's own particles. Needs damage=1.~
 @ini.statusfx.damage_light = ~With [lighting] on, each hit also lights the scene round the creature for a moment in its colour.~
 @ini.statusfx.distortion = ~The air bends with the effects above: shimmer over fire, a shock wave from a heavy fire hit, frost over cold.~
 @ini.statusfx.spell_distortion = ~The same on the game's own fire, explosion and cold spells (pst_forever\assets\statusfx\spellwarp.tsv). Needs distortion=1 and [lighting].~

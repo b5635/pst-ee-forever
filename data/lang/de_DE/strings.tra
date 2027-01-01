@@ -1103,10 +1103,18 @@ Andere Farbleuchten von zeitlich begrenzten Zaubern erscheinen kurz und enden da
 - Säure: klebt an der Brust und rinnt herab.
 - Gift: eine grüne Wolke.
 
-Waffentreffer und einfacher magischer Schaden zeigen nichts Zusätzliches. Unter 5 Schaden ist klein, 20 oder mehr ist das volle Programm. Jeder ist innerhalb von zwei Sekunden verschwunden.~
+Waffentreffer und einfacher magischer Schaden zeigen nichts Zusätzliches. Unter 5 Schaden ist klein, 20 oder mehr ist das volle Programm. Jeder ist innerhalb von zwei Sekunden verschwunden.
+
+Wenn die Icewind-Dale-Trefferoptik an ist, nutzen Feuer, Kälte, Elektrizität und Säure die Animationen jenes Spiels statt der Partikel oben.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Jeder Treffer erhellt die Szene für einen Moment~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Hitzeflimmern und Frost in der Luft~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~Dasselbe bei den Feuer- und Kältezaubern des Spiels~
+@opt.statusfx.damage_iwd.title = ~Icewind-Dale-Trefferoptik~
+@opt.statusfx.damage_iwd.blurb = ~Treffer mit Feuer, Kälte, Elektrizität und Säure spielen die Animationen und Klänge von Icewind Dale: Enhanced Edition ab. Ausgeschaltet nutzen sie die eigenen Partikel von PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Feuer, Kälte, Elektrizität und Säure: die Trefferanimation und den Treffersound von Icewind Dale. Magisches Feuer und magische Kälte nutzen die Feuer- und Kälteanimationen.
+- Gift und Betäubung haben keine Icewind-Dale-Trefferoptik und behalten die Partikel von PST Forever.
+- Jeder Treffer beleuchtet weiterhin die Szene, wenn [lighting] und die Lichtoption unter „Trefferwirkung von Schaden“ an sind.
+- Die HD-Animationen folgen dem Schalter für HD-Zaubereffekte.~
 @opt.cinematic.keep_ui.title = ~Oberfläche bei großen Zaubern behalten~
 @opt.cinematic.keep_ui.blurb = ~Die Oberfläche bleibt auf dem Bildschirm, während große Zauber wie die Axt der Qual laufen.~
 @opt.cinematic.keep_ui.details = ~Die großen Zauber von PST halten die Welt an, während sie laufen, und verbergen die Oberfläche. Hiermit bleiben Aktionsleiste, Porträts und Zugleisten auf dem Bildschirm. Du kannst trotzdem nichts anklicken, bis der Zauber vorbei ist, wie im Spiel.~
@@ -1837,6 +1845,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
 @ini.statusfx.confusion = ~Verwirrte Kreaturen bekommen gelbe Ringe, die mit violetten Sternen über dem Kopf wirbeln, solange die Verwirrung dauert, statt des pulsierenden Farbglühens des Zaubers.~
 @ini.statusfx.damage = ~Schadenstreffer: Feuer = ein Feuerstoß, auf dem Körper stehende Flammen, Glut und Rauch; magisches Feuer = dasselbe mit einer weißglühenden Kugel, goldenen Flammen und ohne Rauch; Kälte = abplatzende Eissplitter, Frostpulver und Nebel; magische Kälte = dasselbe mit zerbrochenen Eisbrocken; Elektrizität = über den Körper kriechende Bögen und Funken; Säure = klebt an der Brust, rinnt herab und tropft; Gift = eine grüne Wolke; betäubend = violettes Funkeln. Waffen- und einfacher magischer Schaden zeigen nichts. Sie wachsen mit dem Schaden: unter 5 klein, 10 mittel, 20 oder mehr das volle Programm.~
+@ini.statusfx.damage_iwd = ~Die Trefferanimationen und -klänge von Icewind Dale: Enhanced Edition für Feuer, Kälte, Elektrizität und Säure. Aus = die eigenen Partikel von PST Forever. Benötigt damage=1.~
 @ini.statusfx.damage_light = ~Mit eingeschalteter [lighting] erhellt jeder Treffer außerdem die Szene um die Kreatur für einen Moment in seiner Farbe.~
 @ini.statusfx.distortion = ~Die Luft verbiegt sich mit den Effekten oben: Flimmern über Feuer, eine Druckwelle bei einem schweren Feuertreffer, Frost über Kälte.~
 @ini.statusfx.spell_distortion = ~Dasselbe bei den eigenen Feuer-, Explosions- und Kältezaubern des Spiels (pst_forever\assets\statusfx\spellwarp.tsv). Braucht distortion=1 und [lighting].~

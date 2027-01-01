@@ -32,6 +32,8 @@ $rows = @(
   @{name = 'elemental_deaths'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true; prefix = "pstfShowFor = 6000; pstfShowMs = 9000; pstfShowShots = 'elemental_deaths'"}
   @{name = 'damage'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
     prefix = "pstfShow = {{'burn', 8, 24, 0, 1}, {'spectral', 0x200, 24, 26, 1}, {'frost', 2, 24, 26, 1}, {'shock', 4, 24, 26, 1}, {'corrode', 1, 24, 26, 1}}; pstfShowFor = 45; pstfShowShots = 'damage'"}
+  @{name = 'damage_iwd'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
+    prefix = "pstfShow = {{'burn', 8, 24, 0, 1}, {'spectral', 0x200, 24, 26, 1}, {'frost', 2, 24, 26, 1}, {'shock', 4, 24, 26, 1}, {'corrode', 1, 24, 26, 1}}; pstfShowFor = 45; pstfShowShots = 'damage_iwd'"}
   @{name = 'bleeding'; save = '000000126'; lua = 'gore_drips.lua'; env = $tick; until = 'gore_drips: ok|TEST FAIL'}
   @{name = 'formation8'; save = '000000200'; lua = 'party8_formation.lua'; env = $tick; until = 'party8_formation: ok|TEST FAIL'; timeout = 300}
   @{name = 'hd_anims'; save = '000700066'; lua = 'cfg_hold.lua'; prefix = 'pstfHold = {x = 1638, y = 1200, ticks = 300}'; env = $tick

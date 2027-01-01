@@ -114,6 +114,7 @@ set(PSTF_GAME_SRC
   src/core/perf.cpp
   src/core/shot.cpp
   src/engine/sprites.cpp
+  src/engine/damage_hits.cpp
   src/engine/party.cpp
   src/engine/party_net.cpp
   src/engine/save_portraits.cpp

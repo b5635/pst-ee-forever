@@ -1103,10 +1103,18 @@ HD 버전이 없는 생물은 그대로입니다. HD 생물 다운로드가 필�
 - 산: 가슴에 달라붙어 흘러내립니다.
 - 독: 초록 구름.
 
-무기 공격과 평범한 마법 피해는 별도 효과가 없습니다. 피해 5 미만은 작게, 20 이상은 최대로 나옵니다. 모두 2초 안에 사라집니다.~
+무기 공격과 평범한 마법 피해는 별도 효과가 없습니다. 피해 5 미만은 작게, 20 이상은 최대로 나옵니다. 모두 2초 안에 사라집니다.
+
+Icewind Dale 피격 효과가 켜져 있으면 불, 냉기, 전기, 산성 피해가 위의 입자 대신 그 게임의 애니메이션을 사용합니다.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~명중할 때마다 잠깐 장면을 비춤~
 @opt.statusfx.damage.sub.statusfx.distortion = ~공기 중의 아지랑이와 서리~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~게임의 불과 냉기 주문에도 같은 효과~
+@opt.statusfx.damage_iwd.title = ~Icewind Dale 피격 효과~
+@opt.statusfx.damage_iwd.blurb = ~불, 냉기, 전기, 산성 피격 시 Icewind Dale: Enhanced Edition의 애니메이션과 소리가 재생됩니다. 끄면 PST Forever 자체 입자 효과를 사용합니다.~
+@opt.statusfx.damage_iwd.details = ~- 불, 냉기, 전기, 산성: Icewind Dale의 피격 애니메이션과 피격음. 마법 불과 마법 냉기는 불과 냉기 애니메이션을 사용합니다.
+- 독과 기절은 Icewind Dale 피격 효과가 없어 PST Forever의 입자 효과를 유지합니다.
+- [lighting]과 "피해 타격 효과"의 조명 옵션이 켜져 있으면 각 타격이 여전히 장면을 비춥니다.
+- HD 애니메이션은 HD 주문 효과 스위치를 따릅니다.~
 @opt.cinematic.keep_ui.title = ~대형 주문 중 인터페이스 유지~
 @opt.cinematic.keep_ui.blurb = ~고통의 도끼 같은 대형 주문이 재생되는 동안에도 인터페이스가 화면에 남습니다.~
 @opt.cinematic.keep_ui.details = ~PST의 대형 주문은 재생되는 동안 세계를 멈추고 인터페이스를 숨깁니다. 이 옵션을 켜면 행동 바, 초상화, 턴 패널이 화면에 남습니다. 게임과 마찬가지로 주문이 끝날 때까지 아무것도 클릭할 수는 없습니다.~
@@ -1837,6 +1845,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.statusfx.paralysis = ~마비된 생물은 다시 움직일 수 있을 때까지 노란 빛으로 맥동합니다.~
 @ini.statusfx.confusion = ~혼란에 빠진 생물은 혼란이 이어지는 동안 주문의 깜빡이는 색빛 대신, 보라색 별을 실은 노란 고리가 머리 위를 돕니다.~
 @ini.statusfx.damage = ~피해 타격: 불 = 화염 폭발, 몸 위의 불꽃, 불씨와 연기; 마법 불 = 같지만 하얗게 달아오른 구체, 금빛 불꽃, 연기 없음; 냉기 = 튀어 나가는 얼음 조각, 서리 가루, 안개; 마법 냉기 = 같지만 깨진 얼음덩어리; 전기 = 몸 위를 기는 전호와 불꽃; 산 = 가슴에 붙어 흘러내리며 떨어짐; 독 = 초록 구름; 충격 = 보라색 반짝임. 무기와 평범한 마법 피해는 아무것도 보이지 않습니다. 피해에 따라 커집니다: 5 미만은 작게, 10은 중간, 20 이상은 최대.~
+@ini.statusfx.damage_iwd = ~Icewind Dale: Enhanced Edition의 불, 냉기, 전기, 산성 피격 애니메이션과 소리. 끄면 PST Forever 자체 입자 효과. damage=1 필요.~
 @ini.statusfx.damage_light = ~[lighting]이 켜져 있으면 명중할 때마다 생물 주위 장면을 그 색으로 잠깐 비춥니다.~
 @ini.statusfx.distortion = ~위 효과와 함께 공기가 일렁입니다: 불 위의 아지랑이, 강한 불 타격의 충격파, 냉기 위의 서리.~
 @ini.statusfx.spell_distortion = ~게임 자체의 불, 폭발, 냉기 주문에도 같은 효과(pst_forever\assets\statusfx\spellwarp.tsv). distortion=1과 [lighting]이 필요합니다.~

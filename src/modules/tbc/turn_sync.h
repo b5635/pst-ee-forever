@@ -22,7 +22,7 @@ constexpr size_t kNetMaxList = 200;   // combatants in one snapshot
 // --- messages ------------------------------------------------------------------------------------------
 struct NetCombatant {
   NetId id;
-  bool hostile = false, done = false, started = false;
+  bool hostile = false, done = false, started = false, player = false;
   int roll = 0, initiative = 0;
   uint32_t own_rounds = 0, first_round = 0;
   int32_t swarm = 0;
@@ -48,7 +48,7 @@ struct NetSnapshot {
     for (size_t i = 0; i < n; ++i) {
       const NetCombatant& c = who[i];
       w.Id(c.id);
-      w.U8((c.hostile ? 1 : 0) | (c.done ? 2 : 0) | (c.started ? 4 : 0));
+      w.U8((c.hostile ? 1 : 0) | (c.done ? 2 : 0) | (c.started ? 4 : 0) | (c.player ? 8 : 0));
       w.U8(static_cast<uint32_t>(c.roll));
       w.I32(c.initiative);
       w.U32(c.own_rounds), w.U32(c.first_round), w.I32(c.swarm);
@@ -67,7 +67,7 @@ struct NetSnapshot {
     for (NetCombatant& c : who) {
       c.id = r.Id();
       const uint32_t k = r.U8();
-      c.hostile = k & 1, c.done = k & 2, c.started = k & 4;
+      c.hostile = k & 1, c.done = k & 2, c.started = k & 4, c.player = k & 8;
       c.roll = static_cast<int>(r.U8());
       c.initiative = r.I32();
       c.own_rounds = r.U32(), c.first_round = r.U32(), c.swarm = r.I32();

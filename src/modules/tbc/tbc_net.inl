@@ -19,7 +19,7 @@ NetSnapshot MakeSnapshot() {
     NetCombatant n;
     n.id = net::IdOf(c.r.id);
     if (n.id.object == -1) continue;
-    n.hostile = c.r.side == Side::Hostile, n.done = c.done_this_round, n.started = c.started;
+    n.hostile = c.r.side == Side::Hostile, n.done = c.done_this_round, n.started = c.started, n.player = c.r.player;
     n.roll = c.roll, n.initiative = c.initiative;
     n.own_rounds = c.own_rounds, n.first_round = c.first_round, n.swarm = c.r.swarm;
     s.who.push_back(n);
@@ -107,7 +107,7 @@ void FollowHost(uint32_t now) {
     engine::SpriteInfo o;
     if (id == -1 || !engine::GetSprite(id, &o) || o.area != g.area) continue;
     Combatant c;
-    c.r = {id, n.hostile ? Side::Hostile : Side::Party, 0, 2, n.swarm};
+    c.r = {id, n.hostile ? Side::Hostile : Side::Party, 0, 2, 0, n.swarm, n.player};
     c.roll = n.roll, c.initiative = n.initiative;
     c.own_rounds = n.own_rounds, c.first_round = n.first_round;
     c.done_this_round = n.done, c.started = n.started;

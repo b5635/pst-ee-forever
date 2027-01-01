@@ -20,8 +20,9 @@ bool Has(const std::vector<Event>& ev, EvType t, int32_t id = -2) {
                      [&](const Event& e) { return e.type == t && (id == -2 || e.id == id); });
 }
 // Dex bonus so large that the d10 cannot change the order: lower initiative acts first.
-Recruit P(int32_t id, int dex, int apr2 = 2) { return {id, Side::Party, dex, apr2, 100}; }
-Recruit H(int32_t id, int dex, int apr2 = 2) { return {id, Side::Hostile, dex, apr2, 100}; }
+Recruit P(int32_t id, int dex, int apr2 = 2) { return {id, Side::Party, dex, apr2, 100, 0, true}; }
+Recruit A(int32_t id, int dex, int apr2 = 2, int32_t kind = 0) { return {id, Side::Party, dex, apr2, 100, kind, false}; }
+Recruit H(int32_t id, int dex, int apr2 = 2) { return {id, Side::Hostile, dex, apr2, 100, 0, false}; }
 }  // namespace
 
 TEST_CASE("tbc time: PST round is 51 ticks, 15 ticks per second, day 108000") {
@@ -122,7 +123,7 @@ TEST_CASE("tbc director: order, budgets, turn ends only on events") {
 
 TEST_CASE("tbc director: a combatant changing sides keeps its turn; an empty side ends the fight") {
   Director d(1, kRoundTicksPst);
-  d.Start({H(10, -50), P(1, 50), P(20, 10)}, 5000);  // 20: a neutral that joined on the party's side
+  d.Start({H(10, -50), P(1, 50), A(20, 10)}, 5000);  // 20: a neutral that joined on the party's side
   CHECK((d.Order() == std::vector<int32_t>{1, 20, 10}));
   CHECK(d.EndTurn(1));
   CHECK(d.Current() == 20);
@@ -197,7 +198,7 @@ std::vector<Recruit> Line(const std::vector<std::pair<int32_t, int32_t>>& id_kin
   std::vector<Recruit> v;
   int bonus = 1000;
   for (const auto& [id, kind] : id_kind)
-    v.push_back({id, id < 10 ? Side::Party : Side::Hostile, bonus -= 20, 2, 100, id < 10 ? 0 : kind});
+    v.push_back({id, id < 10 ? Side::Party : Side::Hostile, bonus -= 20, 2, 100, id < 10 ? 0 : kind, id < 10});
   return v;
 }
 using Ids = std::vector<int32_t>;
@@ -261,7 +262,7 @@ TEST_CASE("tbc swarm: deaths, side changes and joiners in the middle") {
   CHECK(d.Acting() == (Ids{11, 12}));
   d.Remove(12);
   CHECK(d.Acting() == (Ids{11}));
-  d.Join({13, Side::Hostile, -500, 2, 100, 7});  // last in the order, after the party member
+  d.Join({13, Side::Hostile, -500, 2, 100, 7, false});  // last in the order, after the party member
   CHECK(d.Acting() == (Ids{11}));                // nobody slips into a swarm that acts
   d.Remove(11);
   CHECK(d.Acting() == (Ids{1}));
@@ -331,6 +332,46 @@ TEST_CASE("tbc shared turns: budgets are their own, a foe between splits, no cap
   foes.SetShared(true);               // no rule for foes
   foes.Start(Line({{10, 7}, {11, 7}, {1, 0}}), 0);
   CHECK(foes.Acting() == (Ids{10}));
+}
+
+TEST_CASE("tbc shared turns: an allied NPC acts on its own and breaks the party's run") {
+  Director d(1, kRoundTicksPst);
+  d.SetShared(true);
+  d.SetSwarmRule(4, [](int32_t, int32_t) { return true; });  // no swarm rule reaches an ally
+  // party member, allied neutral, party member, hostile
+  d.Start({P(1, 60), A(20, 40), P(2, 20), H(10, -50)}, 0);
+  CHECK((d.Order() == Ids{1, 20, 2, 10}));
+  CHECK(d.Acting() == (Ids{1}));
+  CHECK(!d.SwitchTo(2));              // the ally is not part of the party group
+  CHECK(d.EndTurn(1));
+  CHECK(d.Acting() == (Ids{20}));     // it acts on its own, not with either player
+  CHECK(!d.SwitchTo(2));
+  CHECK(d.EndTurn(20));
+  CHECK(d.Acting() == (Ids{2}));
+  CHECK(d.EndTurn(2));
+  CHECK(d.Acting() == (Ids{10}));
+  CHECK(d.EndTurn(10));
+  CHECK(d.Round() == 2);
+  CHECK(d.Acting() == (Ids{1}));
+
+  Director before(1, kRoundTicksPst);
+  before.SetShared(true);
+  before.Start({A(20, 100), P(1, 50), P(2, 20), H(10, -50)}, 0);
+  CHECK((before.Order() == Ids{20, 1, 2, 10}));
+  CHECK(before.Acting() == (Ids{20}));  // an ally ahead of the party goes before it
+  CHECK(before.EndTurn(20));
+  CHECK(before.Acting() == (Ids{1, 2}));  // the players still share theirs
+  CHECK(before.EndTurn(2));
+  CHECK(before.Acting() == (Ids{1}));
+  CHECK(before.EndTurn(1));
+  CHECK(before.Acting() == (Ids{10}));
+
+  Director swarm(1, kRoundTicksPst);
+  swarm.SetSwarmRule(4, [](int32_t, int32_t) { return true; });
+  swarm.Start({A(20, 40, 2, 7), A(21, 30, 2, 7), H(10, -50)}, 0);  // even if an ally were given a kind
+  CHECK(swarm.Acting() == (Ids{20}));  // it never swarms
+  CHECK(swarm.EndTurn(20));
+  CHECK(swarm.Acting() == (Ids{21}));
 }
 
 TEST_CASE("tbc swarm: equal rolls of one kind stand together") {

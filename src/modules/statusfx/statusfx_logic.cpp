@@ -1466,6 +1466,34 @@ float DamagePower(int amount) {
   return Lerp(1.0f, 2.0f, Clamp01((n - 10) / 10));
 }
 
+IwdHit IwdHitFor(Fx f) {
+  switch (f) {
+    case Fx::Burn:
+    case Fx::Spectral: return IwdHit::Fire;
+    case Fx::Frost:
+    case Fx::Rime: return IwdHit::Cold;
+    case Fx::Shock: return IwdHit::Electricity;
+    case Fx::Corrode: return IwdHit::Acid;
+    default: return IwdHit::None;
+  }
+}
+
+const IwdHitArt* IwdHitArtOf(IwdHit h) {
+  static const IwdHitArt k[] = {
+      {0, 1, "PFFIREH", "PFFIREL", "PFFIRE"},   // DMGTYPES FIRE: FIREH / FIREL / MISC_01C
+      {6, 3, "PFCOLDH", "PFCOLDL", "PFCOLD"},   // DMGTYPES COLD: COLDH / COLDL / EFF_M46
+      {5, 2, "PFELECH", "PFELECL", "PFELEC"},   // DMGTYPES ELECTRICITY: ELECTRH / ELECTRL / MISC_02C
+      {8, 4, "PFACIDH", "", "PFACID"},          // DMGTYPES ACID: ACIDH / - / EFF_M47
+  };
+  switch (h) {
+    case IwdHit::Fire: return &k[0];
+    case IwdHit::Cold: return &k[1];
+    case IwdHit::Electricity: return &k[2];
+    case IwdHit::Acid: return &k[3];
+    default: return nullptr;
+  }
+}
+
 bool DamageLight(Fx f, HitLight* out) {
   switch (f) {
     case Fx::Burn: *out = {0.75f, 0.39f, 0.14f, 160, 45, 0.05f, 0.8f, 1}; return true;

@@ -1103,10 +1103,18 @@
 - 酸：粘在胸口并往下流。
 - 毒：一团绿雾。
 
-武器命中和普通魔法伤害不会多显示什么。伤害低于 5 时效果较小，20 或以上是完整效果。每一个都会在两秒内消失。~
+武器命中和普通魔法伤害不会多显示什么。伤害低于 5 时效果较小，20 或以上是完整效果。每一个都会在两秒内消失。
+
+开启 Icewind Dale 命中特效后，火焰、寒冷、闪电和强酸会使用该游戏的动画，而不是上面的粒子效果。~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~每次命中都会短暂照亮场景~
 @opt.statusfx.damage.sub.statusfx.distortion = ~空气中的热浪扭曲和寒霜~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~游戏自身的火焰和寒冷法术也一样~
+@opt.statusfx.damage_iwd.title = ~Icewind Dale 命中特效~
+@opt.statusfx.damage_iwd.blurb = ~火焰、寒冷、闪电和强酸命中时会播放 Icewind Dale: Enhanced Edition 的动画和音效。关闭后使用 PST Forever 自己的粒子效果。~
+@opt.statusfx.damage_iwd.details = ~- 火焰、寒冷、闪电和强酸：使用 Icewind Dale 的命中动画和命中音效。魔法火焰和魔法寒冷使用火焰和寒冷动画。
+- 毒素和震慑没有 Icewind Dale 命中特效，保留 PST Forever 的粒子效果。
+- 开启 [lighting] 和“伤害命中效果”中的光照选项后，每次命中仍会照亮场景。
+- HD 动画跟随 HD 法术效果开关。~
 @opt.cinematic.keep_ui.title = ~大型法术中保留界面~
 @opt.cinematic.keep_ui.blurb = ~施放折磨之斧这类大型法术时，界面留在屏幕上。~
 @opt.cinematic.keep_ui.details = ~PST 的大型法术播放时会停住世界并隐藏界面。开启后，动作栏、头像和回合面板都留在屏幕上。法术结束前你仍然不能点击任何东西，和游戏一样。~
@@ -1837,6 +1845,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.statusfx.paralysis = ~麻痹的生物闪着黄色脉动光芒，直到能再次移动。~
 @ini.statusfx.confusion = ~混乱的生物头顶有黄色圆环旋转，上面带着紫色星星，直到混乱结束，取代法术闪烁的彩色光芒。~
 @ini.statusfx.damage = ~伤害命中：火焰 = 一团爆燃、身上的火焰、余烬和烟；魔法火焰 = 同样效果加白热火球、金色火焰且无烟；寒冷 = 迸飞的冰片、霜尘和雾气；魔法寒冷 = 同样效果加碎冰块；电击 = 在身上爬行的电弧和火花；酸 = 粘在胸口、往下流并滴落；毒 = 一团绿雾；震慑 = 紫色闪光。武器伤害和普通魔法不显示。效果随伤害增大：低于 5 小，10 中等，20 或以上为完整效果。~
+@ini.statusfx.damage_iwd = ~Icewind Dale: Enhanced Edition 的火焰、寒冷、闪电和强酸命中动画与音效。关闭 = 使用 PST Forever 自己的粒子效果。需要 damage=1。~
 @ini.statusfx.damage_light = ~开启 [lighting] 时，每次命中还会以其颜色短暂照亮生物周围的场景。~
 @ini.statusfx.distortion = ~空气随上述效果扭曲：火上的热浪、强力火焰命中的冲击波、寒冷上方的霜气。~
 @ini.statusfx.spell_distortion = ~游戏自身的火焰、爆炸和寒冷法术也一样（pst_forever\assets\statusfx\spellwarp.tsv）。需要 distortion=1 和 [lighting]。~

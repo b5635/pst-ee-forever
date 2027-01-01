@@ -691,7 +691,7 @@ bool HasFocus() { return g.current == g.focus; }
 bool PartyGroup() {
   if (g.mates.empty() || !g.dir) return false;
   const Combatant* c = g.dir->Find(g.focus);
-  return c && c->r.side == Side::Party;
+  return c && c->r.side == Side::Party && c->r.player;
 }
 
 // Its turn is over here and the host does not know yet (a guest's creature).
@@ -1317,7 +1317,7 @@ int32_t SwarmKindOf(int32_t id, uint8_t ea) {
 
 Recruit ToRecruit(const Seen& s) {
   const bool party_side = s.party || IsFriendlyEa(s.ea) || s.ally;
-  return {s.id, party_side ? Side::Party : Side::Hostile, 0, 2, 0, party_side ? 0 : SwarmKindOf(s.id, s.ea)};
+  return {s.id, party_side ? Side::Party : Side::Hostile, 0, 2, 0, party_side ? 0 : SwarmKindOf(s.id, s.ea), s.party};
 }
 // Two swarm members in one view (swarm.h kSwarmNearPx).
 bool SwarmNear(int32_t a, int32_t b) {
@@ -2069,7 +2069,7 @@ void SyncTurns() {
   }
   // Whose turn the player sees: in a party group the one they had, else the first in the order that takes their orders.
   const Combatant* lead = g.dir->Find(want[0]);
-  const bool party = lead && lead->r.side == Side::Party;
+  const bool party = lead && lead->r.side == Side::Party && lead->r.player;
   int32_t focus = want[0];
   if (party) {
     const auto may = [&](int32_t id) { return keep.count(id) && Commandable(keep[id]); };

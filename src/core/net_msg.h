@@ -17,7 +17,7 @@
 
 namespace pstf::net {
 
-constexpr uint8_t kNetVersion = 1;
+constexpr uint8_t kNetVersion = 2;
 constexpr char kNetName[] = "pstf-net";
 constexpr size_t kNetMaxText = 200;   // bytes of one text
 

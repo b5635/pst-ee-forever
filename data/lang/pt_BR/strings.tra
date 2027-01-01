@@ -1103,10 +1103,18 @@ Outros brilhos coloridos de magias temporárias aparecem por um instante e param
 - Ácido: gruda no peito e escorre.
 - Veneno: uma nuvem verde.
 
-Golpes de arma e dano mágico comum não mostram nada a mais. Menos de 5 de dano é pequeno, 20 ou mais é o efeito completo. Todos somem em até dois segundos.~
+Golpes de arma e dano mágico comum não mostram nada a mais. Menos de 5 de dano é pequeno, 20 ou mais é o efeito completo. Todos somem em até dois segundos.
+
+Quando os visuais de impacto do Icewind Dale estão ativados, fogo, frio, eletricidade e ácido usam as animações daquele jogo em vez das partículas acima.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Cada golpe ilumina a cena por um instante~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Ar tremulando de calor e geada no ar~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~O mesmo nas magias de fogo e frio do jogo~
+@opt.statusfx.damage_iwd.title = ~Visuais de impacto do Icewind Dale~
+@opt.statusfx.damage_iwd.blurb = ~Impactos de fogo, frio, eletricidade e ácido reproduzem as animações e sons de Icewind Dale: Enhanced Edition. Desativado, usam as partículas do próprio PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Fogo, frio, eletricidade e ácido: animação e som de impacto do Icewind Dale. Fogo e frio mágicos usam as animações de fogo e frio.
+- Veneno e atordoamento não têm visuais de impacto do Icewind Dale e mantêm as partículas do PST Forever.
+- Cada impacto ainda ilumina a cena quando [lighting] e a opção de luz em “Efeitos de impacto de dano” estão ativados.
+- As animações HD seguem a opção de efeitos mágicos HD.~
 @opt.cinematic.keep_ui.title = ~Manter a interface nas grandes magias~
 @opt.cinematic.keep_ui.blurb = ~A interface fica na tela enquanto grandes magias como o Machado do Tormento acontecem.~
 @opt.cinematic.keep_ui.details = ~As grandes magias do PST param o mundo enquanto acontecem e escondem a interface. Com isto, a barra de ação, os retratos e os painéis de turno ficam na tela. Você continua sem poder clicar em nada até a magia acabar, como no jogo.~
@@ -1837,6 +1845,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.statusfx.paralysis = ~Criaturas paralisadas pulsam com um brilho amarelo até poderem se mover de novo.~
 @ini.statusfx.confusion = ~Criaturas confusas ganham anéis amarelos girando sobre a cabeça com estrelas violeta, enquanto durar a confusão, em vez do brilho pulsante da magia.~
 @ini.statusfx.damage = ~Golpes de dano: fogo = uma explosão de fogo, chamas sobre o corpo, brasas e fumaça; fogo mágico = o mesmo com uma bola incandescente, chamas douradas e sem fumaça; frio = lascas de gelo saltando, pó de geada e névoa; frio mágico = o mesmo com pedaços quebrados de gelo; eletricidade = arcos rastejando pelo corpo e faíscas; ácido = gruda no peito, escorre e pinga; veneno = uma nuvem verde; atordoante = cintilações violetas. Dano de armas e magia comum não mostra nada. Crescem com o dano: menos de 5 é pequeno, 10 é médio, 20 ou mais é o efeito inteiro.~
+@ini.statusfx.damage_iwd = ~Animações e sons de impacto de Icewind Dale: Enhanced Edition para fogo, frio, eletricidade e ácido. Desativado = partículas do próprio PST Forever. Requer damage=1.~
 @ini.statusfx.damage_light = ~Com [lighting] ligado, cada golpe também ilumina a cena em volta da criatura por um instante na cor dele.~
 @ini.statusfx.distortion = ~O ar se curva com os efeitos acima: tremulação sobre o fogo, uma onda de choque de um golpe forte de fogo, geada sobre o frio.~
 @ini.statusfx.spell_distortion = ~O mesmo nas próprias magias de fogo, explosão e frio do jogo (pst_forever\assets\statusfx\spellwarp.tsv). Precisa de distortion=1 e [lighting].~

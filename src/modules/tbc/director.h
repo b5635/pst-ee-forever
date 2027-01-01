@@ -29,6 +29,7 @@ struct Recruit {
   int apr_halves;   // AprHalvesFromStat(engine stat)
   int move_budget;  // pixels per turn
   int32_t swarm = 0;  // swarm kind (swarm.h SwarmKind), 0 = always acts alone
+  bool player = false;  // one of the player's own party members: the only ones that share turns or switch
 };
 
 struct Combatant {

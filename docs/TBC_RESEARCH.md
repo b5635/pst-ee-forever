@@ -237,9 +237,9 @@ lines (expected 15 per second at normal speed, unpaused).
 
 | BG3 | Here | Code |
 |---|---|---|
-| Initiative once per fight | `d10 - dex reaction bonus`, lower first; ties: party, roll, id | `Initiative`, `InitBefore` |
-| Shared initiative for adjacent party members | party-side neighbours in the order act at the same time (`[tbc] shared_turns`), each with its own turn state; the player's orders go to one of them (`g.focus`), a click on a card, portrait or body moves them; the foe goes once all have ended | `Director::SetShared`, `FormSwarm`, `GiveFocus`, `SwitchByPlayer`, `MoveFocusOn` |
-| Swarm AI: weak foes act at once | hostile neighbours in the order of one kind (`swarm.h`: same name, no spells, few HP and little XP beside the party, one view) act together, 4 at most; each has its own turn state | `Director::FormSwarm`, `Acting`, `ActAs` |
+| Initiative once per fight | `d10 - dex reaction bonus`, lower first; ties: the player's party, roll, kind, id | `Initiative`, `InitBefore` |
+| Shared initiative for adjacent party members | the player's own party members next to each other in the order act at the same time (`[tbc] shared_turns`), each with its own turn state; the player's orders go to one of them (`g.focus`), a click on a card, portrait or body moves them; the foe goes once all have ended. Neutral or allied NPCs on the party's side (`Recruit::player` false) act on their own place in the order and split the party's run like a foe | `Director::SetShared`, `FormSwarm`, `GiveFocus`, `SwitchByPlayer`, `MoveFocusOn` |
+| Swarm AI: weak foes act at once | hostile neighbours in the order of one kind (`swarm.h`: same name, no spells, few HP and little XP beside the party, one view) act together, 4 at most; each has its own turn state. Neutral or allied NPCs never swarm | `Director::FormSwarm`, `Acting`, `ActAs` |
 | Action | one action: attack round **or** cast **or** use item/swap | `BeginSwing`, `BeginAction` |
 | Extra Attack | native APR: 3/2 = 2 swings, then 1, alternating per own round | `AttacksThisRound` |
 | Movement | pixel budget; path clipped once and reused for preview and walk | `ClipPath`, `BeginMove` |
@@ -255,7 +255,7 @@ lines (expected 15 per second at normal speed, unpaused).
 ### 5.1 Exist (run by `tools\check.ps1`)
 - `tests/unit/test_tbc.cpp`: time maths, APR encoding, initiative order/ties, RNG determinism, path
   clipping, opportunity check, director turn flow, 3/2 APR over two rounds, group switching, groups
-  split by a hostile, reactions, late joiners, removal/death/end, deterministic sim.
+  split by a hostile or an allied NPC, reactions, late joiners, removal/death/end, deterministic sim.
 - `pstf_verify`: Lua API bytes; the `luaAuto.cfg` call goes to `luaL_loadfilex`; LoadOptions
   round-length bytes plus RIP targets (ENGINE_MODE, ROUND_LENGTH); static ROUND_LENGTH = 100;
   world-clock chain: chitin global, +0x10C8, +0x7820, call to `UpdateTime`.

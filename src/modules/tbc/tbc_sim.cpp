@@ -19,8 +19,8 @@ std::string SimResult::Summary() const {
 SimResult RunSim(uint32_t seed, uint32_t round_ticks) {
   Director d(seed, round_ticks);
   std::map<int32_t, int> hp = {{1, 6}, {2, 6}, {10, 3}, {11, 3}};
-  d.Start({{1, Side::Party, 1, 3, 100},
-           {2, Side::Party, 0, 2, 100},
+  d.Start({{1, Side::Party, 1, 3, 100, 0, true},
+           {2, Side::Party, 0, 2, 100, 0, true},
            {10, Side::Hostile, 0, 2, 100},
            {11, Side::Hostile, -1, 2, 100}},
           0);

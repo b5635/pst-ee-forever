@@ -12,8 +12,8 @@ NetSnapshot Fight() {
   NetSnapshot s;
   s.running = true, s.fight = 3, s.round = 2, s.move_feet = 40, s.effect_ticks = 90, s.opportunity = false;
   s.why = "one side is gone";
-  s.who.push_back({{7, 0x10014}, false, true, true, 9, 7, 2, 0, 0});
-  s.who.push_back({{8, 0x20022}, true, false, true, 4, -3, 1, 2, 5551});
+  s.who.push_back({{7, 0x10014}, false, true, true, true, 9, 7, 2, 0, 0});
+  s.who.push_back({{8, 0x20022}, true, false, true, false, 4, -3, 1, 2, 5551});
   s.acting = {{8, 0x20022}};
   return s;
 }
@@ -30,8 +30,9 @@ TEST_CASE("turn sync: a snapshot arrives as it was sent") {
   CHECK(s.running && s.turn_based && s.maneuvers && !s.opportunity && s.run);
   CHECK(s.fight == 3 && s.round == 2 && s.move_feet == 40 && s.effect_ticks == 90 && s.why == "one side is gone");
   CHECK(s.who.size() == 2 && s.acting.size() == 1 && s.acting[0] == s.who[1].id);
-  CHECK(s.who[1].hostile && !s.who[1].done && s.who[1].started && s.who[1].initiative == -3 && s.who[1].swarm == 5551);
+  CHECK(s.who[1].hostile && !s.who[1].done && s.who[1].started && !s.who[1].player && s.who[1].initiative == -3 && s.who[1].swarm == 5551);
   CHECK(s.who[0].done && s.who[0].own_rounds == 2 && s.who[1].first_round == 2);
+  CHECK(s.who[0].player);
   CHECK(s.Pack() == b);
 }
 
@@ -107,7 +108,8 @@ TEST_CASE("turn sync: players who went silent") {
 
 TEST_CASE("turn sync: the guest's director follows the host's through a whole fight") {
   Director host(77, 51), guest(1, 51);
-  host.Start({{1, Side::Party, 0, 2, 0}, {2, Side::Party, 0, 2, 0}, {3, Side::Hostile, 0, 2, 0}, {4, Side::Hostile, 0, 2, 0}}, 0);
+  host.Start({{1, Side::Party, 0, 2, 0, 0, true}, {2, Side::Party, 0, 2, 0, 0, true}, {3, Side::Hostile, 0, 2, 0},
+              {4, Side::Hostile, 0, 2, 0}}, 0);
   const auto same = [&] {
     guest.Mirror(host.All(), host.Round(), host.Acting(), host.Running());
     return guest.Order() == host.Order() && guest.Acting() == host.Acting() && guest.Round() == host.Round() &&
@@ -120,7 +122,7 @@ TEST_CASE("turn sync: the guest's director follows the host's through a whole fi
   }
   host.Remove(3);
   CHECK(same() && guest.Order().size() == 3);
-  host.Join({5, Side::Hostile, 0, 2, 0});
+  host.Join({5, Side::Hostile, 0, 2, 0, 0, false});
   CHECK(same() && guest.Find(5) && guest.Find(5)->first_round == host.Find(5)->first_round);
   host.Remove(4), host.Remove(5);
   CHECK(same() && !guest.Running() && guest.Current() == -1);

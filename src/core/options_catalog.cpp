@@ -579,7 +579,19 @@ const std::vector<Feature>& RawFeatures() {
        "- Poison: a green cloud.\n"
        "\n"
        "Weapon hits and plain magic damage show nothing extra. Under 5 damage is small, 20 or more is the full "
-       "thing. Every one is gone within two seconds."},
+       "thing. Every one is gone within two seconds.\n"
+       "\n"
+       "When Icewind Dale hit visuals is on, fire, cold, electricity and acid use that game's animations instead "
+       "of the particles above."},
+      {"statusfx.damage_iwd", "fx", "Icewind Dale hit visuals",
+       "Fire, cold, electricity and acid hits play Icewind Dale: Enhanced Edition's animations and sounds. Off, "
+       "they use PST Forever's own particles.",
+       Preview::Video, "damage_iwd", Need::None, "", Rec::Default, {}, {},
+       "- Fire, cold, electricity and acid: Icewind Dale's hit animation and hit sound. Magic fire and magic cold "
+       "use the fire and cold animations.\n"
+       "- Poison and stunning have no Icewind Dale hit art and keep PST Forever's particles.\n"
+       "- Each hit still lights the scene when [lighting] and the light option under Damage hit effects are on.\n"
+       "- The HD animations follow the HD spell effects switch."},
       {"cinematic.keep_ui", "fx", "Keep the HUD in big spells",
        "The interface stays on screen while big spells like Ax of Torment play.", Preview::Video, "big_spell", Need::None, "",
        Rec::Default, {}, {},
@@ -1576,6 +1588,7 @@ const std::vector<Dependency>& Dependencies() {
       {"statusfx.silence", {"statusfx.enabled"}},
       {"statusfx.confusion", {"statusfx.enabled"}},
       {"statusfx.damage", {"statusfx.enabled"}},
+      {"statusfx.damage_iwd", {"statusfx.damage"}},
       {"statusfx.resist", {"statusfx.enabled"}},
       {"statusfx.distortion", {"statusfx.enabled"}},
       {"statusfx.spell_distortion", {"statusfx.enabled"}},

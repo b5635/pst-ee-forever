@@ -6,8 +6,9 @@
 namespace pstf::tbc {
 
 namespace {
+bool PlayerParty(const Combatant& c) { return c.r.player && c.r.side == Side::Party; }
 InitKey Key(const Combatant& c) {
-  return {c.initiative, c.r.side == Side::Party, c.roll, c.r.id, c.r.swarm};
+  return {c.initiative, PlayerParty(c), c.roll, c.r.id, c.r.swarm};
 }
 }  // namespace
 
@@ -84,9 +85,10 @@ void Director::StartRound() {
 }
 
 bool Director::InCurrentGroup(const Combatant& c) const {
-  // The group = the maximal run of party members around the current slot in initiative order.
+  // The group = the maximal run of the player's party members around the current slot in initiative order. An ally
+  // on the party's side (a neutral, a summon, a friendly NPC) is not one of them and breaks the run like a foe.
   const Combatant* cur = Find(current_);
-  if (!cur || cur->r.side != Side::Party || c.r.side != Side::Party) return false;
+  if (!cur || !PlayerParty(*cur) || !PlayerParty(c)) return false;
   auto order = Order();
   auto pos = [&](int32_t id) {
     return static_cast<int>(std::find(order.begin(), order.end(), id) - order.begin());
@@ -95,7 +97,7 @@ bool Director::InCurrentGroup(const Combatant& c) const {
   if (a > b) std::swap(a, b);
   for (int i = a; i <= b; ++i) {
     const Combatant* x = Find(order[i]);
-    if (!x || x->r.side != Side::Party) return false;
+    if (!x || !PlayerParty(*x)) return false;
   }
   return true;
 }
@@ -130,10 +132,11 @@ void Director::Grant(Combatant& c) {
 
 // The creatures right behind `first` in the order, of its kind, hostile and near it: up to swarm_max_ with it. A late
 // joiner of the kind that has to wait for the next round is stepped over; anybody else ends the swarm.
-// The party's side needs no kind, size or distance: everybody up to the next foe.
+// The player's party needs no kind, size or distance: everybody up to the next foe. Allied NPCs (a neutral on the
+// party's side, a summon, a friendly NPC) are not party members: they act on their own and break the run like a foe.
 void Director::FormSwarm(const Combatant& first) {
   const bool party = first.r.side == Side::Party;
-  if (party ? !shared_ : (swarm_max_ < 2 || !first.r.swarm)) return;
+  if (party ? !first.r.player || !shared_ : (first.r.player || swarm_max_ < 2 || !first.r.swarm)) return;
   bool past = false;
   for (auto* c : Sorted()) {
     if (c == &first) {
@@ -142,7 +145,8 @@ void Director::FormSwarm(const Combatant& first) {
       continue;
     }
     if (!past) continue;
-    if (c->r.side != first.r.side || (!party && c->r.swarm != first.r.swarm)) break;
+    if (c->r.side != first.r.side) break;
+    if (party ? !c->r.player : (c->r.player || c->r.swarm != first.r.swarm)) break;
     if (c->done_this_round || c->first_round > round_) continue;
     if (!party && (static_cast<int>(swarm_.size()) >= swarm_max_ || (together_ && !together_(first.r.id, c->r.id)))) break;
     Grant(*c);

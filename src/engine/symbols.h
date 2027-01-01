@@ -1649,6 +1649,14 @@ constexpr int16_t kSeqAttack = 0, kSeqDamage = 4, kSeqDie = 5, kSeqShoot = 8, kS
 inline constexpr uint8_t kHitSoundBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x48, 0x89};
 inline constexpr uint8_t kHitSoundPstBytes[] = {0x48, 0x8B, 0x0D, 0x3E, 0x36, 0x56, 0x00};
 constexpr uint32_t kRvaHitSound = 0x2503F0, kRvaHitSoundPst = 0x1C92AB;
+// Damage-type hit visuals (the Icewind Dale look): CGameSprite::StartSpriteEffect(effect, intensity, duration)
+// lin 50C680 / win 1403EC260. It reads DMGTYPES ANIMATION1/2 from CInfGame's CRuleTables: ANIMATION2 at game +
+// 0x4110 and ANIMATION1 at game + 0x4190, each 16 eight-byte CResRefs in DMGTYPES row order (0 FIRE,
+// 5 ELECTRICITY, 6 COLD, 8 ACID). Windows: 1403ECA32 `add r8, 4190h`, 1403ECB1F `add r8, 4110h`.
+inline constexpr uint8_t kStartSpriteEffectBytes[] = {0x40, 0x55, 0x53, 0x56, 0x41, 0x56, 0x41, 0x57,
+                                                      0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x40, 0x48};
+constexpr uint32_t kRvaStartSpriteEffect = 0x3EC260;
+constexpr uint32_t kOffGameDamageAnim2 = 0x4110, kOffGameDamageAnim1 = 0x4190;
 // That call itself (lin 221042): left out for a wound's damage.
 inline constexpr uint8_t kHitSoundCallBytes[] = {0xE8, 0x33, 0x71, 0x08, 0x00};
 constexpr uint32_t kRvaHitSoundCall = 0x1C92B8;
@@ -2510,6 +2518,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::PlaySound.selectClicks", kRvaSelectClicks, kSelectClicksBytes, "lin 5389C0 L320 / win 1403D8113"),
     PSTF_FN("CVidCell::FrameSet", kRvaFrameSet, kFrameSetBytes, "lin 68B710 / win 140499B90"),
     PSTF_FN("CVidCell::GetSequenceLength", kRvaSeqLength, kSeqLengthBytes, "lin 68B4E0 / win 14049A4E0"),
+    PSTF_FN("CGameSprite::StartSpriteEffect", kRvaStartSpriteEffect, kStartSpriteEffectBytes,
+            "lin 50C680 / win 1403EC260"),
     PSTF_FN("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.hitSound", kRvaHitSoundCall, kHitSoundCallBytes, "lin 21F1B0 L815 / win 1401C92B8"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.g_PST", kRvaHitSoundPst, kHitSoundPstBytes, "win 1401C92AB"),

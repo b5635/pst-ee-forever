@@ -24,6 +24,9 @@ site	SwapCall	_Z11DrawFlip_GLv+40	5	call:SDL_GL_SwapWindow	win 1404B517B, timed 
 va	SwapWindow	SDL_GL_SwapWindow			win 1404D53F0
 site	CopyWaveCall	_ZN9CSoundImp8CopyDataEv+63	5	call:_ZN8CResWave12CopyWaveDataEPh	lin 66A4C3; win 1404947E7
 fn	CopyWaveData	_ZN8CResWave12CopyWaveDataEPh	16		called only; win 14047D620
+fn	StartSpriteEffect	_ZN11CGameSprite17StartSpriteEffectEhhh	16		damage-type hit VVC/BAM (win 1403EC260); called only
+off	kOffGameDamageAnim2	0x4110			CInfGame DMGTYPES ANIMATION2 array (StartSpriteEffect 50C680 reads game+4110)
+off	kOffGameDamageAnim1	0x4190			CInfGame DMGTYPES ANIMATION1 array (StartSpriteEffect 50C680 reads game+4190)
 off	kOffWaveFileSize	0x48			CResWave::ParseOgg 64D9F0 "this + 18 dwords"
 off	kOffWaveOgg	0x58			set in CResWave::ParseWave 64DB30 "this + 22 dwords"; win +5C
 off	kOffWavePcmSize	0x5C			CResWave::ParseOgg 64D9F0 "this + 23 dwords"; win +60

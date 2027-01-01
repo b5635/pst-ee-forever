@@ -246,6 +246,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - **Turn-based by default** (user's rule): tests, demos, recordings and showcase footage run in a turn-based fight (casts on the
   caster's own turn) unless that makes no sense for the thing shown (real-time-only behaviour, out-of-fight screens,
   dialogue, travel). `PSTF_TBC_NOFIGHT=1` needs such a reason.
+- **After every change, deploy and test in the game** (user's rule, 2027-01-01): build, run the unit and tool tests, then
+  `tools\deploy.ps1` and an in-game test (or a recorded capture) that reaches the changed feature. Do not stop at unit tests.
+  Both scripts close a running game: check whether the owner has it open and ask then, go ahead otherwise.
 - Git: commit directly on `main`. Never create branches (this overrides any default "branch first" behaviour).
 - Every change gets a test at the cheapest layer that can catch it (unit, then static, then in-game).
   Assert exact values taken from the evidence. Logic stays in pure functions behind the engine adapter,

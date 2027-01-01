@@ -4,6 +4,19 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.5 - 2027-01-01
+
+### Added
+- **Icewind Dale damage hit visuals.** Fire, cold, electricity and acid hits can now play Icewind Dale: Enhanced Edition's
+  hit animations and sounds, instead of PST Forever's own particles. This is the default. The switch is on the FX page of both
+  options windows and in the ini as `[statusfx] damage_iwd` (off = the particles). Every hit still lights the scene when the
+  light option is on, and the HD versions follow the HD spell effects switch and ship with the HD effects download.
+
+### Fixed
+- **Neutral and allied NPCs no longer act on your turn.** A neutral fighting beside you (like the Hive thugs who join the
+  fight) or another friendly NPC now takes its own turn where its initiative puts it, before or after the party; it no
+  longer joins the party's shared turn or a swarm. In multiplayer, everyone needs this version.
+
 ## v0.7.4 - 2027-01-01
 
 ### Fixed

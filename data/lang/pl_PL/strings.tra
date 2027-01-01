@@ -1103,10 +1103,18 @@ Inne kolorowe poświaty z zaklęć czasowych pokazują się na chwilę i znikaj�
 - Kwas: przykleja się do piersi i spływa.
 - Trucizna: zielona chmura.
 
-Trafienia bronią i zwykłe obrażenia magiczne nie pokazują nic dodatkowego. Poniżej 5 obrażeń to mały efekt, 20 lub więcej to pełny. Każdy znika w ciągu dwóch sekund.~
+Trafienia bronią i zwykłe obrażenia magiczne nie pokazują nic dodatkowego. Poniżej 5 obrażeń to mały efekt, 20 lub więcej to pełny. Każdy znika w ciągu dwóch sekund.
+
+Gdy efekty trafień z Icewind Dale są włączone, ogień, zimno, elektryczność i kwas używają animacji tamtej gry zamiast cząsteczek opisanych powyżej.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Każde trafienie na chwilę oświetla scenę~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Drgające od żaru powietrze i szron~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~To samo przy zaklęciach ognia i zimna z gry~
+@opt.statusfx.damage_iwd.title = ~Efekty trafień z Icewind Dale~
+@opt.statusfx.damage_iwd.blurb = ~Trafienia ogniem, zimnem, elektrycznością i kwasem odtwarzają animacje i dźwięki z Icewind Dale: Enhanced Edition. Wyłączone używają cząsteczek samego PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Ogień, zimno, elektryczność i kwas: animacja i dźwięk trafienia z Icewind Dale. Magiczny ogień i magiczny chłód używają animacji ognia i chłodu.
+- Trucizna i ogłuszenie nie mają efektów trafień z Icewind Dale i zachowują cząsteczki PST Forever.
+- Każde trafienie nadal oświetla scenę, gdy [lighting] i opcja światła w „Efekty trafień obrażeniami” są włączone.
+- Animacje HD podlegają przełącznikowi HD efektów zaklęć.~
 @opt.cinematic.keep_ui.title = ~Interfejs przy wielkich zaklęciach~
 @opt.cinematic.keep_ui.blurb = ~Interfejs zostaje na ekranie, gdy odgrywają się wielkie zaklęcia, takie jak Topór Udręki.~
 @opt.cinematic.keep_ui.details = ~Wielkie zaklęcia PST zatrzymują świat, gdy się odgrywają, i ukrywają interfejs. Dzięki temu pasek akcji, portrety i panele tur zostają na ekranie. Nadal nie możesz niczego kliknąć, dopóki zaklęcie się nie skończy, tak jak w grze.~
@@ -1837,6 +1845,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.statusfx.paralysis = ~Sparaliżowane stworzenia pulsują żółtym blaskiem, dopóki nie mogą się znowu ruszać.~
 @ini.statusfx.confusion = ~Istoty w zamęcie mają nad głową wirujące żółte pierścienie z fioletowymi gwiazdami, dopóki zamęt trwa, zamiast pulsującej barwnej poświaty czaru.~
 @ini.statusfx.damage = ~Trafienia obrażeniami: ogień = wybuch ognia, płomienie stojące na ciele, żar i dym; magiczny ogień = to samo z rozgrzaną do białości kulą, złotymi płomieniami i bez dymu; zimno = odpryskujące odłamki lodu, szronowy pył i mgła; magiczne zimno = to samo z połamanymi bryłami lodu; elektryczność = łuki pełzające po ciele i iskry; kwas = przykleja się do piersi, spływa i kapie; trucizna = zielona chmura; ogłuszające = fioletowe błyski. Obrażenia od broni i zwykłe magiczne nie pokazują nic. Rosną razem z obrażeniami: poniżej 5 to mały efekt, 10 średni, 20 lub więcej pełny.~
+@ini.statusfx.damage_iwd = ~Animacje i dźwięki trafień z Icewind Dale: Enhanced Edition dla ognia, zimna, elektryczności i kwasu. Wyłączone = własne cząsteczki PST Forever. Wymaga damage=1.~
 @ini.statusfx.damage_light = ~Z włączonym [lighting] każde trafienie dodatkowo na chwilę oświetla scenę wokół stworzenia swoim kolorem.~
 @ini.statusfx.distortion = ~Powietrze wygina się z powyższymi efektami: drganie nad ogniem, fala uderzeniowa przy ciężkim trafieniu ogniem, szron nad zimnem.~
 @ini.statusfx.spell_distortion = ~To samo przy zaklęciach ognia, wybuchów i zimna z samej gry (pst_forever\assets\statusfx\spellwarp.tsv). Wymaga distortion=1 i [lighting].~

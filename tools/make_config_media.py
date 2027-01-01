@@ -63,6 +63,7 @@ CLIPS = {
     "conditions": (REC / "cfg/conditions.mp4", 0.5, 9.0, (460, 380, 1280, 720)),
     # deaths_show.lua, joined from the game's own pictures. Damage: 24 HP hits of fire, magic fire, cold, lightning, acid
     "damage": (REC / "cfg/damage.mp4", 0.0, 3.9, (870, 470, 800, 450)),
+    "damage_iwd": (REC / "cfg/damage_iwd.mp4", 0.0, 3.9, (870, 470, 800, 450)),
     "gibs": (REC / "cfg/gibs.mp4", 0.0, 3.4, (870, 470, 800, 450)),
     "petrify": (REC / "cfg/petrify.mp4", 0.0, 7.0, (870, 470, 800, 450)),
     "elemental_deaths": (REC / "cfg/elemental_deaths.mp4", 0.0, 9.0, (870, 470, 800, 450)),

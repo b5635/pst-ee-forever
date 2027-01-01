@@ -2,6 +2,7 @@
 // statusfx: which state plays which effect, the effects' timing (ported NWN emitter numbers), where they
 // draw, and which engine colour glows end.
 #include <cmath>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -586,6 +587,29 @@ TEST_CASE("statusfx: damage type bits -> hit effects (none for weapons and plain
     CHECK(FxLength(static_cast<Fx>(i)) > 0.3f && !IsLoop(static_cast<Fx>(i)));
   }
   CHECK(!IsDamageFx(Fx::Mantle));
+}
+
+TEST_CASE("statusfx: Icewind hit art maps fire/cold/electricity/acid, and keeps poison and stunning out") {
+  CHECK(IwdHitFor(Fx::Burn) == IwdHit::Fire);
+  CHECK(IwdHitFor(Fx::Spectral) == IwdHit::Fire);
+  CHECK(IwdHitFor(Fx::Frost) == IwdHit::Cold);
+  CHECK(IwdHitFor(Fx::Rime) == IwdHit::Cold);
+  CHECK(IwdHitFor(Fx::Shock) == IwdHit::Electricity);
+  CHECK(IwdHitFor(Fx::Corrode) == IwdHit::Acid);
+  CHECK(IwdHitFor(Fx::Toxin) == IwdHit::None && IwdHitFor(Fx::Daze) == IwdHit::None);
+  const IwdHitArt* fire = IwdHitArtOf(IwdHit::Fire);
+  const IwdHitArt* cold = IwdHitArtOf(IwdHit::Cold);
+  const IwdHitArt* elec = IwdHitArtOf(IwdHit::Electricity);
+  const IwdHitArt* acid = IwdHitArtOf(IwdHit::Acid);
+  CHECK(fire && cold && elec && acid);
+  CHECK(fire->row == 0 && fire->effect == 1 && !std::strcmp(fire->vvc, "PFFIREH") && !std::strcmp(fire->linger, "PFFIREL") &&
+        !std::strcmp(fire->sound, "PFFIRE"));
+  CHECK(cold->row == 6 && cold->effect == 3 && !std::strcmp(cold->vvc, "PFCOLDH") && !std::strcmp(cold->linger, "PFCOLDL") &&
+        !std::strcmp(cold->sound, "PFCOLD"));
+  CHECK(elec->row == 5 && elec->effect == 2 && !std::strcmp(elec->vvc, "PFELECH") && !std::strcmp(elec->linger, "PFELECL") &&
+        !std::strcmp(elec->sound, "PFELEC"));
+  CHECK(acid->row == 8 && acid->effect == 4 && !std::strcmp(acid->vvc, "PFACIDH") && !acid->linger[0] && !std::strcmp(acid->sound, "PFACID"));
+  CHECK(IwdHitArtOf(IwdHit::None) == nullptr);
 }
 
 TEST_CASE("statusfx: hit power: under 5 minor, 10 medium, 20 or more a lot") {

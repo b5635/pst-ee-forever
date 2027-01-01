@@ -1103,10 +1103,18 @@ Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, ta
 - Kyselina: přilepí se na hruď a stéká.
 - Jed: zelený mrak.
 
-Zásahy zbraní a obyčejné magické zranění nic navíc neukazují. Pod 5 zranění je malý efekt, 20 a víc plný. Každý zmizí do dvou sekund.~
+Zásahy zbraní a obyčejné magické zranění nic navíc neukazují. Pod 5 zranění je malý efekt, 20 a víc plný. Každý zmizí do dvou sekund.
+
+Když je zapnuté zobrazení zásahů z Icewind Dale, oheň, chlad, elektřina a kyselina používají animace oné hry místo částic výše.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Každý zásah na okamžik osvětlí scénu~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Tetelení horka a jinovatka ve vzduchu~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~Totéž na ohnivých a mrazivých kouzlech hry~
+@opt.statusfx.damage_iwd.title = ~Zobrazení zásahů z Icewind Dale~
+@opt.statusfx.damage_iwd.blurb = ~Zásahy ohněm, chladem, elektřinou a kyselinou přehrají animace a zvuky z Icewind Dale: Enhanced Edition. Po vypnutí použijí vlastní částice PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Oheň, chlad, elektřina a kyselina: animace a zvuk zásahu z Icewind Dale. Magický oheň a magický chlad používají animace ohně a chladu.
+- Jed a omráčení nemají zobrazení zásahů z Icewind Dale a ponechávají částice PST Forever.
+- Každý zásah stále osvětlí scénu, když jsou zapnuté [lighting] a volba světla v „Efekty zásahů“.
+- HD animace sledují přepínač HD efektů kouzel.~
 @opt.cinematic.keep_ui.title = ~Rozhraní ve velkých kouzlech~
 @opt.cinematic.keep_ui.blurb = ~Rozhraní zůstane na obrazovce, zatímco běží velká kouzla jako Sekera trýzně.~
 @opt.cinematic.keep_ui.details = ~Velká kouzla PST zastaví svět, dokud běží, a skryjí rozhraní. S tímto zůstane lišta akcí, portréty a panely tahů na obrazovce. Dokud kouzlo neskončí, stále na nic nekliknete, stejně jako ve hře.~
@@ -1837,6 +1845,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
 @ini.statusfx.confusion = ~Zmatení tvorové mají nad hlavou vířící žluté kruhy s fialovými hvězdami, dokud zmatení trvá, místo pulzující barevné záře kouzla.~
 @ini.statusfx.damage = ~Zásahy zraněním: oheň = výbuch ohně, plameny na těle, uhlíky a kouř; magický oheň = totéž s rozžhavenou koulí, zlatými plameny a bez kouře; chlad = odletující střepy ledu, ledový prach a mlha; magický chlad = totéž s rozbitými kusy ledu; elektřina = oblouky lezoucí po těle a jiskry; kyselina = přilepí se na hruď, stéká a kape; jed = zelený mrak; omračující = fialové záblesky. Zranění zbraněmi a obyčejná magie nic neukazují. Rostou se zraněním: pod 5 malé, 10 střední, 20 a víc plný efekt.~
+@ini.statusfx.damage_iwd = ~Animace a zvuky zásahů z Icewind Dale: Enhanced Edition pro oheň, chlad, elektřinu a kyselinu. Vypnuto = vlastní částice PST Forever. Vyžaduje damage=1.~
 @ini.statusfx.damage_light = ~Se zapnutým [lighting] každý zásah navíc na okamžik osvětlí scénu kolem tvora svou barvou.~
 @ini.statusfx.distortion = ~Vzduch se ohýbá s efekty výše: tetelení nad ohněm, rázová vlna od silného ohnivého zásahu, jinovatka nad chladem.~
 @ini.statusfx.spell_distortion = ~Totéž na vlastních ohnivých, výbušných a mrazivých kouzlech hry (pst_forever\assets\statusfx\spellwarp.tsv). Vyžaduje distortion=1 a [lighting].~

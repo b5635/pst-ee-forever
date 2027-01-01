@@ -1103,10 +1103,18 @@ Gli altri bagliori colorati degli incantesimi a tempo compaiono per un attimo e 
 - Acido: si attacca al petto e cola giù.
 - Veleno: una nube verde.
 
-I colpi d'arma e il danno magico semplice non mostrano niente in più. Sotto i 5 danni è piccolo, 20 o più è l'effetto completo. Ognuno sparisce entro due secondi.~
+I colpi d'arma e il danno magico semplice non mostrano niente in più. Sotto i 5 danni è piccolo, 20 o più è l'effetto completo. Ognuno sparisce entro due secondi.
+
+Quando gli effetti visivi dei colpi di Icewind Dale sono attivi, fuoco, freddo, elettricità e acido usano le animazioni di quel gioco invece delle particelle qui sopra.~
 @opt.statusfx.damage.sub.statusfx.damage_light = ~Ogni colpo illumina la scena per un attimo~
 @opt.statusfx.damage.sub.statusfx.distortion = ~Tremolio del calore e brina nell'aria~
 @opt.statusfx.damage.sub.statusfx.spell_distortion = ~Lo stesso sugli incantesimi di fuoco e freddo del gioco~
+@opt.statusfx.damage_iwd.title = ~Effetti dei colpi di Icewind Dale~
+@opt.statusfx.damage_iwd.blurb = ~I colpi di fuoco, freddo, elettricità e acido riproducono animazioni e suoni di Icewind Dale: Enhanced Edition. Disattivato, usano le particelle di PST Forever.~
+@opt.statusfx.damage_iwd.details = ~- Fuoco, freddo, elettricità e acido: animazione e suono del colpo di Icewind Dale. Fuoco e freddo magici usano le animazioni di fuoco e freddo.
+- Veleno e stordimento non hanno effetti di Icewind Dale e mantengono le particelle di PST Forever.
+- Ogni colpo illumina ancora la scena quando [lighting] e l'opzione luce in «Effetti dei colpi di danno» sono attivi.
+- Le animazioni HD seguono l'interruttore degli effetti magici HD.~
 @opt.cinematic.keep_ui.title = ~Interfaccia nei grandi incantesimi~
 @opt.cinematic.keep_ui.blurb = ~L'interfaccia resta sullo schermo mentre si svolgono grandi incantesimi come l'Ascia del Tormento.~
 @opt.cinematic.keep_ui.details = ~I grandi incantesimi di PST fermano il mondo mentre si svolgono e nascondono l'interfaccia. Con questo la barra delle azioni, i ritratti e i pannelli dei turni restano sullo schermo. Non puoi comunque cliccare niente finché l'incantesimo non è finito, come nel gioco.~
@@ -1837,6 +1845,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.statusfx.paralysis = ~Le creature paralizzate pulsano di un bagliore giallo finché non possono muoversi di nuovo.~
 @ini.statusfx.confusion = ~Le creature confuse hanno anelli gialli che ruotano sopra la testa con stelle viola, finché dura la confusione, al posto del bagliore pulsante dell'incantesimo.~
 @ini.statusfx.damage = ~Colpi di danno: fuoco = una vampata, fiamme sul corpo, braci e fumo; fuoco magico = lo stesso con una sfera incandescente, fiamme dorate e niente fumo; freddo = schegge di ghiaccio che schizzano, polvere di brina e nebbia; freddo magico = lo stesso con pezzi di ghiaccio rotti; elettricità = archi che strisciano sul corpo e scintille; acido = si attacca al petto, cola e gocciola; veleno = una nube verde; stordente = scintillii viola. Il danno da armi e la magia semplice non mostrano nulla. Crescono con il danno: sotto 5 è piccolo, 10 è medio, 20 o più è l'effetto completo.~
+@ini.statusfx.damage_iwd = ~Animazioni e suoni del colpo di Icewind Dale: Enhanced Edition per fuoco, freddo, elettricità e acido. Disattivato = le particelle di PST Forever. Richiede damage=1.~
 @ini.statusfx.damage_light = ~Con [lighting] acceso, ogni colpo illumina anche la scena intorno alla creatura per un attimo nel suo colore.~
 @ini.statusfx.distortion = ~L'aria si piega con gli effetti sopra: tremolio sopra il fuoco, un'onda d'urto da un forte colpo di fuoco, brina sopra il freddo.~
 @ini.statusfx.spell_distortion = ~Lo stesso sugli incantesimi di fuoco, esplosione e freddo del gioco stesso (pst_forever\assets\statusfx\spellwarp.tsv). Richiede distortion=1 e [lighting].~

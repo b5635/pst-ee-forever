@@ -18,12 +18,14 @@
 #include "core/log.h"
 #include "core/perf.h"
 #include "engine/combat.h"
+#include "engine/damage_hits.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
 #include "engine/lua.h"
 #include "engine/occlusion.h"
 #include "engine/walls.h"
 #include "engine/render.h"
+#include "engine/sound.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
@@ -53,6 +55,12 @@ Watcher g_watch;
 GlowCutter g_cut;
 HitThrottle g_hits;
 bool g_damage_light = true;
+bool g_damage_iwd = true;  // Icewind Dale's hit VVCs and sounds; false = PST Forever's particles
+bool g_art_saved = false;
+char g_art_orig[6][2][9];
+uint64_t g_iwd_hits = 0, g_iwd_sounds = 0;
+constexpr int kArtRows[6] = {0, 5, 6, 8, 10, 11};  // fire, electricity, cold, acid, magic fire, magic cold
+constexpr IwdHit kArtHits[6] = {IwdHit::Fire, IwdHit::Electricity, IwdHit::Cold, IwdHit::Acid, IwdHit::Fire, IwdHit::Cold};
 struct PendingHit {
   int32_t id;
   uint32_t bits;
@@ -421,6 +429,43 @@ bool ShowFire(int32_t id, bool blast) {
   return true;
 }
 
+// The DMGTYPES ANIMATION1/2 rows: Icewind Dale's VVC/BAM names while that style is on, else the game's own.
+bool ApplyDamageArt() {
+  if (!g_art_saved) {
+    bool ok = true;
+    for (int i = 0; i < 6 && ok; ++i)
+      ok = engine::ReadDamageAnimations(kArtRows[i], g_art_orig[i][0], g_art_orig[i][1]);
+    if (!ok) return false;
+    g_art_saved = true;
+  }
+  const bool iwd = g_on && g_damage_on && g_damage_iwd;
+  for (int i = 0; i < 6; ++i) {
+    if (iwd) {
+      const IwdHitArt* a = IwdHitArtOf(kArtHits[i]);
+      engine::WriteDamageAnimations(kArtRows[i], a->vvc, a->linger);
+    } else {
+      engine::WriteDamageAnimations(kArtRows[i], g_art_orig[i][0], g_art_orig[i][1]);
+    }
+  }
+  return true;
+}
+
+// One Icewind Dale damage hit: its hit VVC and lingering BAM through the engine's own effect draw
+// (so [hires] effects, glow and the lighting module see them), and its hit sound.
+void PlayIwdHit(int32_t id, IwdHit hit, int amount, const engine::SpriteInfo& sp, int x, int y) {
+  const IwdHitArt* art = IwdHitArtOf(hit);
+  if (!art || !ApplyDamageArt()) return;
+  const uint8_t duration = static_cast<uint8_t>(std::max(1, std::min(255, 3 * amount)));
+  if (engine::PlayDamageHitEffect(id, art->effect, 0, duration)) ++g_hit_starts;
+  const int xyz[3] = {x, y, 0};
+  if (engine::PlaySoundFileAt(art->sound, 15, sp.area, xyz, nullptr)) ++g_iwd_sounds;
+  ++g_iwd_hits;
+  Log("statusfx: %X Icewind hit %s: %s, lingering %s, sound %s (%d ticks)", static_cast<unsigned>(id),
+      FxName(hit == IwdHit::Fire ? Fx::Burn : hit == IwdHit::Cold ? Fx::Frost
+                                               : hit == IwdHit::Electricity ? Fx::Shock : Fx::Corrode),
+      art->vvc, art->linger[0] ? art->linger : "-", art->sound, duration);
+}
+
 // Damage hits -> their effects and light flashes.
 void HandleHits(uint64_t area, double now) {
   for (PendingHit h : g_pending) {
@@ -430,20 +475,43 @@ void HandleHits(uint64_t area, double now) {
     Fx all[8];
     const int k = DamageFx(h.bits, all);
     if (!k) continue;  // weapon or plain magic damage: nothing of ours
-    Fx started[8];
-    const int n = g_hits.Hit(h.id, h.bits, h.amount, now, &g_sys, started);
     std::string names;
     for (int i = 0; i < k; ++i) names += std::string(names.empty() ? "" : ",") + FxName(all[i]);
-    Remember(h.id);
-    g_hit_starts += static_cast<uint64_t>(n);
     g_last_hit = names;
     float power = DamagePower(h.amount);
     for (const Instance& in : g_sys.inst)  // with what hit it just before
       if (in.owner == h.id && in.amount > h.amount && std::find(all, all + k, in.fx) != all + k) power = std::max(power, in.power);
-    Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f%s", static_cast<unsigned>(h.id),
-        h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
     int x = sp.x, y = sp.y;
     engine::InterpDrawPos(h.id, &x, &y);
+    if (g_damage_iwd) {
+      bool own = false;
+      IwdHit seen[8];
+      int seen_n = 0;
+      for (int i = 0; i < k; ++i) {
+        const IwdHit ih = IwdHitFor(all[i]);
+        if (ih == IwdHit::None) {  // poison and stunning have no Icewind hit art: keep the particles
+          own = true;
+          g_sys.Start(all[i], h.id, power);
+          Remember(h.id);
+          ++g_hit_starts;
+          ThrowLight(all[i], float(x), float(y), power, now);
+          continue;
+        }
+        if (std::find(seen, seen + seen_n, ih) != seen + seen_n) continue;
+        seen[seen_n++] = ih;
+        PlayIwdHit(h.id, ih, h.amount, sp, x, y);
+        ThrowLight(all[i], float(x), float(y), power, now);
+      }
+      Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f (%s)", static_cast<unsigned>(h.id),
+          h.amount, h.bits, sp.max_hp, names.c_str(), power, own ? "Icewind Dale and particles" : "Icewind Dale");
+      continue;
+    }
+    Fx started[8];
+    const int n = g_hits.Hit(h.id, h.bits, h.amount, now, &g_sys, started);
+    Remember(h.id);
+    g_hit_starts += static_cast<uint64_t>(n);
+    Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f%s", static_cast<unsigned>(h.id),
+        h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
     for (int i = 0; i < n; ++i) {
       ThrowLight(started[i], float(x), float(y), power, now);
       if ((started[i] == Fx::Frost || started[i] == Fx::Rime) && g_ice_chips) g_ice_chips(h.id, power);
@@ -1167,6 +1235,24 @@ int __cdecl LuaHits(engine::LuaState* L) {
   return 6;
 }
 
+// PSTF_StatusFxIwd() -> Icewind hit style on, Icewind hits started, sounds played, the fire row's
+// ANIMATION1/2 now (PFFIREH / PFFIREL when patched, the game's own when not).
+int __cdecl LuaIwd(engine::LuaState* L) {
+  char a1[9] = {}, a2[9] = {}, e1[9] = {}, e2[9] = {};
+  const bool read = engine::ReadDamageAnimations(0, a1, a2) && engine::ReadDamageAnimations(5, e1, e2);
+  Log("lua: PSTF_StatusFxIwd -> iwd %d hits %llu sounds %llu fire %s/%s electricity %s/%s%s", g_damage_iwd ? 1 : 0,
+      static_cast<unsigned long long>(g_iwd_hits), static_cast<unsigned long long>(g_iwd_sounds), a1, a2, e1, e2,
+      read ? "" : " (no rule table)");
+  engine::LuaPushNumber(L, g_damage_iwd ? 1 : 0);
+  engine::LuaPushNumber(L, double(g_iwd_hits));
+  engine::LuaPushNumber(L, double(g_iwd_sounds));
+  engine::LuaPushString(L, a1);
+  engine::LuaPushString(L, a2);
+  engine::LuaPushString(L, e1);
+  engine::LuaPushString(L, e2);
+  return 7;
+}
+
 // PSTF_StatusFxPulseMask(x, y, w, h) -> px of that area rect where a paralyzed creature is frontmost, px where another one
 // stands in front of it (the last frame's pulse mask, -1 = none yet), creatures drawn in front so far.
 int __cdecl LuaPulseMask(engine::LuaState* L) {
@@ -1298,7 +1384,12 @@ void LiveStatusFx(std::string_view id, int v) {
   else if (id == "statusfx.paralysis") ok = !g_on || PulsePart(on);  // off as a whole: read again when it comes on
   else if (id == "statusfx.resist") ok = !g_on || ResistPart(on);
   else if (id == "statusfx.resist_sound") ResistSound(on);
-  else if (id == "statusfx.damage") ok = !g_on || DamagePart(on);
+  else if (id == "statusfx.damage_iwd") g_damage_iwd = on;
+  else if (id == "statusfx.damage") {
+    ok = !g_on || DamagePart(on);
+    ApplyDamageArt();
+  }
+  if (id == "statusfx.damage_iwd" && g_on) ApplyDamageArt();
   g_cut.on = g_watch.on;
   Log("statusfx: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
   if (!ok) LiveFailed();
@@ -1323,8 +1414,10 @@ void Install(const IniMap& ini) {
   g_resist_on = false;
   if (!ResistPart(IniBool(ini, "statusfx.resist", true))) Log("statusfx: CheckSave hook failed: no spell mantle");
   g_damage_light = IniBool(ini, "statusfx.damage_light", true);
+  g_damage_iwd = IniBool(ini, "statusfx.damage_iwd", true);
   g_damage_on = false;
   if (!DamagePart(IniBool(ini, "statusfx.damage", true))) Log("statusfx: damage hook failed: no hit effects");
+  ApplyDamageArt();
   g_warp_on = IniBool(ini, "statusfx.distortion", true);
   SpellPart(IniBool(ini, "statusfx.spell_distortion", true));
   Log("statusfx: distortion %d, on spells %d (%zu rows)", g_warp_on ? 1 : 0, g_spell_on ? 1 : 0, g_spells.rows.size());
@@ -1346,20 +1439,22 @@ void Install(const IniMap& ini) {
     dev::AddLuaFunction("PSTF_StatusFxEffects", &LuaEffects);
     dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
     dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
+    dev::AddLuaFunction("PSTF_StatusFxIwd", &LuaIwd);
     dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
     dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
     dev::AddLuaFunction("PSTF_StatusFxPulseMask", &LuaPulseMask);
   }
-  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
-      "glows %.0f s, repeat %.0f s, size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0, g_damage_light ? 1 : 0,
-      g_cut.cut_after, g_watch.repeat, g_sys.scale);
+  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d icewind %d "
+      "light %d, glows %.0f s, repeat %.0f s, size %.2f)",
+      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0,
+      g_damage_iwd ? 1 : 0, g_damage_light ? 1 : 0, g_cut.cut_after, g_watch.repeat, g_sys.scale);
 }
 
 void LiveEnabled(std::string_view, int v) {
   ClearAll();
-  if (v) Install(ConfigOnDisk());
   g_on = v != 0;
+  if (g_on) Install(ConfigOnDisk());
+  else ApplyDamageArt();
   Log("statusfx: %s from the options panel", g_on ? "on" : "off");
 }
 
@@ -1371,8 +1466,8 @@ void InstallStatusFx(const IniMap& ini) {
   else Log("statusfx: disabled in ini");
   RegisterLive("statusfx.enabled", &LiveEnabled);
   for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence", "statusfx.confusion",
-                         "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage", "statusfx.damage_light",
-                         "statusfx.paralysis", "statusfx.resist", "statusfx.resist_sound"})
+                         "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage", "statusfx.damage_iwd",
+                         "statusfx.damage_light", "statusfx.paralysis", "statusfx.resist", "statusfx.resist_sound"})
     RegisterLive(id, &LiveStatusFx);
 }
 
