@@ -4,9 +4,18 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.7.3 - 2027-01-01
 
 ### Added
+- **Volumetric fog.** The ground fog has depth now. Torches, spells and Ignus light it from where they stand, so it glows around them, and
+  walls and people cast shadows through it. You'll see it best at night near a light. `[atmosphere] volumetric`, on by default, on the
+  Atmosphere page of both options windows, with a slider for how strongly lights show in the fog. It works at once when you change it in
+  the game. Turn it off to get the flat fog back, for example if foggy places run slowly on your PC. It needs the lighting pack, like the
+  rest of the fog.
+- **Dust and embers.** Small things drift in the air now, different in every area: dust in the Mortuary and other old rooms, soot over the
+  Lower Ward, dark ash in Baator, grit on the wind around Curst, spores in Ravel's maze. Embers rise from torches, furnaces and other fires.
+  It's very faint on purpose. `[atmosphere] particles`, on by default, on the Atmosphere page of both options windows, with a slider for
+  the amount. You can change it while you play. It needs the lighting pack.
 - **Gibs.** A melee blow that leaves a creature below -8 hit points tears it to pieces, by Baldur's Gate II's own rule and with its art. The
   pieces trail blood, leave stains and lie there until the corpse goes. Skeletons, golems and other hard bodies break apart instead. Never
   your own party. `[deaths] gibs`, on by default.
@@ -18,6 +27,7 @@ New ini keys get their defaults the next time the game starts or the options win
   script lists every text the mod can read and turns your recordings into a mod you can install.
 
 ### Changed
+- Shorter descriptions in both options windows, in every language. Lines that repeated themselves or told you the obvious are gone.
 - Fire hits are smaller, with a bit more smoke than flame.
 - Cold hits throw chips of ice in place of the crystal shards.
 - The HD pictures of items on the ground lost their thick black outlines and look like the originals again (HD creatures download).
@@ -30,22 +40,6 @@ New ini keys get their defaults the next time the game starts or the options win
 - Bleeding from Lacerate and Rend no longer plays a weapon hit sound every turn.
 - Multiplayer: the part that shows spells on the other players' screens didn't start when turn-based combat was on.
 - Damage effects could be drawn behind the creature that was hit. They show on it now, and whoever stands in front still covers them.
-
-## v0.7.3 - 2026-12-31
-
-### Added
-- **Volumetric fog.** The ground fog has depth now. Torches, spells and Ignus light it from where they stand, so it glows around them, and
-  walls and people cast shadows through it. You'll see it best at night near a light. `[atmosphere] volumetric`, on by default, on the
-  Atmosphere page of both options windows, with a slider for how strongly lights show in the fog. It works at once when you change it in
-  the game. Turn it off to get the flat fog back, for example if foggy places run slowly on your PC. It needs the lighting pack, like the
-  rest of the fog.
-- **Dust and embers.** Small things drift in the air now, different in every area: dust in the Mortuary and other old rooms, soot over the
-  Lower Ward, dark ash in Baator, grit on the wind around Curst, spores in Ravel's maze. Embers rise from torches, furnaces and other fires.
-  It's very faint on purpose. `[atmosphere] particles`, on by default, on the Atmosphere page of both options windows, with a slider for
-  the amount. You can change it while you play. It needs the lighting pack.
-
-### Changed
-- Shorter descriptions in both options windows, in every language. Lines that repeated themselves or told you the obvious are gone.
 
 ## v0.7.2 - 2026-12-31
 
