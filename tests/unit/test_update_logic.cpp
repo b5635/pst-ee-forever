@@ -17,11 +17,18 @@ TEST_CASE("update: versions from tags and git describe") {
   CHECK(Is("v0.1.12", 0, 1, 12));
   CHECK(Is("0.2.0", 0, 2, 0));
   CHECK(Is("v0.1.12-3-gabc123-dirty", 0, 1, 12));
+  const auto patch = ParseVersion("v0.7.3.1");
+  CHECK(patch && (*patch)[0] == 0 && (*patch)[1] == 7 && (*patch)[2] == 3 && (*patch)[3] == 1);
   CHECK(!ParseVersion("dev"));
   CHECK(!ParseVersion("v0.1"));
   CHECK(!ParseVersion("v0.1.12x"));
+  CHECK(!ParseVersion("v0.1.12."));
+  CHECK(!ParseVersion("v0.1.12.3.4"));
   CHECK(!ParseVersion("58567b1"));  // describe --always with no tag
   CHECK(IsNewer("v0.1.13", "v0.1.12"));
+  CHECK(IsNewer("v0.7.3.1", "v0.7.3"));
+  CHECK(IsNewer("v0.7.4", "v0.7.3.1"));
+  CHECK(!IsNewer("v0.7.3", "v0.7.3.1"));
   CHECK(IsNewer("v0.2.0", "v0.1.99"));
   CHECK(IsNewer("v0.1.10", "v0.1.9"));  // numbers, not text
   CHECK(!IsNewer("v0.1.12", "v0.1.12-3-gabc"));  // a build past the tag is not older than it

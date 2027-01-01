@@ -11,8 +11,9 @@
 
 namespace pstf {
 
-// "v0.1.12", "0.1.12", "v0.1.12-3-gabc123" (git describe past the tag) -> {0, 1, 12}. Nothing usable -> nullopt.
-std::optional<std::array<int, 3>> ParseVersion(std::string_view s);
+// "v0.1.12", "0.1.12", "v0.1.12-3-gabc123" (git describe past the tag) -> {0, 1, 12, 0}; a patch release such as
+// "v0.7.3.1" -> {0, 7, 3, 1}. Nothing usable -> nullopt.
+std::optional<std::array<int, 4>> ParseVersion(std::string_view s);
 // true when `latest` is a higher version than `have`. A build whose version can't be read never asks to update.
 bool IsNewer(std::string_view latest, std::string_view have);
 

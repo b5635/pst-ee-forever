@@ -214,6 +214,12 @@ lines (expected 15 per second at normal speed, unpaused).
 - **Pausing turns the clock back**: `CTimerWorld::StopTime` (lin 346150, win 1402B33C0) does `gameTime - 1` every time it
   runs: the pause key, a description window opened from the hotbar, a dialogue, a container. `now < last` alone is no
   sign of a loaded game (it ended fights until 2026-12-02): `ClockSaysLoaded` (round_rules.h) wants more than 8 ticks.
+- **Menu screens and the clock**: every screen pauses the world (`TogglePauseGame`) but the map: `CScreenMap::EngineActivated`
+  (lin 401860) calls `StartTime`, so the world runs behind it. Each change from one screen to the next is one more `StopTime`, a tick
+  back. In a single player fight `MenuTick` (tbc_module.cpp) stops the clock on any menu screen (`engine::HoldWorldTime`: the
+  running byte only, no tick back) and moves the held effects with what it still did. The engine starts it again with the world screen.
+  So "the clock is lower than at the last look" is no sign of a loaded game: ask `ClockSaysLoaded` (over 8 ticks back). `AttributeOrphans`
+  did not, and a Curse (op 379 with no parent) lost its spell, its icon and got the wear-off sound in every menu.
 - **Runtime script strings** (`C:Eval`, `PSTF_EvalAs`) lose spaces and most punctuation, compiled BCS keep them (EEex):
   use names without spaces and compare strings loosely.
 - **StartDialog crash** (vanilla, EEex): a dialogue started while a party member is between areas (`m_pArea` null) crashes

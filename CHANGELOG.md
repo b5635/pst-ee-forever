@@ -4,6 +4,16 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.3.1 - 2027-01-01
+
+### Fixed
+- **Buffs no longer run out while you look at the map in a turn-based fight.** The game keeps the world running behind the map screen, so a
+  30 second buff was gone after 30 seconds there, and creatures could go on with their turn. The fight now waits on the map as it does in
+  the other menus.
+- A curse like the crypt priest's no longer seems to end when you open the options or another menu. Its icon disappeared and the fade sound
+  played, but the curse itself was still on you.
+- Going through about nine menu screens in a row no longer ends a turn-based fight and starts it over with new initiative.
+
 ## v0.7.3 - 2027-01-01
 
 ### Added

@@ -9,22 +9,29 @@
 
 namespace pstf {
 
-std::optional<std::array<int, 3>> ParseVersion(std::string_view s) {
+std::optional<std::array<int, 4>> ParseVersion(std::string_view s) {
   if (!s.empty() && (s[0] == 'v' || s[0] == 'V')) s.remove_prefix(1);
-  std::array<int, 3> v{};
-  for (int part = 0; part < 3; ++part) {
-    if (s.empty() || !std::isdigit(static_cast<unsigned char>(s[0]))) return std::nullopt;
+  std::array<int, 4> v{};
+  const auto number = [&](int& out) {
+    if (s.empty() || !std::isdigit(static_cast<unsigned char>(s[0]))) return false;
     long n = 0;
     while (!s.empty() && std::isdigit(static_cast<unsigned char>(s[0]))) {
       n = n * 10 + (s[0] - '0');
-      if (n > 1000000) return std::nullopt;
+      if (n > 1000000) return false;
       s.remove_prefix(1);
     }
-    v[part] = static_cast<int>(n);
-    if (part < 2) {
-      if (s.empty() || s[0] != '.') return std::nullopt;
-      s.remove_prefix(1);
-    }
+    out = static_cast<int>(n);
+    return true;
+  };
+  if (!number(v[0])) return std::nullopt;
+  for (int part = 1; part < 3; ++part) {
+    if (s.empty() || s[0] != '.') return std::nullopt;
+    s.remove_prefix(1);
+    if (!number(v[part])) return std::nullopt;
+  }
+  if (!s.empty() && s[0] == '.') {  // an optional fourth part: v0.7.3.1
+    s.remove_prefix(1);
+    if (!number(v[3])) return std::nullopt;
   }
   if (!s.empty() && s[0] != '-' && s[0] != '+') return std::nullopt;  // "-3-gabc" (past the tag) is fine
   return v;

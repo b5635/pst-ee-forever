@@ -5020,7 +5020,7 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
     s.rounds = RoundsShown(c.left, round);
     if (c.left > 0) {  // the frame drains over its length, as CollectStatus
       auto& span = g.status_spans.spans[{id, s.parent}];
-      if (span.last_left < 0 || c.left > span.last_left + 1) span.length = c.left;
+      if (StatusSpans::Recast(span, c.left)) span.length = c.left;
       span.last_left = c.left;
       s.share = std::clamp(double(c.left) / double(span.length), 0.0, 1.0);
     }
@@ -5983,6 +5983,29 @@ void CardFrame() {
   }
 }
 
+// Effect round clock: nobody's timed effects or natural regeneration move with world time. Pausing takes a tick or two back
+// (round_rules.h): they go back with the clock, as they moved on with it.
+void HoldEffectClocks(uint32_t before, uint32_t now) {
+  const int32_t step = HeldClockStep(before, now, net::Role() == NetRole::Guest);
+  if (!step || !g.running || !g.round_effects || !engine::EffectClockInstalled()) return;
+  for (int32_t id : g.in)
+    if (net::Mine(id)) engine::ShiftEffectClock(id, step);
+}
+
+// A menu screen in a single player fight: the world stands still. The map screen starts the clock again by itself
+// (CScreenMap::EngineActivated, lin 401860), and every change from one screen to the next takes a tick off it: nine of
+// them looked like a loaded game and ended the fight. So the clock is followed here too, tick by tick.
+void MenuTick() {
+  if (!g.running) return;
+  if (engine::HoldWorldTime()) Log("tbc: the world ran behind the menu screen: stopped");
+  uint32_t now = 0;
+  bool running = false;
+  if (!engine::WorldTime(&now, &running) || (g.have_time && ClockSaysLoaded(g.last_time, now))) return;
+  if (g.have_time) HoldEffectClocks(g.last_time, now);
+  g.last_time = now;
+  g.have_time = true;
+}
+
 void OnTick(uint64_t frame) {
   // With sub-tick interpolation the loop runs faster than the world: turn decisions, scans and the test
   // tick belong to the iterations that advanced the world, not to the extra draw-only ones.
@@ -6008,6 +6031,7 @@ void OnTick(uint64_t frame) {
     // Inventory, character sheet, journal, map...: the fight waits as it is (same turn, same order).
     if (g.running && !g.paused_screen) Log("tbc: fight waits while a menu screen is up");
     g.paused_screen = g.running;
+    MenuTick();
     if (g.running) TestTick();  // tests drive the screens too
     return;
   }
@@ -6050,8 +6074,7 @@ void OnTick(uint64_t frame) {
     EndFight("game loaded");
   }
   const uint32_t dt = g.have_time && now >= g.last_time ? now - g.last_time : 0;
-  // Pausing takes a tick or two back (round_rules.h): the held effects go back with the clock, as they moved on with it.
-  const uint32_t back = g.have_time && now < g.last_time && !ClockSaysLoaded(g.last_time, now, guest) ? g.last_time - now : 0;
+  const uint32_t before = g.have_time ? g.last_time : now;
   g.last_time = now;
   g.have_time = true;
   ActClock(now);
@@ -6061,13 +6084,7 @@ void OnTick(uint64_t frame) {
   else if (frame % 4 == 0 || g.running) Scan(now);
   if (!g.running) return NetTick();
 
-  // Effect round clock: nobody's timed effects or natural regeneration move with world time.
-  if (g.round_effects && engine::EffectClockInstalled() && dt > 0 && dt < 1000)
-    for (int32_t id : g.in)
-      if (net::Mine(id)) engine::ShiftEffectClock(id, static_cast<int32_t>(dt));
-  if (g.round_effects && engine::EffectClockInstalled() && back > 0)
-    for (int32_t id : g.in)
-      if (net::Mine(id)) engine::ShiftEffectClock(id, -static_cast<int32_t>(back));
+  HoldEffectClocks(before, now);
   ForActing([&] {
     if (!g.remote) WatchCast(dt, now);
   });

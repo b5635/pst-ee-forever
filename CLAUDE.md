@@ -769,6 +769,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   log `tbc: BG3 layout: ...`); hotbar BAMs `data/override/PF*.BAM` from `python -I tools/make_ui_bams.py` (deploy copies
   them into `<game>\override`). `launch.ps1`/`deploy.ps1` close a running game: check `Get-Process Torment` first, the
   user may be playing.
+- Menus in a turn-based fight (`MenuTick`, `HoldEffectClocks`, pure `HeldClockStep`): the world stands still and buffs keep their time on every menu
+  screen. Engine fact: the map screen starts the world clock by itself, and each change of screen takes a tick off it (nine looked like a loaded game and
+  ended the fight). Log `tbc: the world ran behind the menu screen: stopped`. Tests: `tests\ingame\tbc_menus.lua` (run line in its header, ~75 s), a buff
+  through save, main menu and load: `tools\tbc_mainmenu.ps1` (~20 s; deletes only the save it made).
+  Never take `now < last` for a loaded game, ask `ClockSaysLoaded`: nameless effects (Curse) lost their icon that way. Test: `tests\ingame\menu_curse.lua` (run line in its header).
 - HUD across screens (`tests\ingame\tbc_screens.lua`, save 126, env `PSTF_TEST_TICK=1`, `-Until 'tbc_screens: ok|TEST FAIL'`):
   item icon aspect, Blessing status icon, hover card out of a fight, hotbar pages, bar after the inventory,
   nothing of ours on the options screen. Our menus (PSTF_BAR, PSTF_PORTRAITS, PSTF_STATUS, PSTF_TBC) are put on/off

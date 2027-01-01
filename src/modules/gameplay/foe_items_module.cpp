@@ -426,7 +426,7 @@ void Tick(uint64_t) {
   uint32_t now = 0;
   bool running = false;
   if (!g.on || !engine::WorldTime(&now, &running) || !running) return;
-  if (now < g.now || engine::VisibleAreaKey() != g.area) {  // another area, or a game was loaded
+  if (tbc::ClockSaysLoaded(g.now, now) || engine::VisibleAreaKey() != g.area) {  // another area, or a game was loaded
     g.foes.clear(), g.gifts.clear(), g.has.clear();
     g.area = engine::VisibleAreaKey();
     g.looked = 0;

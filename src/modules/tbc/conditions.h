@@ -175,7 +175,7 @@ class StatusWatch {
                                 const std::set<std::string>& quiet) {
     std::vector<StatusEvent> out;
     auto at = who_.find(id);
-    if (at == who_.end() || now < at->second.last) {  // new, or the clock went back (a game was loaded)
+    if (at == who_.end() || now + kPauseBackTicks < at->second.last) {  // new, or the clock went back (a game was loaded)
       Who w;
       w.first = now;
       at = who_.insert_or_assign(id, std::move(w)).first;

@@ -175,7 +175,7 @@ void StealthTick(uint64_t) {
   if (!g.stealth || !engine::WorldTime(&now, &running) || !running) return;
   FightWatch::Now n;
   const uint64_t area = engine::VisibleAreaKey();
-  n.new_world = now < g.now || area != g.area;
+  n.new_world = tbc::ClockSaysLoaded(g.now, now) || area != g.area;
   g.now = now, g.area = area;
   n.turn_based = tbc::TurnBasedMode(), n.running = tbc::FightRunning(), n.battle = engine::VisibleBattleCounter();
   if (g.fight.Step(n)) RoguesHide("a real-time");

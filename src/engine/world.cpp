@@ -41,6 +41,14 @@ bool WorldTime(uint32_t* ticks, bool* running) {
   return true;
 }
 
+bool HoldWorldTime() {
+  bool running = false;
+  if (!WorldTime(nullptr, &running) || !running) return false;
+  const uint64_t game = Read<uint64_t>(Read<uint64_t>(sym::kVaBaldurChitin) + sym::kOffChitinGame);
+  *reinterpret_cast<volatile uint8_t*>(game + sym::kOffGameWorldTimer + 4) = 0;
+  return true;
+}
+
 bool RealTime(uint32_t* ticks) {
   if (!WorldApiAvailable()) return false;
   const uint64_t chitin = Read<uint64_t>(sym::kVaBaldurChitin);

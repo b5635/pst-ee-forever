@@ -326,6 +326,14 @@ inline bool ClockSaysLoaded(uint32_t last, uint32_t now, bool guest = false) {
   return !guest && now < last && last - now > kPauseBackTicks;
 }
 
+// How far the clocks held for a fight have to move with the world clock: on with it, and back by what a pause took. 0 = not at
+// all: nothing passed, another game, or hours at once (a script's AdvanceTime).
+constexpr uint32_t kHeldStepMax = 1000;
+inline int32_t HeldClockStep(uint32_t last, uint32_t now, bool guest = false) {
+  if (now >= last) return now - last < kHeldStepMax ? static_cast<int32_t>(now - last) : 0;
+  return ClockSaysLoaded(last, now, guest) || last - now >= kHeldStepMax ? 0 : -static_cast<int32_t>(last - now);
+}
+
 struct StaleHold {
   struct At { int32_t id; int x, y, hp; };
   static constexpr int kMovePx = 32;  // two search-map cells across

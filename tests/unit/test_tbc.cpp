@@ -2323,6 +2323,28 @@ TEST_CASE("tbc status: an orphan the creature already had does not take a newly 
   CHECK(icons.size() == 1 && icons[0].parent == "SPWI115" && icons[0].rounds == 12);
 }
 
+TEST_CASE("tbc status: a menu or a pause takes a tick or two off the clock, nameless effects keep their spell") {
+  // A player's save, 2027-01-01: the crypt priest's Curse (op 379 with no parent) lost its icon as the options opened.
+  constexpr int32_t kTno = 0x720072;
+  OrphanMap m;
+  StatusSpans spans;
+  std::vector<StatusEffect> fx;
+  AttributeOrphans(kTno, &fx, 511000, &m);
+  m.NoteCast("SPPR103", 0x400, 511001, true);
+  const auto look = [&](int64_t now, int32_t left) {
+    fx = {{0, "", 0, left, true, false, 0x40, 379}};
+    AttributeOrphans(kTno, &fx, now, &m);
+    return CollectStatus(kTno, fx, now, 75, &spans, 8);
+  };
+  CHECK(look(511005, 450).size() == 1);
+  CHECK(look(511097, 375).size() == 1);
+  for (const auto& [now, left] : {std::pair<int64_t, int32_t>{511095, 377}, {511095, 375}, {511094, 376}, {511086, 375}}) {
+    const auto icons = look(now, left);
+    CHECK(icons.size() == 1 && icons[0].parent == "SPPR103" && icons[0].share < 0.9);  // and the frame does not fill up again
+  }
+  CHECK(look(500000, 450).empty());  // a game was loaded: another game's effect at the same address
+}
+
 TEST_CASE("tbc status: a spell seen before a load, or an older one still sounding, does not name the next one") {
   // A player's report, 2026-12-29: Shroud of Shadows after loading a game showed as Guardian Mantle.
   constexpr int32_t kTno = 0x880088;
@@ -2895,6 +2917,14 @@ TEST_CASE("tbc clock: a pause takes a tick back, only a load takes many") {
   CHECK(ClockSaysLoaded(100, 91));
   CHECK(!ClockSaysLoaded(1156079, 1156050, true));  // a guest: the host set its clock (test_turns.ps1 T3)
   CHECK(ClockSaysLoaded(1156289, 1155834));  // S177: the Hive save loaded in round 2
+  // the clocks held for a fight follow the world clock, a menu screen's ticks too
+  CHECK(HeldClockStep(1157602, 1157603) == 1);
+  CHECK(HeldClockStep(1157603, 1157603) == 0);
+  CHECK(HeldClockStep(1157603, 1157602) == -1);      // one menu to the next
+  CHECK(HeldClockStep(1157668, 1157653) == 0);       // a game was loaded
+  CHECK(HeldClockStep(1156079, 1156050, true) == -29);  // a guest's clock set by the host
+  CHECK(HeldClockStep(1000, 1999) == 999);
+  CHECK(HeldClockStep(1000, 5500) == 0);             // an hour at once
 }
 
 #include "modules/tbc/missile_volley.h"

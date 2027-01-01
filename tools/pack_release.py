@@ -111,7 +111,7 @@ ALL = ["mod", *PACKS]
 
 def top_version():
   for l in open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8"):
-    m = re.match(r"^## (v\d+\.\d+\.\d+)\b", l)
+    m = re.match(r"^## (v\d+\.\d+\.\d+(?:\.\d+)?)\b", l)
     if m: return m.group(1)
   return "v0.0.0"
 
@@ -173,7 +173,7 @@ def upload_text(version, out):
 
 
 def pack(keys, version, out, game, build, log):
-  if not re.fullmatch(r"v\d+\.\d+\.\d+", version): raise RuntimeError(f"The version must look like v0.1.8, not '{version}'.")
+  if not re.fullmatch(r"v\d+\.\d+\.\d+(?:\.\d+)?", version): raise RuntimeError(f"The version must look like v0.1.8 or v0.1.8.1, not '{version}'.")
   os.makedirs(out, exist_ok=True)
   for k in keys:
     p = make_mod(version, out, build, log) if k == "mod" else make_pack(k, version, out, game, log)

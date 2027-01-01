@@ -50,7 +50,8 @@ struct OrphanMap {
     int32_t left = 0;
   };
   // the same effect as at the last look: same opcode and its time has not grown (the engine reuses freed memory)
-  static bool Same(int op0, int32_t left0, const StatusEffect& e) { return op0 == e.opcode && e.left <= left0 + 1; }
+  // but by what a pause or a menu took off the clock (back): every nameless Curse lost its icon as the options opened
+  static bool Same(int op0, int32_t left0, const StatusEffect& e, int64_t back) { return op0 == e.opcode && e.left <= left0 + 1 + back; }
   std::map<int32_t, Parent> recent;                      // creature -> last spell on its way
   std::map<int32_t, std::map<uint64_t, Parent>> given;   // creature -> effect key -> its parent
   std::map<int32_t, std::map<uint64_t, int64_t>> parented;  // creature -> its parented effects at the last look -> first seen
@@ -78,7 +79,7 @@ struct OrphanMap {
   // with no parented effect arriving, a new orphan takes the spell being cast (CGameSprite +0x47F8, engine::CurrentSpell).
   // fresh: it went off just now (the engine's "casts" line), so a second cast of the same spell counts from here.
   void NoteCast(const std::string& res, uint32_t flags, int64_t now, bool fresh = false) {
-    const int64_t since = fresh || res != cast.res || now < cast.since ? now : cast.since;
+    const int64_t since = fresh || res != cast.res || now + kPauseBackTicks < cast.since ? now : cast.since;
     cast = {res, 1, flags, now, since};
   }
 };
@@ -92,12 +93,13 @@ constexpr int64_t kPulseGapTicks = 15; // from a pulse's end to the next one (Gl
 inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t now, OrphanMap* m, bool hold = false) {
   const auto seen = m->parented.find(id);
   const auto last = m->looked.find(id);
-  const bool steady = last != m->looked.end() && now >= last->second;
   const int64_t last_look = last != m->looked.end() ? last->second : -1;
+  const bool steady = last != m->looked.end() && now + kPauseBackTicks >= last_look;  // further back: a game was loaded
+  const int64_t back = steady ? std::max<int64_t>(0, last_look - now) : 0;  // a pause takes a tick or two
   m->looked[id] = now;
   m->unnamed.clear();
   const bool looked = seen != m->parented.end() && steady;
-  const auto recently = [now](const OrphanMap::Parent& p) { return now >= p.seen && now - p.seen <= kOrphanWindowTicks; };
+  const auto recently = [now](const OrphanMap::Parent& p) { return now + kPauseBackTicks >= p.seen && now - p.seen <= kOrphanWindowTicks; };
   std::map<uint64_t, int64_t> keys;
   OrphanMap::Parent latest;
   for (const StatusEffect& e : *fx) {
@@ -125,7 +127,7 @@ inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t 
   const bool have_rec = rec != m->recent.end() && recently(rec->second);
   const bool have_cast = !m->cast.res.empty() && recently(m->cast);
   m->pulses.erase(std::remove_if(m->pulses.begin(), m->pulses.end(), [now](const OrphanMap::Pulse& p) {
-                    return now < p.last || now - p.last > kPulseMemoryTicks;
+                    return now + kPauseBackTicks < p.last || now - p.last > kPulseMemoryTicks;
                   }), m->pulses.end());
   const auto pulse_of = [&](const StatusEffect& e) -> OrphanMap::Pulse* {
     if (e.opcode < 0 || e.left > kPulseTicks) return nullptr;
@@ -142,7 +144,7 @@ inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t 
   for (const StatusEffect& e : *fx) {
     if (!e.timed || e.parent.empty() || !e.key || e.parent_type != 1 || IsPresentationOpcode(e.opcode)) continue;
     const auto was = named_before.find(e.key);
-    const bool same = was != named_before.end() && e.left <= was->second.second + 1;
+    const bool same = was != named_before.end() && e.left <= was->second.second + 1 + back;
     if (!same && !had_look) continue;  // the first look: how long it was is not known
     const int32_t length = same ? was->second.first : e.left;
     named[e.key] = {length, e.left};
@@ -155,10 +157,10 @@ inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t 
     bool arrived = false;
     if (had_look) {
       const auto was = old->second.find(e.key);
-      arrived = was == old->second.end() || !OrphanMap::Same(was->second.op, was->second.left, e);
+      arrived = was == old->second.end() || !OrphanMap::Same(was->second.op, was->second.left, e, back);
     }
     OrphanMap::Parent p;
-    if (it != mine.end() && OrphanMap::Same(it->second.op, it->second.left, e)) {
+    if (it != mine.end() && OrphanMap::Same(it->second.op, it->second.left, e, back)) {
       p = it->second;
     } else if (const OrphanMap::Pulse* pulse = arrived ? pulse_of(e) : nullptr) {
       p = pulse->parent;
@@ -184,7 +186,7 @@ inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t 
     e.orphan = true;
   }
   for (auto it = held.begin(); it != held.end();) {
-    if (now >= it->second.until || it->second.until - now > kPulseTicks + kPulseGapTicks) {  // over, or the clock went back
+    if (now >= it->second.until || it->second.until - now > kPulseTicks + kPulseGapTicks + kPauseBackTicks) {  // over, or the clock went back
       it = held.erase(it);
       continue;
     }
@@ -226,6 +228,8 @@ struct StatusSpans {
     bool own = false;  // a timed effect of its own of two rounds or more was there
   };
   std::map<std::pair<int32_t, std::string>, Span> spans;
+  // a pause takes a tick or two off the clock: that is no recast
+  static bool Recast(const Span& s, int32_t left) { return s.last_left < 0 || left > s.last_left + 1 + static_cast<int32_t>(kPauseBackTicks); }
 };
 
 constexpr uint32_t kHostileFlag = 0x400;
@@ -282,7 +286,7 @@ inline std::vector<StatusIcon> CollectStatus(int32_t id, const std::vector<Statu
     icon.debuff = (s.flags & kHostileFlag) != 0;
     if (spans) {
       auto& span = spans->spans[{id, s.res}];
-      if (span.last_left < 0 || s.left > span.last_left + 1) span.length = std::max<int32_t>(1, s.left);  // first / recast
+      if (StatusSpans::Recast(span, s.left)) span.length = std::max<int32_t>(1, s.left);  // first / recast
       span.last_left = s.left;
       icon.share = no_end ? 1.0 : std::clamp(double(s.left) / double(span.length), 0.0, 1.0);
     }

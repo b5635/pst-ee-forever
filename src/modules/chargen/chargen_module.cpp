@@ -44,6 +44,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/mp/mp_module.h"
 #include "modules/net/net_bus.h"
+#include "modules/tbc/round_rules.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -268,7 +269,7 @@ void Tick(uint64_t) {
     if (plat::TickMs() >= g.due) Spawn();
     return;
   }
-  if (now < g.since) {  // another game was loaded: its party is not the one we were adding to
+  if (tbc::ClockSaysLoaded(g.since, now)) {  // another game was loaded: its party is not the one we were adding to
     Log("chargen: %s: dropped, another game was loaded", g.name.c_str());
     g.last = "dropped";
     g.step = Step::Idle;
