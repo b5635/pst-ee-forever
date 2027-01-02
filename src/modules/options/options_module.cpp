@@ -282,7 +282,8 @@ void ProbeNeeds() {
   w.need[int(Need::Voice)] = AnyFile(g + L"\\override", L"VT", L".WAV");
   w.need[int(Need::HdAreas)] = AnyFile(hd, L"", L".TIS");
   w.need[int(Need::HdSprites)] = AnyFile(hd + L"\\sprites", L"", L".HDS");
-  w.need[int(Need::HdEffects)] = AnyFile(hd + L"\\effects", L"", L".HDS");
+  const auto fx = plat::FileNames(hd + L"\\effects", L"", L".HDS");
+  w.need[int(Need::HdEffects)] = std::any_of(fx.begin(), fx.end(), [](const std::wstring& n) { return !ShippedHdEffect(n); });
   w.need[int(Need::HdAnims)] = AnyFile(hd + L"\\anims", L"", L".HDS");
   w.need[int(Need::HdPortraits)] = AnyFile(hd + L"\\portraits", L"", L"");
   w.need[int(Need::LightingData)] = CountBakedAreas(g + L"\\pst_forever\\assets\\lighting") > 0;

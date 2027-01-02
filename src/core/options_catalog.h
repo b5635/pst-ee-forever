@@ -96,6 +96,12 @@ const char* BadgeText(Badge b);
 
 // What to tell the player when a feature's files are missing ("" for Need::None).
 const char* NeedNote(Need n);
+// A file of assets\hires\effects that comes with the mod itself (data/hires/effects: our own PF* effects), so it says nothing about
+// the HD effects download being there.
+template <class Name>
+bool ShippedHdEffect(const Name& file) {
+  return file.size() > 1 && (file[0] == 'P' || file[0] == 'p') && (file[1] == 'F' || file[1] == 'f');
+}
 
 // An option that does nothing while another one is off. Rows with the same id must all hold; `any` = one is enough.
 struct Dependency {

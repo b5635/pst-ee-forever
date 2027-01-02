@@ -2,6 +2,7 @@
 // The options window's catalog: every featured key exists in the shipped ini, nothing is claimed twice,
 // every category is real, tuning keys are numbers, and unclaimed keys fall to Advanced.
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -43,6 +44,17 @@ TEST_CASE("catalog: every ini id exists, none is claimed twice, categories exist
       CHECK_MSG(seen.insert(sk.id).second, sk.id);
     }
   }
+}
+
+TEST_CASE("catalog: every HD effect the mod ships is known as its own, the download's are not") {
+  int n = 0;
+  for (const auto& f : std::filesystem::directory_iterator(PSTF_SOURCE_DIR "/data/hires/effects")) {
+    CHECK_MSG(ShippedHdEffect(f.path().filename().string()), f.path().filename().string());
+    ++n;
+  }
+  CHECK(n > 0);
+  for (const char* s : {"SPMAGMIS.HDS", "SPBLOOD.HDS", "SPCHUNKS.HDS", "P"}) CHECK(!ShippedHdEffect(std::string(s)));
+  CHECK(ShippedHdEffect(std::wstring(L"pffireh.hds")));
 }
 
 TEST_CASE("catalog: tune keys are numbers and every feature switch is a switch or a number") {

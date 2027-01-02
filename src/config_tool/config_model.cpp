@@ -10,6 +10,7 @@
 
 #include "core/ini.h"
 #include "core/lua_locate.h"
+#include "core/options_catalog.h"
 #include "platform/files.h"
 
 namespace cfg {
@@ -309,13 +310,13 @@ std::string ShowValue(const Row& r, const std::string& v) {
 }
 
 // ---- install facts ----
-static int CountFiles(const std::wstring& pattern, int cap) {
+static int CountFiles(const std::wstring& pattern, int cap, bool (*skip)(const std::wstring&) = nullptr) {
   WIN32_FIND_DATAW fd;
   HANDLE h = FindFirstFileW(pattern.c_str(), &fd);
   if (h == INVALID_HANDLE_VALUE) return 0;
   int n = 0;
   do {
-    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ++n >= cap) break;
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(skip && skip(fd.cFileName)) && ++n >= cap) break;
   } while (FindNextFileW(h, &fd));
   FindClose(h);
   return n;
@@ -349,7 +350,7 @@ bool ProbeFiles() {
   const std::wstring hd = g_game + L"\\pst_forever\\assets\\hires";
   g_inst.hd_areas = CountFiles(hd + L"\\*.TIS", 5);
   g_inst.hd_sprites = CountFiles(hd + L"\\sprites\\*.HDS", 5);
-  g_inst.hd_effects = CountFiles(hd + L"\\effects\\*.HDS", 5);
+  g_inst.hd_effects = CountFiles(hd + L"\\effects\\*.HDS", 5, &ShippedHdEffect<std::wstring>);
   g_inst.hd_anims = CountFiles(hd + L"\\anims\\*.HDS", 5);
   g_inst.hd_portraits = CountFiles(hd + L"\\portraits\\*.*", 5);
   g_inst.voice_files = CountFiles(g_game + L"\\override\\VT*.WAV", 50);

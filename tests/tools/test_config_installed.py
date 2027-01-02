@@ -29,3 +29,14 @@ def test_downloads_added_after_the_first_run(tmp_path):
   assert installed(tmp_path) == {k: 1 for k in ("areas", "creatures", "effects", "animations", "portraits", "lighting", "voices")}
   (a / "hires" / "sprites" / "DWLKHLMB.HDS").unlink()  # and taken out again
   assert installed(tmp_path)["creatures"] == 0
+
+
+def test_the_mods_own_hd_effects_are_not_the_download(tmp_path):
+  (tmp_path / "Torment.exe").write_bytes(b"MZ")
+  fx = tmp_path / "pst_forever" / "assets" / "hires" / "effects"
+  fx.mkdir(parents=True)
+  for name in os.listdir(os.path.join(os.path.dirname(__file__), "..", "..", "data", "hires", "effects")):
+    (fx / name).write_bytes(b"x")
+  assert installed(tmp_path)["effects"] == 0
+  (fx / "SPMAGMIS.HDS").write_bytes(b"x")
+  assert installed(tmp_path)["effects"] == 1

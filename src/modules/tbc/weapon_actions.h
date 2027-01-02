@@ -118,6 +118,9 @@ constexpr bool ActResultNow(const ActRule& r, bool rolled_hit, bool blocked, Tak
   *out = !rolled_hit ? TakedownResult::Missed : blocked ? TakedownResult::Failed : TakedownResult::Success;
   return *out != TakedownResult::Success || !r.save;
 }
+// After a hit that allows a save: true = its picture shows now, on this PC (full size). False: the check that waits here shows it
+// once the save is known, or the target's own PC does (`mine` false: that one rolls the save, and its picture goes to everybody).
+constexpr bool StrikeShowsNow(bool save, bool mine, bool check_waits) { return save && mine && !check_waits; }
 constexpr int kFlurryThac0 = 2;  // every attack of a flurry's round, not only the first
 
 // --- who can do what --------------------------------------------------------------------------------------------

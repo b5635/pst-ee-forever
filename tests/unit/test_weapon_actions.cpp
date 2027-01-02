@@ -587,6 +587,13 @@ TEST_CASE("strike fx: a save that holds halves the burst, its sparks and the blo
   }
 }
 
+TEST_CASE("strike fx: one PC shows a hit with a save, the one that runs the target") {
+  CHECK(StrikeShowsNow(true, true, false));    // the engine refused the effect: no throw to wait for
+  CHECK(!StrikeShowsNow(true, true, true));    // the check shows it, full or half size
+  CHECK(!StrikeShowsNow(true, false, false));  // another PC's target: no check here, and that PC shows it
+  CHECK(!StrikeShowsNow(false, true, false));  // no save: shown as the blow landed
+}
+
 TEST_CASE("weapon actions: what the text over the target says as the blow is rolled") {
   using A = WeaponAct;
   TakedownResult t;

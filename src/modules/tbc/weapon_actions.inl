@@ -340,15 +340,24 @@ void OnWeaponAct(int32_t, NetReader& r) {
   const auto what = static_cast<ActMsg>(n.what);
   const auto act = static_cast<WeaponAct>(n.act);
   if (target == -1) return;
+  const ActRule& rule = *RuleOf(act);
   if (what == ActMsg::Mark) {
     g_act.marks.Set(target, act, std::clamp(n.value, 0, 20));
-    if (RuleOf(act)->bleed) ShowWound(target, n.value > 0);
+    if (rule.bleed) ShowWound(target, n.value > 0);
     return;
   }
-  if (!net::Mine(target) || !g.running) return;
+  if (!net::Mine(target)) return;
+  // The blow that ended the fight here: no save any more, its picture all the same (the attacker's PC leaves it to us).
+  const bool strikes = what == ActMsg::Lasting || (what == ActMsg::Hurt && act == WeaponAct::FireBlast);
+  if (!g.running) {
+    if (strikes && rule.save) ShowStrike(attacker, target, act);
+    return;
+  }
+  const size_t checks_before = g_act.checks.size();
   if (what == ActMsg::Blow) ExpectBlow(target, attacker, act, n.value);
   if (what == ActMsg::Hurt) Hurt(target, attacker, act, std::clamp(n.value, 0, 500), n.type & 0xFFFF0000u, n.type & 0x1F);
   if (what == ActMsg::Lasting) Lasting(target, attacker, act);
+  if (strikes && StrikeShowsNow(rule.save != 0, true, g_act.checks.size() != checks_before)) ShowStrike(attacker, target, act);
 }
 
 // engine::WeaponDamageFn: a blow is about to take its hit points.
@@ -461,8 +470,8 @@ void ActsTick() {
     if (l.act == WeaponAct::FireBlast) Hurt(l.target, l.attacker, l.act, RollDie(kFireBlastSides), kDamageFire, r.save);
     Lasting(l.target, l.attacker, l.act);
     // A hit with a save shows its effect when the throw is known (the check below); with no check (the engine refused
-    // the effect) it shows now, full size.
-    if (r.save && g_act.checks.size() == checks_before) ShowStrike(l.attacker, l.target, l.act);
+    // the effect) it shows now, full size. Another PC's target: that PC rolls the save and shows it (OnWeaponAct).
+    if (StrikeShowsNow(r.save != 0, net::Mine(l.target), g_act.checks.size() != checks_before)) ShowStrike(l.attacker, l.target, l.act);
   }
   for (auto it = g_act.checks.begin(); it != g_act.checks.end();) {
     if (--it->wait > 0) {

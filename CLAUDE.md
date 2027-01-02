@@ -1420,7 +1420,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PFFIREH/PFFIREL`, `PFELECH/PFELECL`, `PFCOLDH/PFCOLDL` and `PFACIDH` (acid has no lingering BAM;
   Icewind's own `ACIDH` means no Melf's Acid Arrow fallback is needed). The hit VVC is started by
   `CGameSprite::StartSpriteEffect` and anchored over its owner; HD `PF*.HDS` frames ship in the base mod
-  (`data/hires/effects`), and `data/vfxmod.tsv` has their per-frame light rows. Tool
+  (`data/hires/effects`; the options windows leave `PF*` out when they look for the HD effects download: `ShippedHdEffect`), and `data/vfxmod.tsv` has their per-frame light rows. Tool
   `tools/import_iwd_damage_hits.py`, doc `docs/IWD_DAMAGE_HITS.md`, test `tests\ingame\statusfx_iwd.lua`
   (and `effects_anchor.lua` for the z-order), probe `PSTF_StatusFxIwd()`.
   Nordom's bolts (`NDMAROE`) are solid: `data/vfxglow.tsv` glow 0 soften 0.
@@ -1501,7 +1501,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   little unique): table `kStrikeLooks` in `strike_fx.h` (pure; parts, colour, sparks per action), one quad per hit with the shader `engine/burst_shader.h`
   (`engine::DrawBursts`), sparks as soft strips, a light on the scene (`core/flash_lights.h`). `ShowStrike` -> `AddFx(Strike + act)`, sent to the other PCs like every Fx.
   A hit whose save holds (the lasting effect did not land) is shown at half size with half the sparks (`SavedStrikeLook`, `kStrikeSavedScale`; the same
-  for the blood/fire/fireball, `strength` 0.5; `ShowStrike` is called when the check resolves, `PSTF_WeaponActs` last number = such hits).
+  for the blood/fire/fireball, `strength` 0.5; `ShowStrike` is called when the check resolves, by the PC that runs the target
+  (`StrikeShowsNow`: that one rolls the save, and its Fx goes to everybody), `PSTF_WeaponActs` last number = such hits).
   Lacerate and Rend are OUR blood only (`g_spray_blood` -> `gore::Particles::Tear`), Flare and Fire Blast OUR fire (`g_show_fire` -> statusfx `Fx::Flare`/`Fx::Blast`,
   variants of `Fx::Burn`, which `HandleHits` leaves out while they burn): `core/hit_fx.h`; false = our burst instead (no blood in the body, module off). User's calls:
   no teeth or claws drawn, no painted cuts; Chomp bites with its sparks (`BiteSparks`), Nordom's shots fly as bolts (`kBoltLooks`, `ShowBolt` as the shot leaves). Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua` (full and saved). Probe `PSTF_StrikeFx(act, id[, from[, saved]])`. Probes `PSTF_WeaponActs([id[, reset]])`,
