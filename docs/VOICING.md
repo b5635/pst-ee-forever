@@ -10,7 +10,10 @@ redo. This is also a great example to see how it is built and what files is need
 
 ## What can be read aloud
 
-| Text | When it plays | Who speaks in PST Revoiced |
+Each character reads their own biography (Annah hers, the Nameless One his), and a narrator reads bestiary
+entries, item, spell and ability descriptions, and examine texts. A voice pack of your own can cast them differently.
+
+| Text | When it plays | Who speaks |
 |---|---|---|
 | Quests | when you pick a quest | the Nameless One |
 | Journal | when you click an entry or its speaker icon | the Nameless One |
@@ -75,7 +78,7 @@ python -I tools/voice_lines.py list lines.tsv
 | Column | What it is |
 |---|---|
 | `kind` | quest, journal, bestiary, item, spell, biography or examine |
-| `speaker` | who reads it in PST Revoiced; pick someone else if you like |
+| `speaker` | the default speaker above; pick someone else if you like |
 | `strref` | the text's number |
 | `file` | the sound file it plays |
 | `voiced` | whether your game already has that file |
