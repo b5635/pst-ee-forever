@@ -119,6 +119,20 @@
     });
   }
 
+  // More menu: close it when the click goes elsewhere or Escape is pressed.
+  var more = document.querySelector('header.site details.more');
+  if (more) {
+    document.addEventListener('click', function (e) {
+      if (more.hasAttribute('open') && !more.contains(e.target)) more.removeAttribute('open');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') more.removeAttribute('open');
+    });
+    more.querySelectorAll('.moremenu a').forEach(function (a) {
+      a.addEventListener('click', function () { more.removeAttribute('open'); });
+    });
+  }
+
   // Shorts: covers stay plain until clicked, then the player loads in place.
   document.addEventListener('click', function (e) {
     var s = e.target.closest ? e.target.closest('.short') : null;

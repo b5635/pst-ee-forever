@@ -111,7 +111,7 @@ your single-player saves somewhere else. Everyone needs the same version of the 
 To try it, open `pst_forever_config.exe`, go to the "Multiplayer (alpha test)" page, switch it on and start the game again.
 The menus, the lobby and the crash fixes started out as [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle.
 
-The whole story of how it works, from the lobby to shared turns, dice and making your own character, is on the website: [Multiplayer, in detail](https://b5635.github.io/pst-ee-forever/features.html#multiplayer).
+The whole story of how it works, from the lobby to shared turns, dice and making your own character, is on the website: [Multiplayer, in detail](https://b5635.github.io/pst-ee-forever/multiplayer.html). The maker has a page of its own: [Character creator](https://b5635.github.io/pst-ee-forever/character-creator.html).
 
 ### Dynamic lighting _(optional download)_
 

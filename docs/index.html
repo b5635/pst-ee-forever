@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planescape Torment Forever, an enhancement project for Planescape: Torment: Enhanced Edition</title>
-<meta name="description" content="Turn-based combat, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition. A native plugin on the unmodified game.">
+<meta name="description" content="Turn-based combat, a character creator, shared multiplayer, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition. A native plugin on the unmodified game.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
 <meta property="og:title" content="Planescape Torment Forever">
-<meta property="og:description" content="Turn-based combat, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition.">
+<meta property="og:description" content="Turn-based combat, a character creator, shared multiplayer, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition.">
 <meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
 <meta property="og:url" content="https://b5635.github.io/pst-ee-forever/">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,10 +27,20 @@
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
       <a href="features.html">Features</a>
+      <a href="character-creator.html">Character creator</a>
+      <a href="multiplayer.html">Multiplayer</a>
       <a href="compare.html">Compare</a>
-      <a href="hd.html">Behind the HD art</a>
+      <a href="hd.html">HD art</a>
       <a href="gameplay.html">Gameplay</a>
-      <a href="enemy-items.html">Enemy items</a>
+      <details class="more">
+        <summary>More ▾</summary>
+        <div class="moremenu">
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="weapon-actions.html">Weapon actions</a>
+          <a href="atmosphere.html">Atmosphere</a>
+          <a href="deaths.html">Deaths</a>
+        </div>
+      </details>
       <a href="#download">Download</a>
     </nav>
   </div>
@@ -320,13 +330,21 @@
         <li><b>Locks:</b> the same dice for picking and bashing.</li>
       </ul>
       <ul>
-        <li><b>9-member party:</b> the Nameless One, all seven companions and a character of your own.</li>
-        <li><b>Multiplayer (alpha test):</b> bring a friend along through Sigil. Off by default and still rough. <a href="features.html#multiplayer">How it works, in detail</a></li>
+        <li><b>9-member party:</b> the Nameless One, all seven companions and <a href="character-creator.html">a character you make</a>.</li>
+        <li><b>Multiplayer (alpha test):</b> host a game and have a friend play a companion or their own character. <a href="multiplayer.html">How it works</a></li>
         <li><b>Read-aloud text:</b> journal, bestiary, items and spells, with PST Revoiced EE installed.</li>
         <li><b>Small things:</b> WASD scrolling, 64 sounds at once instead of 12, and big spells that don't hide the interface.</li>
       </ul>
     </div>
     <p class="more"><a href="features.html#dialogue">Dialogue odds, lock odds and the rest</a></p>
+    <h3 id="new-pages">New pages</h3>
+    <div class="explore">
+      <a href="character-creator.html"><b>Character creator</b><span>Eight models, four classes, and the rolls, spells and looks that make a third-level character.</span></a>
+      <a href="multiplayer.html"><b>Multiplayer (alpha test)</b><span>Hosting, joining, shared turns and the Players screen.</span></a>
+      <a href="weapon-actions.html"><b>Weapon actions</b><span>The two special attacks each weapon brings, and what each one rolls.</span></a>
+      <a href="atmosphere.html"><b>Atmosphere</b><span>Ground fog, rain, dust, embers and light that fills the fog.</span></a>
+      <a href="deaths.html"><b>Deaths</b><span>Gibs, petrification and deaths by cold, fire, lightning and acid.</span></a>
+    </div>
   </div>
 </section>
 
@@ -344,7 +362,7 @@
       </div>
       <div class="darrow">▼</div>
       <div class="drow">
-        <div class="dbox"><b>modules</b><span>turn-based combat · lighting · HD art · smooth motion · 9-member party · gore · dialogue rolls · voice-over</span></div>
+        <div class="dbox"><b>modules</b><span>turn-based combat · weapon actions · lighting · atmosphere · HD art · smooth motion · 9-member party · gore · deaths · dialogue rolls · voice-over · multiplayer</span></div>
       </div>
     </div>
     <p class="more"><a href="https://github.com/b5635/pst-ee-forever">Source, tests and docs on GitHub</a></p>
@@ -428,6 +446,7 @@
         <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
         <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
         <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
+        <li>Diablo II: Resurrected by Blizzard: source art for the character models, not in a release zip</li>
         <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
         <li>Beamdog &amp; Black Isle: the game</li>
       </ul>
