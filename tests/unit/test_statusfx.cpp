@@ -621,6 +621,17 @@ TEST_CASE("statusfx: hit power: under 5 minor, 10 medium, 20 or more a lot") {
   for (int i = 1; i < 20; ++i) CHECK(DamagePower(i) < DamagePower(i + 1));
 }
 
+TEST_CASE("statusfx: a fire hit at half strength has half the power and half the size") {
+  for (float base : {1.0f, 1.5f}) {
+    float power = 0, size = 0;
+    HitStrength(base, 1.0f, &power, &size);
+    CHECK(Near(power, base) && Near(size, 1.0f));
+    HitStrength(base, 0.5f, &power, &size);
+    CHECK(Near(power, base * 0.5f));
+    CHECK(Near(PowerSize(power) * size, PowerSize(base) * 0.5f));
+  }
+}
+
 TEST_CASE("statusfx: damage that comes together adds up; a much heavier sum bursts again") {
   System s;
   HitThrottle t;

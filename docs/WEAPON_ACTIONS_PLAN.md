@@ -71,11 +71,13 @@ Install the branch's build, start with `[gameplay] weapon_actions=1`. The log to
 | `tools\scenario.ps1 -Id S192` | The Nameless One with an axe, hammer, club, dagger and knuckles, each action once | ends with `ok` |
 | `tools\scenario.ps1 -Id S192b` | Both AIs choose by themselves | ends with `ok`, `AI ... weighs` lines read sensibly |
 | `tools\scenario.ps1 -Id S192c` | Vargouilles and a wererat: which action, and uses by hit points | ends with `ok` |
+| `tools\scenario.ps1 -Id S192e` | Lacerate on a thug whose save vs death succeeds: no wound, no icon, the half-size hit effect | ends with `ok` |
 | All three again with `tools\with_ini.ps1 -Set 'gameplay.weapon_actions=0'` | The checks notice when it is off | all fail |
 | `tbc_moves.lua`, `tbc_moves2.lua`, `tbc_guard.lua` (run lines in their headers) | Trip, Knockdown, Block and attacks of opportunity still work: they share the changed hit filter | end with `ok` |
 | S189, S189b | Ghouls still paralyze: same swing hook | end with `ok` |
 
-They have all run in the game (2026-12-31, S192, S192b, S192c, S192d, `tools\weapon_uses.ps1`). If one fails, first check the scenario itself.
+They have all run in the game (2026-12-31, S192, S192b, S192c, S192d, `tools\weapon_uses.ps1`; 2027-01-01, S192e and
+`tests\ingame\strike_look.lua` with the full and saved looks). If one fails, first check the scenario itself.
 
 ### Step 2: the parts most likely to be wrong
 
@@ -148,6 +150,9 @@ on `Fx::Burn`). On a body without blood, or with those effects switched off, a b
 usual burning is left out, so there is one fire and not two.
 
 Shape, colour, size and sparks are one row each in `kStrikeLooks` (`src/modules/tbc/strike_fx.h`). They show only while weapon actions are on.
+When the blow hits but the saving throw succeeds and the lasting effect is not applied, the same hit is shown at half size with half the sparks
+(`SavedStrikeLook`, `kStrikeSavedScale`), and the blood, fire and fireball are called with `strength` 0.5; the hit effect is shown when the save
+result is known (`weapon_actions.inl` ActCheck), not at the swing. This covers Lacerate, Concussive Blow, Sunder Armor, Flare and Fire Blast.
 
 ## 4. What is left
 

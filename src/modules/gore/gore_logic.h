@@ -118,8 +118,9 @@ class Particles {
 
   void Hit(const HitEvent& e);
   // Wounds torn open (Lacerate, Rend): one cut throws a curved sheet of drops that whips round with the blade, several one long jet
-  // each, one after the other. e.dir as for Hit; only for what bleeds.
-  void Tear(const HitEvent& e, int cuts);
+  // each, one after the other. e.dir as for Hit; only for what bleeds. `strength` scales the spray's size and number of drops
+  // (1 = full, 0.5 = the save held).
+  void Tear(const HitEvent& e, int cuts, float strength = 1.0f);
   // One drop running off a wounded body: from `height` px above the feet (x, y), straight down, a small
   // stain where it lands. `owner` anchors the drop's occlusion to the bleeding creature.
   void Drip(float x, float y, float height, int32_t owner = -1);

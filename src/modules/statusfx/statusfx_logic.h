@@ -8,6 +8,7 @@
 // colour glows of timed spells (taunt, ...) run for a moment and stop.
 // Presentation only: states, effects, saves and scripts stay the engine's. Pure logic (no engine).
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -144,6 +145,7 @@ struct Instance {
   float acc[6] = {};    // emitter accumulators
   bool fired = false;   // one-shot parts done (detonations)
   float power = 1.0f;   // damage hits: more and bigger particles for a heavier hit (DamagePower)
+  float size = 1.0f;    // hit visuals: an extra size factor for the particles (a save that held shows it smaller)
   int amount = 0;       // damage hits: the HP behind it (hits that came together add up)
   float burst = 0;      // the power its one-shot burst went off with
 };
@@ -200,7 +202,7 @@ class System {
   std::vector<Instance> inst;
   std::vector<Particle> p;
 
-  void Start(Fx fx, int32_t owner, float power = 1.0f);
+  void Start(Fx fx, int32_t owner, float power = 1.0f, float size = 1.0f);
   void Stop(Fx fx, int32_t owner);           // a loop stops emitting; its particles finish
   bool Active(Fx fx, int32_t owner) const;   // emitting (not stopping)
   int Count(int32_t owner) const;            // particles of that owner
@@ -267,6 +269,13 @@ bool IsDamageFx(Fx f);
 float DamagePower(int amount);
 // Size of a hit effect of that power (medium = 1).
 inline float PowerSize(float power) { return 0.55f + 0.45f * power; }
+// A hit at `strength` of the common one (1 = full, 0.5 = the save held): its power (fewer particles, a dimmer light)
+// and the extra size factor that keeps the drawn growth at PowerSize(base) * strength.
+inline void HitStrength(float base, float strength, float* power, float* size) {
+  const float s = std::clamp(strength, 0.05f, 4.0f);
+  *power = base * s;
+  *size = PowerSize(base) * s / PowerSize(*power);
+}
 
 // The Icewind Dale hit art (data/override: PFFIREH.VVC etc., copied from DMGTYPES rows by
 // tools/import_iwd_damage_hits.py): the hit VVC, the lingering BAM, the hit WAV and the CGameSprite effect.

@@ -317,10 +317,10 @@ void OnTrip(int32_t, NetReader& r) {
 }
 
 // --- what the player sees and hears ---
-void SendFx(State::FxKind kind, int32_t id, int x, int y) {
+void SendFx(State::FxKind kind, int32_t id, int x, int y, bool saved) {
   if (!net::Online() || g.net.showing) return;
   NetFx f;
-  f.kind = static_cast<uint32_t>(kind), f.x = x, f.y = y;
+  f.kind = static_cast<uint32_t>(kind), f.x = x, f.y = y, f.saved = saved;
   if (id != -1) f.id = net::IdOf(id);
   net::Send(f.Pack());
 }
@@ -330,7 +330,7 @@ void OnFx(int32_t, NetReader& r) {
   const int32_t id = f.id.object == -1 ? -1 : net::Local(f.id);
   if (f.id.object != -1 && id == -1) return;
   g.net.showing = true;
-  AddFx(static_cast<State::FxKind>(f.kind), id, f.x, f.y);
+  AddFx(static_cast<State::FxKind>(f.kind), id, f.x, f.y, f.saved);
   g.net.showing = false;
 }
 void SendShot(int32_t actor, int32_t target, int x, int y) {

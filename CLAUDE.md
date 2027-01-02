@@ -1486,11 +1486,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Looks of the hits (the user's wish: after BG3's weapon attacks, blue for THAC0/AC penalties, sparks for the others, our blood for the bleeds, each of the 13 a
   little unique): table `kStrikeLooks` in `strike_fx.h` (pure; parts, colour, sparks per action), one quad per hit with the shader `engine/burst_shader.h`
   (`engine::DrawBursts`), sparks as soft strips, a light on the scene (`core/flash_lights.h`). `ShowStrike` -> `AddFx(Strike + act)`, sent to the other PCs like every Fx.
+  A hit whose save holds (the lasting effect did not land) is shown at half size with half the sparks (`SavedStrikeLook`, `kStrikeSavedScale`; the same
+  for the blood/fire/fireball, `strength` 0.5; `ShowStrike` is called when the check resolves, `PSTF_WeaponActs` last number = such hits).
   Lacerate and Rend are OUR blood only (`g_spray_blood` -> `gore::Particles::Tear`), Flare and Fire Blast OUR fire (`g_show_fire` -> statusfx `Fx::Flare`/`Fx::Blast`,
   variants of `Fx::Burn`, which `HandleHits` leaves out while they burn): `core/hit_fx.h`; false = our burst instead (no blood in the body, module off). User's calls:
-  no teeth or claws drawn, no painted cuts; Chomp bites with its sparks (`BiteSparks`), Nordom's shots fly as bolts (`kBoltLooks`, `ShowBolt` as the shot leaves). Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
+  no teeth or claws drawn, no painted cuts; Chomp bites with its sparks (`BiteSparks`), Nordom's shots fly as bolts (`kBoltLooks`, `ShowBolt` as the shot leaves). Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua` (full and saved). Probe `PSTF_StrikeFx(act, id[, from[, saved]])`. Probes `PSTF_WeaponActs([id[, reset]])`,
   `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`, `PSTF_ActSounds()` -> "PFSNDCLV:asked:heard;.." (heard = the mixer started it and it plays; combat.log `SOUND`); combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
-  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), S192c (creatures), S192d (Ignus, Morte, Nordom). `tools\weapon_uses.ps1`: hotbar before a
+  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), S192c (creatures), S192d (Ignus, Morte, Nordom), S192e (a save that holds). `tools\weapon_uses.ps1`: hotbar before a
   fight, uses through save, load, waiting and rest. Out of a fight the BG3 bar shows maneuvers and actions greyed out (`PSTF_MovesNow`, `BarOwner`: the one selected).
   Engine sounds: the wind-up `PFSNDTRP` is loudest as the blow lands, so the action's own sound stops it (`EndsWindup`, `engine::StopCopies`).
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):

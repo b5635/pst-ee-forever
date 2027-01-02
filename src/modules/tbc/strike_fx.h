@@ -89,6 +89,16 @@ inline StrikeBurst BurstOf(const StrikeLook& l, double ms, uint32_t seed, float 
 inline float StrikeScale(int height) { return std::clamp(static_cast<float>(height) / 70.0f, 0.65f, 1.7f); }
 inline float StrikeLift(int height) { return std::clamp(static_cast<float>(height) * 0.60f, 14.0f, 110.0f); }
 
+// A hit whose save holds (the lasting effect was not applied): the same look at half size with half the sparks, so the
+// throw's success still reads in the picture (the user's wish).
+inline constexpr float kStrikeSavedScale = 0.5f;
+inline StrikeLook SavedStrikeLook(const StrikeLook& l) {
+  StrikeLook s = l;
+  s.radius *= kStrikeSavedScale;
+  s.sparks = std::max(1, (l.sparks + 1) / 2);
+  return s;
+}
+
 // The blow's angle on the screen (y down) from its attacker's feet; nobody known: from the left.
 inline float StrikeAngle(double x, double y, double ax, double ay) {
   return ax == 0 && ay == 0 ? 0.0f : static_cast<float>(std::atan2(y - ay, x - ax));

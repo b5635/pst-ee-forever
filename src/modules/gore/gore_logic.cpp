@@ -463,24 +463,26 @@ void Particles::Hit(const HitEvent& e) {
   }
 }
 
-void Particles::Tear(const HitEvent& e, int cuts) {
+void Particles::Tear(const HitEvent& e, int cuts, float strength) {
   if (!Bleeds(e.mat)) return;
+  const float S = std::clamp(strength, 0.05f, 4.0f);
+  const auto count = [&](int n) { return std::max(1, static_cast<int>(std::lround(float(n) * S))); };
   const float dir = e.dir >= 0 ? e.dir : rng.Range(0.0f, 2.0f * kPi);
   // A drop from `from` px along the cut and `up` px over its middle, thrown the way `ang` at `speed` along the floor.
   const auto drop = [&](float from, float up, float ang, float speed, float vz, float size, float wait) {
     if (!Room()) return;
     Particle q;
     q.kind = Kind::Blood;
-    q.x = e.x + std::cos(dir) * from + rng.Range(-1.0f, 1.0f);
-    q.y = e.y + std::sin(dir) * from * 0.6f + rng.Range(-1.0f, 1.0f);
-    q.z = std::max(4.0f, e.height + up);
-    q.vx = std::cos(ang) * speed;
-    q.vy = std::sin(ang) * speed * 0.6f;
-    q.vz = vz;
+    q.x = e.x + std::cos(dir) * from * S + rng.Range(-1.0f, 1.0f);
+    q.y = e.y + std::sin(dir) * from * 0.6f * S + rng.Range(-1.0f, 1.0f);
+    q.z = std::max(4.0f, e.height + up * S);
+    q.vx = std::cos(ang) * speed * S;
+    q.vy = std::sin(ang) * speed * 0.6f * S;
+    q.vz = vz * S;
     q.life = 4.0f;  // until it lands
     q.owner = e.owner;
     q.seed = rng.Next();
-    q.size = size;
+    q.size = size * S;
     q.wait = wait;
     q.r = rng.Range(0.42f, 0.6f), q.g = rng.Range(0.0f, 0.04f), q.b = rng.Range(0.01f, 0.04f);  // Hit's red
     q.a = 0.95f;
@@ -490,10 +492,10 @@ void Particles::Tear(const HitEvent& e, int cuts) {
     if (!Room()) return;
     Particle q;
     q.kind = Kind::Dust;
-    q.x = e.x + rng.Range(-5.0f, 5.0f), q.y = e.y, q.z = e.height + up;
-    q.vx = std::cos(dir) * 30.0f, q.vy = std::sin(dir) * 18.0f;
+    q.x = e.x + rng.Range(-5.0f, 5.0f) * S, q.y = e.y, q.z = e.height + up * S;
+    q.vx = std::cos(dir) * 30.0f * S, q.vy = std::sin(dir) * 18.0f * S;
     q.life = rng.Range(0.35f, 0.55f);
-    q.size = rng.Range(3.5f, 5.5f);
+    q.size = rng.Range(3.5f, 5.5f) * S;
     q.wait = wait;
     q.owner = e.owner;
     q.r = 0.5f, q.g = q.b = 0.03f, q.a = 0.42f;
@@ -504,25 +506,28 @@ void Particles::Tear(const HitEvent& e, int cuts) {
     // one before, that bend over as they fall.
     for (int ribbon = 0; ribbon < 3; ++ribbon) {
       const int n = 46 - 10 * ribbon;
+      const int shown = count(n);
       const float slow = 1.0f - 0.24f * float(ribbon);
-      for (int i = 0; i < n; ++i) {
-        const float s = (float(i) + rng.Next() * 0.8f) / float(n);
+      for (int i = 0; i < shown; ++i) {
+        const float s = (float(i) + rng.Next() * 0.8f) / float(shown);
         const float ang = dir + (s - 0.55f) * 1.5f, speed = (70.0f + 175.0f * std::sin(kPi * (0.15f + 0.75f * s))) * slow;
         drop((s - 0.5f) * 20.0f, (s - 0.5f) * 30.0f, ang + rng.Range(-0.03f, 0.03f), speed * (1.05f - 0.32f * rng.Next() * rng.Next()),
              (25.0f + 190.0f * s) * slow * rng.Range(0.88f, 1.08f), rng.Range(0.4f, 1.05f) * (1.15f - 0.55f * s), 0.10f * s + 0.02f * float(ribbon));
       }
     }
-    for (int i = 0; i < 26; ++i) {  // fine specks ahead of it
+    const int specks = count(26);
+    for (int i = 0; i < specks; ++i) {  // fine specks ahead of it
       const float s = rng.Next();
       drop((s - 0.5f) * 20.0f, (s - 0.5f) * 30.0f, dir + (s - 0.55f) * 1.7f, rng.Range(170.0f, 330.0f), 40.0f + 200.0f * s, rng.Range(0.16f, 0.34f), 0.10f * s);
     }
-    for (int i = 0; i < 4; ++i) mist(float(i - 2) * 7.0f, 0.03f * float(i));
+    const int mists = count(4);
+    for (int i = 0; i < mists; ++i) mist(float(i - 2) * 7.0f, 0.03f * float(i));
   } else {
     for (int c = 0; c < cuts; ++c) {
       const float off = float(c) - 0.5f * float(cuts - 1), wait = 0.08f * float(c);
       const float ang = dir + off * 0.55f, reach = 1.0f - 0.10f * std::fabs(off);
       for (int spurt = 0; spurt < 2; ++spurt) {  // a long jet, then a weaker one as the heart beats
-        const int n = spurt ? 12 : 26;
+        const int n = count(spurt ? 12 : 26);
         const float k = spurt ? 0.55f : 1.0f;
         for (int i = 0; i < n; ++i) {
           const float s = (float(i) + rng.Next()) / float(n);
@@ -530,12 +535,14 @@ void Particles::Tear(const HitEvent& e, int cuts) {
                rng.Range(0.6f, 1.1f) * (1.0f - 0.5f * s), wait + 0.26f * float(spurt) + 0.05f * (1.0f - s));
         }
       }
-      for (int i = 0; i < 8; ++i)
+      const int loose = count(8);
+      for (int i = 0; i < loose; ++i)
         drop(off * 4.0f, off * -9.0f, ang + rng.Range(-0.3f, 0.3f), rng.Range(120.0f, 280.0f), rng.Range(30.0f, 170.0f), rng.Range(0.16f, 0.32f), wait);
       mist(off * -9.0f, wait);
     }
   }
-  for (int i = 0; i < 12; ++i)  // the rest runs down
+  const int rest = count(12);
+  for (int i = 0; i < rest; ++i)  // the rest runs down
     drop(rng.Range(-6.0f, 6.0f), rng.Range(-10.0f, 4.0f), dir, rng.Range(0.0f, 28.0f), rng.Range(-20.0f, 20.0f), rng.Range(0.5f, 1.1f), rng.Range(0.05f, 0.4f));
 }
 

@@ -194,8 +194,8 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   g_last_material = MaterialName(e.mat);
 }
 
-// core/hit_fx.h: Lacerate and Rend tear a wound open.
-bool SprayBlood(int32_t id, float angle, int cuts) {
+// core/hit_fx.h: Lacerate and Rend tear a wound open. `strength` scales the spray when the save held.
+bool SprayBlood(int32_t id, float angle, int cuts, float strength) {
   engine::SpriteInfo sp;
   if (!g_on || !g_set.custom_blood || !engine::GetSprite(id, &sp)) return false;
   HitEvent e;
@@ -206,7 +206,7 @@ bool SprayBlood(int32_t id, float angle, int cuts) {
   e.severity = 3;
   e.dir = angle < 0 ? angle + 6.2831853f : angle;  // below 0 = any way
   e.owner = id;
-  g_ps.Tear(e, cuts);
+  g_ps.Tear(e, cuts, strength);
   ++g_hits;
   return true;
 }

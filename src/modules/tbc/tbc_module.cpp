@@ -580,6 +580,7 @@ struct State : Turn {
     int ax = 0, ay = 0;  // Sparks, Strike: where the blow came from (its attacker's feet; 0,0 = not known)
     int height = 0;      // Strike: the creature's, px on screen
     bool elsewhere = false;  // Strike: the gore or the statusfx module shows it
+    bool saved = false;      // Strike: the save held, the lasting effect did not land: half size, half the sparks
   };
   std::vector<Fx> fx;
   uint32_t rng = 0x2545F491u;
@@ -2418,7 +2419,7 @@ uint32_t Rand() {
 int D20() { return static_cast<int>(Rand() % 20) + 1; }
 void SendSound(const std::string& res);  // to the other PCs of a multiplayer game (tbc_net.inl)
 void SendText(int32_t id, CtKind kind, const CtSeg& s);
-void SendFx(State::FxKind kind, int32_t id, int x, int y);
+void SendFx(State::FxKind kind, int32_t id, int x, int y, bool saved);
 void SendRoll(const engine::RollEvent& e, bool quiet);
 void AskReaction(int32_t reactor, int32_t mover, bool fudge);
 bool WaitReaction();
@@ -2595,34 +2596,36 @@ bool KnownFx(uint32_t k) {
 void StartStrike(State::Fx* f, const StrikeLook& l) {
   f->height = engine::SpriteTextHeight(f->id);
   if (f->height <= 0) f->height = 70;
-  if (l.by == StrikeBy::Blood) f->elsewhere = g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay), StrikeCuts(l));
-  if (l.by == StrikeBy::Fire) f->elsewhere = g_show_fire && g_show_fire(f->id, l.act == WeaponAct::FireBlast);
+  const float strength = f->saved ? kStrikeSavedScale : 1.0f;
+  if (l.by == StrikeBy::Blood)
+    f->elsewhere = g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay), StrikeCuts(l), strength);
+  if (l.by == StrikeBy::Fire) f->elsewhere = g_show_fire && g_show_fire(f->id, l.act == WeaponAct::FireBlast, strength);
   if (f->elsewhere) return;
   const StrikeTone& tone = *l.tone;
   FlashLight light;
   light.x = static_cast<float>(f->x), light.y = static_cast<float>(f->y), light.z = StrikeLift(f->height);
-  light.radius = 2.4f * l.radius * StrikeScale(f->height);
+  light.radius = 2.4f * l.radius * StrikeScale(f->height) * strength;
   light.r = tone.glow[0] * 0.8f, light.g = tone.glow[1] * 0.8f, light.b = tone.glow[2] * 0.8f;
   light.t0 = static_cast<double>(plat::TickMs()) / 1000.0;
   light.attack = 0.03f, light.decay = l.ms / 1000.0f * 0.8f;
   PushFlash(light);
 }
 // id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks, Strike: the attacker).
-void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
-  SendFx(kind, id, x, y);
+void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0, bool saved = false) {
+  SendFx(kind, id, x, y, saved);
   engine::SpriteInfo o;
   const int ax = x, ay = y;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
-  g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
+  g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0, 0, false, saved});
   if (const StrikeLook* l = id == -1 ? nullptr : StrikeOf(kind)) StartStrike(&g.fx.back(), *l);
   else if (id != -1 && BoltOf(kind)) g.fx.back().height = std::max(engine::SpriteTextHeight(id), 1);
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
 }
-// The hit of a weapon action on `target`, seen on every PC.
-void ShowStrike(int32_t attacker, int32_t target, WeaponAct a) {
+// The hit of a weapon action on `target`, seen on every PC. `saved`: the save held (half size, fewer sparks).
+void ShowStrike(int32_t attacker, int32_t target, WeaponAct a, bool saved = false) {
   engine::SpriteInfo at;
-  if (engine::GetSprite(attacker, &at)) AddFx(StrikeKind(a), target, at.x, at.y);
-  else AddFx(StrikeKind(a), target);
+  if (engine::GetSprite(attacker, &at)) AddFx(StrikeKind(a), target, at.x, at.y, saved);
+  else AddFx(StrikeKind(a), target, 0, 0, saved);
 }
 // Nordom's shot leaves for `target`, hit or miss.
 void ShowBolt(int32_t attacker, int32_t target, WeaponAct a) {
@@ -3118,12 +3121,12 @@ void ManeuverFightEnd() {
   g.stance.clear();
   g.trips.clear();
   g.trip_checks.clear();
+  g.fx.clear();  // before ActFightEnd: a hit still waiting for its save may show its one effect
   ActFightEnd();
   g.trip_pace.Stop();
   if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);  // a reaction cut short
   g.aoo = Reaction{};
   g.aoo_queue.clear();
-  g.fx.clear();
   for (auto& kv : g.guards)
     if (kv.second.On()) StandFromGuard(kv.first);
   g.guards.clear();
@@ -4438,24 +4441,26 @@ void DrawGlows(const std::vector<Glow>& glows, const std::vector<GlowOwner>& own
       engine::DrawWorldLine(static_cast<int>(q.x1), static_cast<int>(q.y1), static_cast<int>(q.x2), static_cast<int>(q.y2),
                             Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
 }
-// A weapon action's hit at x,y (the creature's feet now): its burst, and its sparks among the glows.
+// A weapon action's hit at x,y (the creature's feet now): its burst, and its sparks among the glows. A save that held
+// keeps the look at half size with half the sparks.
 void StrikeFx(const State::Fx& f, const StrikeLook& l, double ms, int x, int y, std::vector<engine::Burst>* bursts, std::vector<Glow>* glows) {
-  const float scale = StrikeScale(f.height), angle = StrikeAngle(f.x, f.y, f.ax, f.ay);
-  const StrikeTone& tone = *l.tone;
+  const StrikeLook view = f.saved ? SavedStrikeLook(l) : l;
+  const float scale = StrikeScale(f.height) * (f.saved ? kStrikeSavedScale : 1.0f), angle = StrikeAngle(f.x, f.y, f.ax, f.ay);
+  const StrikeTone& tone = *view.tone;
   float dx, dy;
-  StrikeOffset(l.act, f.seed, scale, &dx, &dy);
+  StrikeOffset(view.act, f.seed, scale, &dx, &dy);
   const float cx = static_cast<float>(x) + dx, cy = static_cast<float>(y) - StrikeLift(f.height) + dy;
-  if (const double at = BurstMs(l, ms); at >= 0 && at < l.ms) {
-    const StrikeBurst s = BurstOf(l, at, f.seed, angle);
+  if (const double at = BurstMs(view, ms); at >= 0 && at < view.ms) {
+    const StrikeBurst s = BurstOf(view, at, f.seed, angle);
     engine::Burst b{};
-    b.x = cx, b.y = cy, b.radius = l.radius * scale;
+    b.x = cx, b.y = cy, b.radius = view.radius * scale;
     std::copy(s.a, s.a + 4, b.a), std::copy(s.b, s.b + 4, b.b), std::copy(s.c, s.c + 4, b.c), std::copy(s.t, s.t + 4, b.t);
     std::copy(tone.hot, tone.hot + 3, b.hot), std::copy(tone.glow, tone.glow + 3, b.glow), std::copy(tone.deep, tone.deep + 3, b.deep);
     b.slot = engine::CreatureDrawSlot(f.id);
     b.feet_x = static_cast<float>(x), b.feet_y = static_cast<float>(y);
     bursts->push_back(b);
   }
-  StrikeSparks(l, tone, f.seed, ms, cx, cy, angle, scale, glows);
+  StrikeSparks(view, tone, f.seed, ms, cx, cy, angle, scale, glows);
 }
 void DrawManeuverFx() {
   const uint32_t now = plat::Ticks32();

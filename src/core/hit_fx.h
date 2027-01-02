@@ -6,11 +6,12 @@
 
 namespace pstf {
 
-// Blood out of `cuts` wounds, thrown the way `angle` (radians, screen: 0 = right, pi/2 = down) points. Set by modules/gore. false also
-// for a body that has none (bone, stone, metal, spirits).
-inline bool (*g_spray_blood)(int32_t id, float angle, int cuts) = nullptr;
-// Fire on a creature: blast = a fireball bursts on it, else flames flare up its body. Set by modules/statusfx.
-inline bool (*g_show_fire)(int32_t id, bool blast) = nullptr;
+// Blood out of `cuts` wounds, thrown the way `angle` (radians, screen: 0 = right, pi/2 = down) points. `strength` scales the
+// spray (1 = full, 0.5 = the save held and the effect did not land). Set by modules/gore. false also for a body that has none
+// (bone, stone, metal, spirits).
+inline bool (*g_spray_blood)(int32_t id, float angle, int cuts, float strength) = nullptr;
+// Fire on a creature: blast = a fireball bursts on it, else flames flare up its body. `strength` as above. Set by modules/statusfx.
+inline bool (*g_show_fire)(int32_t id, bool blast, float strength) = nullptr;
 // A creature that is dying right now does not bleed as usual: stone, ice, char, or torn to pieces (the pieces bleed). Set by
 // modules/deaths, asked by modules/gore for the blood of the death.
 inline bool (*g_bloodless_death)(int32_t id) = nullptr;

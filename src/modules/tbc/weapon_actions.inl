@@ -28,6 +28,7 @@ struct ActCheck {  // a lasting effect that waits for its save
 };
 struct ActStats {  // PSTF_WeaponActs, since install
   int armed = 0, swings = 0, hits = 0, others = 0, other_hits = 0, blows = 0, effects = 0, saved = 0, bleeds = 0, ai = 0, rests = 0;
+  int half = 0;  // hit effects shown at half size (the save held)
 };
 struct ActState {
   bool on = false;       // [gameplay] weapon_actions
@@ -410,7 +411,7 @@ void SettleAct(int32_t attacker, int32_t target, const engine::HitRoll& roll, bo
   if (ActResultNow(*r, roll.hit, roll.hit && !hit, &said) && !(hit && roll.ranged)) SayActResult(attacker, target, a, said);
   if (hit && !roll.ranged) {
     if (*r->land) QueueSound(r->land);
-    ShowStrike(attacker, target, a);
+    if (!r->save) ShowStrike(attacker, target, a);  // with a save, ActsTick shows it once the throw is known
   }
   if (hit && (r->halves || a == WeaponAct::MightyStrike || a == WeaponAct::Chomp))
     ExpectBlow(target, attacker, a, a == WeaponAct::MightyStrike ? RollBlow(BlowOf(attacker), roll.crit, &RollDie) : a == WeaponAct::Chomp ? RollDie(kChompSides) : 0);
@@ -451,13 +452,17 @@ void ActsTick() {
     const ActRule& r = *RuleOf(l.act);
     if (l.hit && l.ranged) {
       if (*r.land) QueueSound(r.land);
-      ShowStrike(l.attacker, l.target, l.act);
+      if (!r.save) ShowStrike(l.attacker, l.target, l.act);
       if (!r.save) SayActResult(l.attacker, l.target, l.act, TakedownResult::Success);  // the shot is there
     }
     for (int32_t id : l.others) StrikeOther(l, r, id);
     if (!l.hit) continue;
+    const size_t checks_before = g_act.checks.size();
     if (l.act == WeaponAct::FireBlast) Hurt(l.target, l.attacker, l.act, RollDie(kFireBlastSides), kDamageFire, r.save);
     Lasting(l.target, l.attacker, l.act);
+    // A hit with a save shows its effect when the throw is known (the check below); with no check (the engine refused
+    // the effect) it shows now, full size.
+    if (r.save && g_act.checks.size() == checks_before) ShowStrike(l.attacker, l.target, l.act);
   }
   for (auto it = g_act.checks.begin(); it != g_act.checks.end();) {
     if (--it->wait > 0) {
@@ -469,8 +474,10 @@ void ActsTick() {
     const bool took = it->saved != 1 && (it->act == WeaponAct::FireBlast ? it->saved == 0 || !g.rolls
                                                                         : RunningEffects(it->target, r.opcode, r.param1) > it->before);
     g_act.n.saved += !took;
+    g_act.n.half += !took;
+    ShowStrike(it->attacker, it->target, it->act, !took);
     SayOver(it->target, TakedownText(ActLabel(it->act, KindInHand(it->attacker)), took ? TakedownResult::Success : TakedownResult::Failed));
-    CLog("MOVE", Name(it->target) + (took ? " fails its save: " : " saves against ") + r.id);
+    CLog("MOVE", Name(it->target) + (took ? " fails its save: " : " saves against ") + r.id + (took ? "" : " (hit effect half size)"));
     if (took && r.bleed) Wound(it->target, it->attacker, r);
     else if (took && r.param1) MarkAct(it->target, it->attacker, r.act, r.rounds);
     it = g_act.checks.erase(it);
@@ -490,6 +497,12 @@ void ActTurnStart(int32_t id) {
   RefreshMarks(id);
 }
 void ActFightEnd() {
+  // A check that never resolved or a blow not yet handled still shows its hit (a fight that ends on the hit).
+  for (const ActCheck& c : g_act.checks) ShowStrike(c.attacker, c.target, c.act, c.saved == 1);
+  for (const ActLanding& l : g_act.landings) {
+    const ActRule* r = RuleOf(l.act);
+    if (l.hit && !l.ranged && r && r->save) ShowStrike(l.attacker, l.target, l.act);
+  }
   g_act.landings.clear(), g_act.pending.clear(), g_act.checks.clear(), g_act.bleeding.clear();
   OpenWounds().clear();
   // the wounds are over, a penalty runs on until its effect ends (RefreshMarks); what other PCs' creatures have is no longer told
@@ -613,7 +626,7 @@ bool ActsPart(bool on) {
   return g_act.on == on;
 }
 // PSTF_WeaponActs([id[, reset]]) -> on, "kind act=left act=left", armed, "armed swings hits others other_hits blows effects saved
-// bleeds ai rests" (since install), bleeding rounds of `id`. reset 1: all its uses back (tests).
+// bleeds ai rests half" (since install), bleeding rounds of `id`. reset 1: all its uses back (tests).
 int __cdecl LuaWeaponActs(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, g.current));
   if (engine::LuaNumberArg(L, 2, 0) != 0) g_act.uses[id] = ActUses{};
@@ -625,8 +638,8 @@ int __cdecl LuaWeaponActs(engine::LuaState* L) {
   const auto bl = g_act.bleeding.find(id);
   const ActStats& n = g_act.n;
   char b[160];
-  std::snprintf(b, sizeof b, "%d %d %d %d %d %d %d %d %d %d %d", n.armed, n.swings, n.hits, n.others, n.other_hits, n.blows, n.effects, n.saved,
-                n.bleeds, n.ai, n.rests);
+  std::snprintf(b, sizeof b, "%d %d %d %d %d %d %d %d %d %d %d %d", n.armed, n.swings, n.hits, n.others, n.other_hits, n.blows, n.effects,
+                n.saved, n.bleeds, n.ai, n.rests, n.half);
   Log("lua: PSTF_WeaponActs(%s) -> on %d, %s, %s", Who(id).c_str(), g_act.on ? 1 : 0, what.c_str(), b);
   engine::LuaPushNumber(L, g_act.on ? 1 : 0);
   engine::LuaPushString(L, what.c_str());
@@ -645,18 +658,23 @@ int __cdecl LuaBleedSound(engine::LuaState* L) {
   engine::LuaPushNumber(L, engine::QuietHits());
   return 2;
 }
-// PSTF_StrikeFx(act, id[, from]) -> 1: shows that action's hit effect on a creature, struck by `from` (tests, screenshots); 0: no such
-// action. Second value: the gore module's blood or the statusfx module's fire showed it.
+// PSTF_StrikeFx(act, id[, from[, saved]]) -> 1: shows that action's hit effect on a creature, struck by `from` (tests,
+// screenshots); `saved` 1 = the save held (half size, fewer sparks). 0: no such action. Second value: the gore module's
+// blood or the statusfx module's fire showed it. Third: the hit effect the game kept (1 = the half-size one).
 int __cdecl LuaStrikeFx(engine::LuaState* L) {
   const WeaponAct a = ActNamed(engine::LuaStringArg(L, 1));
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
   const bool ok = a != WeaponAct::None && id != -1;
-  if (ok) ShowStrike(static_cast<int32_t>(engine::LuaNumberArg(L, 3, -1)), id, a);
+  const bool saved = engine::LuaNumberArg(L, 4, 0) != 0;
+  if (ok) ShowStrike(static_cast<int32_t>(engine::LuaNumberArg(L, 3, -1)), id, a, saved);
   const bool other = ok && !g.fx.empty() && g.fx.back().elsewhere;
-  Log("lua: PSTF_StrikeFx(%s, %X) -> %d, blood or fire %d", ActName(a), static_cast<unsigned>(id), ok ? 1 : 0, other ? 1 : 0);
+  const bool kept = ok && !g.fx.empty() && g.fx.back().saved;
+  Log("lua: PSTF_StrikeFx(%s, %X, saved %d) -> %d, blood or fire %d, saved %d", ActName(a), static_cast<unsigned>(id), saved ? 1 : 0,
+      ok ? 1 : 0, other ? 1 : 0, kept ? 1 : 0);
   engine::LuaPushNumber(L, ok ? 1 : 0);
   engine::LuaPushNumber(L, other ? 1 : 0);
-  return 2;
+  engine::LuaPushNumber(L, kept ? 1 : 0);
+  return 3;
 }
 // PSTF_ActTargets(attacker, target, act) -> "ID ID .." the others that action would strike at.
 int __cdecl LuaActTargets(engine::LuaState* L) {

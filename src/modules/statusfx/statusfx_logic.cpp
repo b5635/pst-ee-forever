@@ -201,7 +201,7 @@ Particle& System::Add(int32_t owner) {
   return p.back();
 }
 
-void System::Start(Fx fx, int32_t owner, float power) {
+void System::Start(Fx fx, int32_t owner, float power, float size) {
   if (IsLoop(fx))
     for (Instance& in : inst)
       if (in.fx == fx && in.owner == owner && !in.stopping) return;  // already running
@@ -209,6 +209,7 @@ void System::Start(Fx fx, int32_t owner, float power) {
   in.fx = fx;
   in.owner = owner;
   in.power = power;
+  in.size = size;
   inst.push_back(in);
 }
 
@@ -616,7 +617,7 @@ void System::Emit(Instance& in, float t0, float t1) {
       // Blast: two more balls burst beside the first, small ones are thrown out of it with big sparks, always with the shock wave.
       // Flare: no ball and no smoke: a blue flash, then a tall narrow jet of flame up the body with blue flames in it, embers shoot up.
       const bool magic = in.fx == Fx::Spectral, blast = in.fx == Fx::Blast, flare = in.fx == Fx::Flare, plain = in.fx == Fx::Burn;
-      const float P = in.power, grow = PowerSize(P);
+      const float P = in.power, grow = PowerSize(P) * in.size;
       if (!in.fired) {
         in.fired = true;
         in.acc[0] = in.acc[1] = 0.99f;  // the first flames at once, however light the hit

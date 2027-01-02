@@ -558,6 +558,35 @@ TEST_CASE("strike fx: a torn wound sprays the blow's way, one jet after another,
   }
 }
 
+TEST_CASE("strike fx: a save that holds halves the burst, its sparks and the blood") {
+  for (const StrikeLook& l : kStrikeLooks) {
+    const StrikeLook s = SavedStrikeLook(l);
+    CHECK(s.radius == l.radius * kStrikeSavedScale);
+    CHECK(s.sparks == std::max(1, (l.sparks + 1) / 2) && s.sparks < l.sparks);
+    CHECK(s.sparks > 0 && s.tone == l.tone && s.act == l.act && s.ms == l.ms);
+    CHECK(s.bite == l.bite && s.speed == l.speed && s.spread == l.spread && s.fall == l.fall);
+    std::vector<Glow> full, weak;
+    StrikeSparks(l, *l.tone, 9, 100, 0, 0, 0, 1, &full);
+    StrikeSparks(s, *s.tone, 9, 100, 0, 0, 0, kStrikeSavedScale, &weak);
+    CHECK(!full.empty() && !weak.empty() && weak.size() < full.size());
+  }
+  for (int cuts : {1, 3}) {
+    gore::Particles full, weak;
+    gore::HitEvent e;
+    e.x = 100, e.y = 100, e.dir = 0.01f, e.mat = gore::Material::Flesh;
+    full.Tear(e, cuts, 1.0f);
+    weak.Tear(e, cuts, 0.5f);
+    CHECK(!full.p.empty() && weak.p.size() < full.p.size());
+    if (cuts == 1) CHECK(weak.p.size() * 2 == full.p.size());  // half as many drops
+    else CHECK(weak.p.size() * 2 <= full.p.size() + 6);         // about half (one mist per cut stays)
+    float full_sum = 0, weak_sum = 0;
+    for (const gore::Particle& q : full.p) full_sum += q.size;
+    for (const gore::Particle& q : weak.p) weak_sum += q.size;
+    const float ratio = (weak_sum / float(weak.p.size())) / (full_sum / float(full.p.size()));
+    CHECK(ratio > 0.4f && ratio < 0.6f);  // the drops are about half as big
+  }
+}
+
 TEST_CASE("weapon actions: what the text over the target says as the blow is rolled") {
   using A = WeaponAct;
   TakedownResult t;

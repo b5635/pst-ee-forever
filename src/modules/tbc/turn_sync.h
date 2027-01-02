@@ -228,18 +228,19 @@ struct NetRoll {
   }
 };
 
-// Dust, smoke, sparks (at a creature, or at a point when id.object is -1).
+// Dust, smoke, sparks (at a creature, or at a point when id.object is -1). saved: a weapon action's save held.
 struct NetFx {
   uint32_t kind = 0;
   NetId id;
   int32_t x = 0, y = 0;
+  bool saved = false;
   std::string Pack() const {
     NetWriter w(NetMsg::Fx);
-    w.U8(kind), w.Id(id), w.I32(x), w.I32(y);
+    w.U8(kind), w.Id(id), w.I32(x), w.I32(y), w.U8(saved ? 1 : 0);
     return w.Bytes();
   }
   bool Read(NetReader& r) {
-    kind = r.U8(), id = r.Id(), x = r.I32(), y = r.I32();
+    kind = r.U8(), id = r.Id(), x = r.I32(), y = r.I32(), saved = r.U8() != 0;
     return r.Done();
   }
 };

@@ -411,14 +411,17 @@ void ThrowLight(Fx fx, float x, float y, float power, double now) {
 }
 
 // core/hit_fx.h: Ignus' Fire Blast and Flare land. They stand for the fire of the same blow (HandleHits leaves Burn out).
-bool ShowFire(int32_t id, bool blast) {
+// `strength` (1 = full, 0.5 = the save held): its power drops (fewer particles, a dimmer light) and its size ends at that
+// fraction of the common one.
+bool ShowFire(int32_t id, bool blast, float strength) {
   engine::SpriteInfo sp;
   if (!g_on || !g_damage_on || (g_gl_tried && !g_prog) || !engine::GetSprite(id, &sp)) return false;
   for (Instance& in : g_sys.inst)
     if (in.owner == id && in.fx == Fx::Burn) in.stopping = true;
   const Fx fx = blast ? Fx::Blast : Fx::Flare;
-  const float power = blast ? 1.5f : 1.0f;
-  g_sys.Start(fx, id, power);
+  float power = 1.0f, size = 1.0f;
+  HitStrength(blast ? 1.5f : 1.0f, strength, &power, &size);
+  g_sys.Start(fx, id, power, size);
   Remember(id);
   ++g_starts;
   g_last = FxName(fx);
