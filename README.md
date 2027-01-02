@@ -177,23 +177,12 @@ only what you see between two steps.
 
 ### Voice-over
 
-The mod can read the rest of the game's texts aloud too: examine text, quests, the journal, biographies, the bestiary and
-item and spell descriptions. The voices come from a separate voice pack, and there are two to choose from. Both voice the
-same dialogue, so install one of them:
+With a voice pack installed, the mod reads the game's other texts aloud too, outside of dialogue. Pick one or the other:
 
-| | [PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee) by guoling222 | [PST AI Voices](https://www.nexusmods.com/planescapetormentenhancededition/mods/16) by Neverdrak |
-|---|---|---|
-| Dialogue | Yes | Yes, except the Nameless One's replies (on purpose) |
-| Examine text, biographies, bestiary | Yes | Yes |
-| Quests, journal, items and spells | Yes | Not yet |
-| Pick who gets a voice | - | Companions, key characters, side characters, everyone else |
-| Download | ModDB | Nexus Mods or [GitHub](https://github.com/Drakonian/planescape-torment-ai-voices) |
+- **[PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee)** by guoling222, who worked with me on it
+- **[PST AI Voices](https://www.nexusmods.com/planescapetormentenhancededition/mods/16)** by Neverdrak
 
-**PST Revoiced EE** covers everything the mod can read; I worked with guoling222 on it. **PST AI Voices** is the alternative
-if you like its cast better or only want some characters voiced. Tick "Bestiary, Biography and Examine Voices" in its setup.
-That part was made for this mod and is very new, so if your download doesn't have it yet, take the version from GitHub.
-
-Each kind of text switches on by itself once its voices are there. Without a voice pack the game sounds as it always did.
+Without one the game sounds as it always did.
 
 Want to record your own, or voice another language? [`docs/VOICING.md`](docs/VOICING.md) explains which files the mod looks
 for, and comes with a script that lists every text and packs your recordings into a mod.

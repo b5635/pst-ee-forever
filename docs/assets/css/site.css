@@ -274,10 +274,6 @@ tbody th { color: var(--bone); font-weight: 600; }
 tbody tr:hover > * { background: var(--bg3); }
 .big table { max-width: none; font-size: 17px; }
 .big th, .big td { padding-right: 14px; }
-.packs table { max-width: none; }
-.packs thead th { font-family: var(--display); font-size: 26px; color: var(--bone); padding-bottom: 12px; }
-.packs th:first-child { width: 24%; }
-.packs .no { color: var(--dim); }
 .itemicon { display: inline-block; width: 32px; height: 32px; vertical-align: middle; margin: -4px 10px -4px 0; image-rendering: pixelated; }
 details.fold { border-bottom: 1px solid var(--line); }
 details.fold > summary { padding: 16px 0; cursor: pointer; color: var(--bone); font-family: var(--display); font-size: 25px; }
@@ -380,6 +376,4 @@ footer li a { text-decoration: none; }
   .doc p.lede:not(.go) { font-size: 20px; }
   table { font-size: 16px; }
   th, td { padding-right: 14px; }
-  .packs table { max-width: none; }
-.packs thead th { font-size: 21px; }
-}
+  }
