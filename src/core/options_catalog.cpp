@@ -564,7 +564,18 @@ const std::vector<Feature>& RawFeatures() {
        "pulsing glow.\n"
        "- Magic resistance: a mantle of blue panes when a spell is resisted.\n"
        "\n"
+       "When Baldur's Gate II status effects is on, horror and confusion use that game's animations "
+       "instead of the effects above.\n"
+       "\n"
        "Other colour glows from timed spells show for a moment and stop, so nobody stays green for a minute."},
+      {"statusfx.bg2", "fx", "Baldur's Gate II status effects",
+       "Horror and confusion use Baldur's Gate II's own animations and sounds instead of PST Forever's.",
+       Preview::Video, "statusfx_bg2", Need::None, "", Rec::Default, {}, {},
+       "- Horror: a ring over the head while the fear lasts.\n"
+       "- Confusion: a ring of birds over the head.\n"
+       "- These are Baldur's Gate II's frame-by-frame animations, with the sounds from its effect files.\n"
+       "- Stun, blindness, silence and paralysis keep PST Forever's effects; Baldur's Gate II has no animation of its own for them.\n"
+       "- With HD spell effects on, the art is drawn from a 4x upscaled version."},
       {"statusfx.damage", "fx", "Damage hit effects",
        "Fire burns, cold leaves frost, lightning crawls over the body, acid runs down. They grow with the damage.",
        Preview::Video, "damage", Need::None, "", Rec::Default, {},
@@ -1587,6 +1598,7 @@ const std::vector<Dependency>& Dependencies() {
       {"statusfx.poison", {"statusfx.enabled"}},
       {"statusfx.silence", {"statusfx.enabled"}},
       {"statusfx.confusion", {"statusfx.enabled"}},
+      {"statusfx.bg2", {"statusfx.enabled"}},
       {"statusfx.damage", {"statusfx.enabled"}},
       {"statusfx.damage_iwd", {"statusfx.damage"}},
       {"statusfx.resist", {"statusfx.enabled"}},

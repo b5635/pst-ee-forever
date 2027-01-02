@@ -24,6 +24,8 @@ $rows = @(
   @{name = 'conditions'; save = '000000126'; lua = 'conditions.lua'; env = $tick; until = 'conditions: ok|TEST FAIL'}
   @{name = 'statusfx'; save = '000000126'; lua = 'statusfx_look.lua'; prefix = "pstfLookOnly = 'stunloop,fear'"; env = $tick
     until = 'statusfx_look: ok|TEST FAIL'; timeout = 300}
+  @{name = 'statusfx_bg2'; save = '000000126'; lua = 'statusfx_bg2_look.lua'; prefix = "pstfShots = 'statusfx_bg2'"; env = $tick
+    until = 'statusfx_bg2_look: ok|TEST FAIL'; timeout = 240; frames = $true}
   # frames: the script saves the game's own picture tick by tick, so whatever lies over the game's window is not in the clip
   @{name = 'gibs'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
     prefix = "pstfShow = {{'gibs', 0x01000000, 60, 0}, {'gibs', 0x01000000, 60, 26}, {'gibs', 0x01000000, 60, 26}}; pstfShowFor = 50; pstfShowShots = 'gibs'"}

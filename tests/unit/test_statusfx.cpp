@@ -56,9 +56,44 @@ TEST_CASE("statusfx: effect names round trip") {
   CHECK(IsLoop(Fx::Confuse) && !IsDamageFx(Fx::Confuse) && FxFromName("confuse", &f) && f == Fx::Confuse);
 }
 
-TEST_CASE("statusfx: states start, hold and stop their effects") {
+TEST_CASE("statusfx: BG2 rings are chosen from the STATE bits and death clears them") {
+  Toggles on;
+  Bg2Rings r = Bg2RingsFor(0, on, true);
+  CHECK(!r.horror && !r.confusion);
+  r = Bg2RingsFor(kStatePanic, on, true);
+  CHECK(r.horror && !r.confusion);
+  r = Bg2RingsFor(kStateConfused, on, true);
+  CHECK(!r.horror && r.confusion);
+  r = Bg2RingsFor(kStatePanic | kStateConfused, on, true);
+  CHECK(r.horror && r.confusion);
+  r = Bg2RingsFor(kStatePanic | kStateConfused, on, false);  // style off
+  CHECK(!r.horror && !r.confusion);
+  r = Bg2RingsFor(kStatePanic | kStateConfused | kStateDead, on, true);
+  CHECK(!r.horror && !r.confusion);
+  on.fear = false;
+  r = Bg2RingsFor(kStatePanic | kStateConfused, on, true);
+  CHECK(!r.horror && r.confusion);
+  on.fear = true, on.confusion = false;
+  r = Bg2RingsFor(kStatePanic | kStateConfused, on, true);
+  CHECK(r.horror && !r.confusion);
+
+  // While bg2 is on the module hands fear/confusion to the engine and sets these two watcher switches off:
+  // no statusfx particles for those states. Poison is not part of the BG2 option and keeps its own acid.
+  Toggles quiet;
+  quiet.fear = quiet.confusion = false;
   System s;
   Watcher w;
+  w.on = quiet;
+  w.Step(1, kStatePanic, 0.0, &s);
+  w.Step(2, kStateConfused, 0.0, &s);
+  CHECK(!s.Active(Fx::Fear, 1) && !s.Active(Fx::Confuse, 2));
+  w.on.poison = true;
+  w.Step(3, kStatePoisoned, 0.0, &s);
+  CHECK(s.Active(Fx::Acid, 3));
+}
+
+TEST_CASE("statusfx: states start, hold and stop their effects") {
+  System s;  Watcher w;
   w.Step(7, kStatePanic, 0.0, &s);
   CHECK(s.Active(Fx::Fear, 7));
   w.Step(7, kStatePanic, 1.0, &s);
@@ -313,7 +348,7 @@ TEST_CASE("statusfx: magic fire and cold play like the plain ones in other sprit
 TEST_CASE("statusfx: a hit is over in under 2 s, however heavy; no snowflakes in the cold") {
   for (int i = 0; i < static_cast<int>(Fx::Count); ++i) {
     const Fx fx = static_cast<Fx>(i);
-    if (IsLoop(fx)) continue;
+    if (IsLoop(fx)) continue;  // loops hold while their state lasts
     System s;
     s.Start(fx, 1, 2.0f);
     for (int k = 0; k < 56; ++k) {  // 1.87 s
@@ -581,12 +616,12 @@ TEST_CASE("statusfx: damage type bits -> hit effects (none for weapons and plain
   CHECK(DamageFx(0x800, f) == 1 && f[0] == Fx::Daze);
   CHECK(DamageFx(0x8 | 0x4, f) == 2 && f[0] == Fx::Burn && f[1] == Fx::Shock);
   CHECK(DamageFx(0x8 | 0x40 | 0x100, f) == 1);  // the weapon and magic parts add nothing
-  for (int i = static_cast<int>(Fx::Burn); i < static_cast<int>(Fx::Count); ++i) {
+  for (int i = static_cast<int>(Fx::Burn); i <= static_cast<int>(Fx::Flare); ++i) {
     HitLight hl;
     CHECK(IsDamageFx(static_cast<Fx>(i)) && DamageLight(static_cast<Fx>(i), &hl) && hl.radius > 0 && hl.decay > 0);
     CHECK(FxLength(static_cast<Fx>(i)) > 0.3f && !IsLoop(static_cast<Fx>(i)));
   }
-  CHECK(!IsDamageFx(Fx::Mantle));
+  CHECK(!IsDamageFx(Fx::Mantle) && !IsDamageFx(Fx::Fear) && !IsDamageFx(Fx::Confuse));
 }
 
 TEST_CASE("statusfx: Icewind hit art maps fire/cold/electricity/acid, and keeps poison and stunning out") {
@@ -661,7 +696,7 @@ TEST_CASE("statusfx: hits within the gap grow the running effect instead of stac
 }
 
 TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in time") {
-  for (int i = static_cast<int>(Fx::Burn); i < static_cast<int>(Fx::Count); ++i) {
+  for (int i = static_cast<int>(Fx::Burn); i <= static_cast<int>(Fx::Flare); ++i) {
     const Fx fx = static_cast<Fx>(i);
     System lo, hi;
     lo.Start(fx, 1, 0.7f);

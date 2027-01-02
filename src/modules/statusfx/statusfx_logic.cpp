@@ -1283,19 +1283,21 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       }
       if (alpha <= 0.004f || d.w < 0.5f) continue;
       d.strip = q.strip;
+      const int frame_count = s.n;
       if (q.haunt) {  // frames 4..8: the jaw opens and shuts; 9..19: it tears apart
         const float left = q.life - q.age;
         d.frame = left < kHauntEnd ? 9.0f + 10.0f * Clamp01(1 - left / kHauntEnd) : 6.0f - 2.0f * std::cos(q.age * 3.6f);
       } else if (q.still) d.frame = q.sframe;
-      else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(s.n));
-      else d.frame = f * static_cast<float>(s.n - 1);
+      else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(frame_count));
+      else d.frame = f * static_cast<float>(frame_count - 1);
       d.mono = q.mono;
       d.lit = q.lit;
       d.r = Lerp(q.r0, q.r1, f), d.g = Lerp(q.g0, q.g1, f), d.b = Lerp(q.b0, q.b1, f);
       d.a = Clamp01(alpha);
       d.additive = false;
-      d.layer = q.strip == kSmokeStrip || q.mode == 2 ? 0 : (q.strip == kSplatStrip || q.strip == kDripStrip || q.strip == kSkullStrip ||
-                                                        q.strip == kChunkStrip) ? 3 : 1;
+      d.layer = (q.strip == kSmokeStrip || q.mode == 2 ? 0
+                                                       : (q.strip == kSplatStrip || q.strip == kDripStrip || q.strip == kSkullStrip ||
+                                                          q.strip == kChunkStrip) ? 3 : 1);
       out->push_back(d);
       if (q.haunt) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
         const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f), gone = Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1);
@@ -1374,11 +1376,11 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
 namespace {
 struct Rule {
   uint32_t bit;
-  Fx impact;  // Count = none
-  Fx loop;    // Count = none
+  Fx impact;      // Count = none
+  Fx loop;        // Count = none
 };
 constexpr int kRuleCount = 6;
-const Rule kRules[kRuleCount] = {{kStatePanic, Fx::Count, Fx::Fear},
+const Rule kRules[kRuleCount] = {{kStatePanic, Fx::Fear, Fx::Fear},
                                  {kStateStunned, Fx::Stun, Fx::StunLoop},
                                  {kStateBlind, Fx::Blind, Fx::Count},
                                  {kStatePoisoned, Fx::Acid, Fx::Count},
@@ -1407,15 +1409,16 @@ void Watcher::Step(int32_t id, uint32_t state, double now, System* sys) {
   for (int i = 0; i < kRuleCount; ++i) {
     const Rule& r = kRules[i];
     const bool was = (s.bits & r.bit) != 0, is = (state & r.bit) != 0 && RuleOn(i, on);
+    const Fx impact = r.impact, loop = r.loop;
     if (is && !was) {
-      if (r.impact != Fx::Count) sys->Start(r.impact, id);
-      if (r.loop != Fx::Count) sys->Start(r.loop, id);
+      if (impact != Fx::Count) sys->Start(impact, id);
+      if (loop != Fx::Count) sys->Start(loop, id);
       s.last[i] = now;
     } else if (is && r.loop == Fx::Count && repeat > 0 && now - s.last[i] >= repeat) {
-      sys->Start(r.impact, id);
+      sys->Start(impact, id);
       s.last[i] = now;
-    } else if (!is && was && r.loop != Fx::Count) {
-      sys->Stop(r.loop, id);
+    } else if (!is && was && loop != Fx::Count) {
+      sys->Stop(loop, id);
     }
     if (is) s.bits |= r.bit;
     else s.bits &= ~r.bit;
@@ -1458,7 +1461,7 @@ int DamageFx(uint32_t bits, Fx out[8]) {
   return n;
 }
 
-bool IsDamageFx(Fx f) { return f >= Fx::Burn && f < Fx::Count; }
+bool IsDamageFx(Fx f) { return f >= Fx::Burn && f <= Fx::Flare; }
 
 float DamagePower(int amount) {
   const float n = static_cast<float>(std::max(1, amount));
@@ -1616,6 +1619,14 @@ void SpellWarps::Step(const std::vector<SpellDraw>& draws, double now, std::vect
 }
 
 // --- glows -------------------------------------------------------------------------------------------
+Bg2Rings Bg2RingsFor(uint32_t state, const Toggles& on, bool bg2) {
+  Bg2Rings r;
+  if (!bg2 || (state & kStateDead)) return r;
+  r.horror = on.fear && (state & kStatePanic);
+  r.confusion = on.confusion && (state & kStateConfused);
+  return r;
+}
+
 bool ReplacedStateOpcode(int op, const Toggles& on) {
   switch (op) {
     case 24: return on.fear;     // horror (panic)

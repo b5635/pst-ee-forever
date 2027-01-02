@@ -7,6 +7,7 @@
 #include <fstream>
 #include <future>
 #include <iterator>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,7 @@
 #include "engine/walls.h"
 #include "engine/render.h"
 #include "engine/sound.h"
+#include "engine/sprite_vvc.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
@@ -78,6 +80,15 @@ unsigned g_prog = 0, g_tex = 0;
 int u_target = -1, u_tex = -1;
 unsigned g_vfx_tex = 0, g_strip_prog = 0;  // flipbooks (data/vfx_atlas.bin); 0 = missing: strips are not drawn
 int s_target = -1, s_tex = -1, u_mono = -1;
+
+// Baldur's Gate II's own status animations are the engine VVCs PFG2HORR / PFG2CONF (override), with their
+// BAMs and HD .HDS frames. The module only adds/removes them on the creature; their glow, light and HD
+// come from the engine's own effect path / lighting module.
+enum Bg2Bit : uint8_t { kBg2HorrorOn = 1, kBg2ConfusionOn = 2 };
+Toggles g_opts;                    // the user's status sub-switches (no bg2 style bit)
+bool g_bg2 = false;                // [statusfx] bg2: use the engine VVCs for horror and confusion
+bool g_bg2_assets = false;         // PFG2HORR/ PFG2CONF VVCs and BAMs exist
+std::map<int32_t, uint8_t> g_bg2_on;  // VVCs we currently have on each creature
 int u_owner = -1, u_occ = -1, u_occ_on = -1, s_owner = -1, s_occ = -1, s_occ_on = -1;
 int u_walls = -1, u_wall_bits = -1, s_walls = -1, s_wall_bits = -1, w_walls = -1, w_wall_bits = -1, w_occ = -1, w_occ_on = -1, w_owner = -1;
 engine::WallMask g_wall;
@@ -269,8 +280,7 @@ void PumpStrips() {
 }
 
 bool SetUpGl() {
-  if (g_prog) return true;
-  if (g_gl_tried) return false;
+  if (g_prog) return true;  if (g_gl_tried) return false;
   g_gl_tried = true;
   const std::string err = engine::LoadGl(&g_gl);
   if (!err.empty()) {
@@ -533,11 +543,32 @@ void Scan(double now) {
     if (st < 0) continue;
     present.insert(sp.id);
     const size_t before = g_sys.inst.size();
-    const bool was_confused = g_sys.Active(Fx::Confuse, sp.id);
     g_watch.Step(sp.id, static_cast<uint32_t>(st), now, &g_sys);
-    if (was_confused && !g_sys.Active(Fx::Confuse, sp.id))
-      Log("statusfx: %X confusion rings off (%s)", static_cast<unsigned>(sp.id),
-          (st & kStateDead) ? "dead" : (st & kStateConfused) ? "switched off" : "no longer confused");
+    const Bg2Rings want = Bg2RingsFor(static_cast<uint32_t>(st), g_opts, g_bg2);
+    const auto old = g_bg2_on.find(sp.id);
+    uint8_t have = old == g_bg2_on.end() ? 0 : old->second;
+    const auto sync_ring = [&](bool on, uint8_t bit, const char* res, const char* ring) {
+      if (on && g_bg2_assets) {
+        if (!(have & bit)) {
+          // A ring from a save or from the other area may already be on the creature: drop it and add ours
+          // after the snapshot, so AnchorHitVvcs draws the new one in front.
+          engine::RemoveSpriteVVC(sp.id, res);
+          engine::SnapshotHitVvc(sp.id);
+        }
+        if (engine::AddSpriteVVC(sp.id, res)) {
+          if (!(have & bit)) Log("statusfx: %X BG2 %s ring on (%s)", static_cast<unsigned>(sp.id), ring, res);
+          have |= bit;
+        }
+      } else {
+        engine::RemoveSpriteVVC(sp.id, res);
+        if (have & bit) Log("statusfx: %X BG2 %s ring off (%s)", static_cast<unsigned>(sp.id), ring, res);
+        have &= static_cast<uint8_t>(~bit);
+      }
+    };
+    sync_ring(want.horror, kBg2HorrorOn, kBg2HorrorVvc, "horror");
+    sync_ring(want.confusion, kBg2ConfusionOn, kBg2ConfusionVvc, "confusion");
+    if (have) g_bg2_on[sp.id] = have;
+    else if (old != g_bg2_on.end()) g_bg2_on.erase(old);
     if (g_sys.inst.size() != before) {
       g_starts += g_sys.inst.size() - before;
       g_last = FxName(g_sys.inst.back().fx);
@@ -578,9 +609,9 @@ void Scan(double now) {
       }
   }
   // creatures gone from the area (destroyed, vanished): their loops and particles go with them
-  for (const Instance& in : g_sys.inst)
-    if (!present.count(in.owner) && in.fx == Fx::Confuse && !in.stopping)
-      Log("statusfx: %X confusion rings off (gone from the area)", static_cast<unsigned>(in.owner));
+  for (auto it = g_bg2_on.begin(); it != g_bg2_on.end();)
+    if (!present.count(it->first)) it = g_bg2_on.erase(it);
+    else ++it;
   for (int32_t id : g_owners)
     if (!present.count(id)) g_cut.Forget(id), g_hits.Forget(id);
   if (const int n = g_watch.Keep(present, &g_sys))
@@ -746,6 +777,7 @@ void PreDraw() {
     g_owners.clear();
     g_paralyzed.clear();
     engine::ClearHitVvcs();
+    g_bg2_on.clear();  // Scan re-adds what this area's creatures still have, in front
     g_area = area;
     dt = 0;
   }
@@ -953,7 +985,9 @@ void Draw() {
     engine::EngineFlushBatch();
     SetUpGl();
   }
-  if (g_prog) PumpStrips();
+  if (g_prog) {
+    PumpStrips();
+  }
   std::vector<Quad> quads;
   std::vector<Warp> warps;
   if (g_warp_on) GatherSpellWarps(&warps);
@@ -1053,11 +1087,13 @@ void Draw() {
   int state = -1;   // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
   int open_owner = -2;  // the open batch's owner slot; -2 = no batch open
   uint32_t open_wall = 0;
-  auto open_batch = [&](const Quad& q, int want) {
+  unsigned open_tex = 0;
+  auto open_batch = [&](const Quad& q, int want, unsigned tex) {
     if (state >= 0) gl.End();
     state = want;
     open_owner = q.slot;
     open_wall = q.wall;
+    open_tex = tex;
     const bool strip = want >= 2;
     gl.UseProgram(strip ? g_strip_prog : g_prog);
     gl.Uniform2f(strip ? s_target : u_target, float(vw), float(vh));
@@ -1069,7 +1105,7 @@ void Draw() {
     gl.Uniform1i(strip ? s_walls : u_walls, engine::kWallTexUnit);
     SetWallBits(strip ? s_wall_bits : u_wall_bits, q.wall);
     gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTexture2D, strip ? g_vfx_tex : g_tex);
+    gl.BindTexture(kTexture2D, tex);
     if (want == 0) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
     else if (want == 1) gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
     else gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
@@ -1091,23 +1127,26 @@ void Draw() {
   for (const Quad& q : quads) {
     if (q.strip != kNoStrip && !g_vfx_tex) continue;
     const int want = q.strip == kNoStrip ? (q.additive ? 0 : 1) : (q.mono ? 3 : 2);
-    if (want != state || q.slot != open_owner || q.wall != open_wall) open_batch(q, want);
+    const unsigned tex = q.strip == kNoStrip ? g_tex : g_vfx_tex;
+    if (want != state || tex != open_tex || q.slot != open_owner || q.wall != open_wall) open_batch(q, want, tex);
     if (q.strip == kNoStrip) {
       gl.Color4f(q.r, q.g, q.b, q.a);
       const float u0 = (q.cell % kAtlasCols) * cw, v0 = (q.cell / kAtlasCols) * ch;
       emit(q, u0, v0, u0 + cw, v0 + ch);
       continue;
     }
+    int n, cols, sx, sy, sw, sh, aw, ah;
     const StripDef& s = kStrips[q.strip];
-    const int f0 = std::min(s.n - 1, std::max(0, int(q.frame)));
+    n = s.n, cols = s.cols, sx = s.x, sy = s.y, sw = s.w, sh = s.h, aw = kVfxW, ah = kVfxH;
+    const int f0 = std::min(n - 1, std::max(0, int(q.frame)));
     const float mix = q.frame - float(f0);
     for (int k = 0; k < 2; ++k) {  // this frame and the next, each by its share
       const float a = q.a * (k ? mix : 1 - mix);
       if (a <= 0.003f) continue;
-      const int f = (f0 + k) % s.n;
-      const float x0 = float(s.x + (f % s.cols) * s.w), y0 = float(s.y + (f / s.cols) * s.h);
+      const int f = (f0 + k) % n;
+      const float x0 = float(sx + (f % cols) * sw), y0 = float(sy + (f / cols) * sh);
       gl.Color4f(q.r * a, q.g * a, q.b * a, a);
-      emit(q, (x0 + 0.5f) / kVfxW, (y0 + 0.5f) / kVfxH, (x0 + s.w - 0.5f) / kVfxW, (y0 + s.h - 0.5f) / kVfxH);
+      emit(q, (x0 + 0.5f) / aw, (y0 + 0.5f) / ah, (x0 + sw - 0.5f) / aw, (y0 + sh - 0.5f) / ah);
     }
   }
   if (state >= 0) gl.End();
@@ -1269,6 +1308,31 @@ int __cdecl LuaIwd(engine::LuaState* L) {
   return 11;
 }
 
+// [hires] effects as the ini says now (the in-game panel may have changed it since the start); PSTF_HIRES=0
+// is the one run without any HD art.
+bool HiresEffectsOn() {
+  bool on = IniBool(ConfigOnDisk(), "hires.effects", false);
+  if (plat::EnvVar("PSTF_HIRES").rfind("0", 0) == 0) on = false;
+  return on;
+}
+
+// PSTF_StatusFxBg2([quiet]) -> "bg2 1 assets 1 hires 1 vvc 1 bam 1 rings 2 H2 C1": the style switch, whether the
+// PF VVCs and BAMs are installed, the HD switch, and the rings this module currently has on creatures. The
+// files are checked once in Install (filesystem, before the engine's resource manager is up).
+int __cdecl LuaBg2(engine::LuaState* L) {
+  int h = 0, c = 0;
+  for (const auto& [id, bits] : g_bg2_on) {
+    h += (bits & kBg2HorrorOn) != 0;
+    c += (bits & kBg2ConfusionOn) != 0;
+  }
+  char b[256];
+  snprintf(b, sizeof b, "bg2 %d assets %d hires %d vvc %d bam %d rings %d H%d C%d", g_bg2 ? 1 : 0,
+           g_bg2_assets ? 1 : 0, HiresEffectsOn() ? 1 : 0, g_bg2_assets ? 1 : 0, g_bg2_assets ? 1 : 0, h + c, h, c);
+  if (engine::LuaNumberArg(L, 1, 0) == 0) Log("lua: PSTF_StatusFxBg2 -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
 // PSTF_StatusFxPulseMask(x, y, w, h) -> px of that area rect where a paralyzed creature is frontmost, px where another one
 // stands in front of it (the last frame's pulse mask, -1 = none yet), creatures drawn in front so far.
 int __cdecl LuaPulseMask(engine::LuaState* L) {
@@ -1375,11 +1439,30 @@ bool PulsePart(bool on) {
   return true;
 }
 
+// The watcher only runs the module's own particles. While the BG2 style is on, its fear/confusion particles
+// are suppressed and the engine VVCs carry those two states; the glow cutter still replaces their spell glow.
+void SyncToggles() {
+  g_watch.on = g_opts;
+  if (g_bg2) g_watch.on.fear = g_watch.on.confusion = false;
+  g_cut.on = g_opts;
+}
+
+// Remove both BG2 rings from every creature in the loaded area (switch off/on, bg2 on/off). Cheap when no
+// creature has a VVC container: the engine returns at once.
+void ClearBg2Rings() {
+  for (const engine::SpriteInfo& sp : engine::AllSprites()) {
+    engine::RemoveSpriteVVC(sp.id, kBg2HorrorVvc);
+    engine::RemoveSpriteVVC(sp.id, kBg2ConfusionVvc);
+  }
+  g_bg2_on.clear();
+}
+
 // Nothing of the effects running now carries over a switch off or on.
 void ClearAll() {
   g_sys.Clear(), g_watch.Clear(), g_hits.Clear(), g_spells.Clear();
   g_pending.clear(), g_owners.clear(), g_paralyzed.clear();
   engine::ClearHitVvcs();
+  ClearBg2Rings();
   g_last_tick = 0;
 }
 
@@ -1387,13 +1470,18 @@ void ClearAll() {
 void LiveStatusFx(std::string_view id, int v) {
   const bool on = v != 0;
   bool ok = true;
-  Toggles& t = g_watch.on;
+  Toggles& t = g_opts;
   if (id == "statusfx.fear") t.fear = on;
   else if (id == "statusfx.stun") t.stun = on;
   else if (id == "statusfx.blind") t.blind = on;
   else if (id == "statusfx.poison") t.poison = on;
   else if (id == "statusfx.silence") t.silence = on;
   else if (id == "statusfx.confusion") t.confusion = on;
+  else if (id == "statusfx.bg2") {
+    ok = !on || g_bg2_assets;
+    g_bg2 = on && g_bg2_assets;
+    if (ok) ClearAll();  // running states start again with the other art
+  }
   else if (id == "statusfx.size") g_sys.scale = float(std::max(25, std::min(400, v))) / 100.0f;
   else if (id == "statusfx.distortion") g_warp_on = on;
   else if (id == "statusfx.spell_distortion") SpellPart(on);
@@ -1407,22 +1495,33 @@ void LiveStatusFx(std::string_view id, int v) {
     ApplyDamageArt();
   }
   if (id == "statusfx.damage_iwd" && g_on) ApplyDamageArt();
-  g_cut.on = g_watch.on;
+  SyncToggles();
   Log("statusfx: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
   if (!ok) LiveFailed();
 }
 
 // Reads every setting and puts the hooks in: at the start, or when the options panel switches it on.
 void Install(const IniMap& ini) {
-  Toggles on;
-  on.fear = IniBool(ini, "statusfx.fear", true);
-  on.stun = IniBool(ini, "statusfx.stun", true);
-  on.blind = IniBool(ini, "statusfx.blind", true);
-  on.poison = IniBool(ini, "statusfx.poison", true);
-  on.silence = IniBool(ini, "statusfx.silence", true);
-  on.confusion = IniBool(ini, "statusfx.confusion", true);
-  g_watch.on = on;
-  g_cut.on = on;
+  g_opts.fear = IniBool(ini, "statusfx.fear", true);
+  g_opts.stun = IniBool(ini, "statusfx.stun", true);
+  g_opts.blind = IniBool(ini, "statusfx.blind", true);
+  g_opts.poison = IniBool(ini, "statusfx.poison", true);
+  g_opts.silence = IniBool(ini, "statusfx.silence", true);
+  g_opts.confusion = IniBool(ini, "statusfx.confusion", true);
+  const bool want_bg2 = IniBool(ini, "statusfx.bg2", true);
+  if (!g_bg2_assets) {
+    // A file check, not dimmResourceExists: module install runs before the engine's resource manager is up.
+    const auto present = [](const char* name) {
+      return plat::Exists(plat::LocalAnyCase(plat::GameDir() / "override" / name));
+    };
+    g_bg2_assets = present("PFG2HORR.VVC") && present("PFG2CONF.VVC") && present("PFG2HORR.BAM") &&
+                   present("PFG2CONF.BAM");
+  }
+  g_bg2 = want_bg2 && g_bg2_assets;
+  if (want_bg2 && !g_bg2_assets)
+    Log("statusfx: PFG2HORR/PFG2CONF VVC or BAM missing: BG2 art off, own effects on");
+  g_cut.on = g_opts;
+  SyncToggles();
   g_watch.repeat = float(std::max(0, std::min(600, IniInt(ini, "statusfx.repeat", 6))));
   g_cut.cut_after = float(std::max(0, std::min(600, IniInt(ini, "statusfx.glow_seconds", 2))));
   g_sys.scale = float(std::max(25, std::min(400, IniInt(ini, "statusfx.size", 100)))) / 100.0f;
@@ -1460,12 +1559,14 @@ void Install(const IniMap& ini) {
     dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
     dev::AddLuaFunction("PSTF_StatusFxIwd", &LuaIwd);
     dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
+    dev::AddLuaFunction("PSTF_StatusFxBg2", &LuaBg2);
     dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
     dev::AddLuaFunction("PSTF_StatusFxPulseMask", &LuaPulseMask);
   }
-  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d icewind %d "
+  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d bg2 %d resist %d, damage %d icewind %d "
       "light %d, glows %.0f s, repeat %.0f s, size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0,
+      g_opts.fear, g_opts.stun, g_opts.blind, g_opts.poison, g_opts.silence, g_opts.confusion, g_bg2 ? 1 : 0,
+      g_resist_on ? 1 : 0, g_damage_on ? 1 : 0,
       g_damage_iwd ? 1 : 0, g_damage_light ? 1 : 0, g_cut.cut_after, g_watch.repeat, g_sys.scale);
 }
 
@@ -1485,8 +1586,9 @@ void InstallStatusFx(const IniMap& ini) {
   else Log("statusfx: disabled in ini");
   RegisterLive("statusfx.enabled", &LiveEnabled);
   for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence", "statusfx.confusion",
-                         "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage", "statusfx.damage_iwd",
-                         "statusfx.damage_light", "statusfx.paralysis", "statusfx.resist", "statusfx.resist_sound"})
+                         "statusfx.bg2", "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage",
+                         "statusfx.damage_iwd", "statusfx.damage_light", "statusfx.paralysis", "statusfx.resist",
+                         "statusfx.resist_sound"})
     RegisterLive(id, &LiveStatusFx);
 }
 

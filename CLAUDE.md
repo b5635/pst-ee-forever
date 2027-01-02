@@ -1389,6 +1389,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (`Watcher::Keep`, log `statusfx: X confusion rings off (why)`), timings/rates/sizes ported from the NWN models
   vdr_mindhit04/vim_mentstun/vdr_mindhit03/vim_blinddeaf/vim_shwng*01/vim_cntmantle (numbers only; art ours:
   `python -I tools/make_statusfx_art.py [--preview OUT.png]` -> `data/statusfx_atlas.bin` + `data/override/PFVBLANK.BAM`).
+  `[statusfx] bg2=1` (default) attaches BG2's own engine VVCs for horror and confusion, both rings on the head:
+  `CDHORROR` (`SPMINDAT`) and `SPCONFUS`, with their sounds, `override\PFG2*.VVC/.BAM/.WAV`, HD `.HDS` frames
+  (`assets\hires\effects\PFG2*.HDS`) and per-frame light rows (`assets\vfx\vfxmod.tsv`). The module adds/removes
+  the VVCs through `CGameSprite::AddVVC`/`RemoveVVC` and snapshots them into the hit-VVC anchor so they draw in
+  front; the engine's HD, bloom capture and lighting spell lights then work on them. The `SPFEAREF` face and
+  `POISON` are not imported; poison keeps the old effect. `docs/BG2_STATUS_EFFECTS.md`,
+  `tools/import_bg2_statusfx.py`, `tests/ingame/statusfx_bg2.lua`, probe `PSTF_StatusFxBg2([quiet])`.
   Timed colour glows (op 8/9/51/52/61) end after `glow_seconds` (engine::ExpireEffectNow), at once for a replaced
   state's spell; a blinding spell's pending op 369 overlay is pointed at PFVBLANK. Magic resistance ("Spell resisted",
   CheckSave resist mark, symbols.h kRvaResistMark) plays the spell mantle + `sounds/spell_resist.wav`. Head height =

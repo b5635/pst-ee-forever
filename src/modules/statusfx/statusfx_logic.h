@@ -52,6 +52,12 @@ struct StripDef {
 extern const StripDef kStrips[kStripCount];
 constexpr int kVfxW = 2048, kVfxH = 3200;
 
+// Baldur's Gate II's own art for horror and confusion is the engine's VVC files (override\PFG2HORR.VVC,
+// PFG2CONF.VVC), not a statusfx flipbook. The module adds and removes those on the creature from its
+// STATE bits; their light, bloom and HD frames are the engine's. This pure helper says which to draw.
+constexpr const char* kBg2HorrorVvc = "PFG2HORR";
+constexpr const char* kBg2ConfusionVvc = "PFG2CONF";
+
 // Drawn by a shader of their own: what is behind them bent (heat haze, shock wave, frost), or an electric arc.
 enum class WarpKind : uint8_t { None, Haze, Shock, Frost, Arc };
 
@@ -225,6 +231,12 @@ class System {
 struct Toggles {
   bool fear = true, stun = true, blind = true, poison = true, silence = true, confusion = true;
 };
+// The VVCs to have on the creature: [statusfx] bg2 with the matching sub-switch and STATE bit. Death
+// clears both. The caller (the module) suppresses its own fear/confusion particles while bg2 is on.
+struct Bg2Rings {
+  bool horror = false, confusion = false;
+};
+Bg2Rings Bg2RingsFor(uint32_t state, const Toggles& on, bool bg2);
 // Starts and stops effects from each creature's STATE bits: a new state plays its impact (and its loop,
 // held while the state lasts); one without a loop plays its impact again every `repeat` s (0 = once).
 class Watcher {

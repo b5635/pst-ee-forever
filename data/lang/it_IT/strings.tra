@@ -1083,6 +1083,8 @@ I membri del gruppo si possono resuscitare, quindi hanno solo le bruciature.~
 - Silenzio: scintille bianche che girano a spirale fino a un'esplosione.
 - Resistenza alla magia: un mantello di pannelli blu quando un incantesimo viene resistito.
 
+Quando gli effetti di stato di Baldur's Gate II sono attivi, orrore e confusione usano le animazioni di quel gioco invece degli effetti qui sopra.
+
 Gli altri bagliori colorati degli incantesimi a tempo compaiono per un attimo e si fermano, così nessuno resta verde per un minuto.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Dimensione~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Paura: un teschio urlante sopra la testa~
@@ -1094,6 +1096,13 @@ Gli altri bagliori colorati degli incantesimi a tempo compaiono per un attimo e 
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Confusione: anelli e stelle che ruotano sopra la testa~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Incantesimo resistito: un mantello di pannelli blu~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Incantesimo resistito: un suono~
+@opt.statusfx.bg2.title = ~Effetti di stato di Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Orrore e confusione usano le animazioni e i suoni di Baldur's Gate II invece di quelli di PST Forever.~
+@opt.statusfx.bg2.details = ~- Orrore: un anello sopra la testa finché dura la paura.
+- Confusione: un anello di uccelli sopra la testa.
+- Sono le animazioni fotogramma per fotogramma di Baldur's Gate II, con i suoni dei suoi file degli effetti.
+- Stordimento, cecità, silenzio e paralisi mantengono gli effetti di PST Forever; Baldur's Gate II non ha un'animazione propria per loro.
+- Con gli effetti degli incantesimi in HD, l'immagine viene da una versione ingrandita 4x.~
 @opt.statusfx.damage.title = ~Effetti dei colpi di danno~
 @opt.statusfx.damage.blurb = ~Il fuoco brucia, il freddo lascia brina, i fulmini strisciano sul corpo, l'acido cola. Crescono con il danno.~
 @opt.statusfx.damage.details = ~- Fuoco: una vampata, fuoco sul corpo, braci e fumo.
@@ -1842,6 +1851,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.deaths.petrify = ~Le creature pietrificate diventano pietra grigia, restano in piedi qualche secondo, poi si crepano e crollano in macerie. 0 = gioco originale: cadono come ogni altro cadavere.~
 @ini.deaths.elements = ~Il colpo mortale di un elemento si vede sul corpo: il freddo lo gela finché va in frantumi, il fuoco lo annerisce, il fulmine lo carbonizza e si contrae, l'acido lo fa marcire. Il tuo gruppo ha solo le bruciature.~
 @ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = un teschio viola che urla sopra la testa finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. 0 = originale.~
+@ini.statusfx.bg2 = ~Le animazioni di Baldur's Gate II per orrore (un anello sopra la testa) e confusione (un anello di uccelli sopra la testa), con i loro suoni. 0 = le particelle di PST Forever. L'immagine ingrandita si usa anche quando [hires] effects è attivo.~
 @ini.statusfx.paralysis = ~Le creature paralizzate pulsano di un bagliore giallo finché non possono muoversi di nuovo.~
 @ini.statusfx.confusion = ~Le creature confuse hanno anelli gialli che ruotano sopra la testa con stelle viola, finché dura la confusione, al posto del bagliore pulsante dell'incantesimo.~
 @ini.statusfx.damage = ~Colpi di danno: fuoco = una vampata, fiamme sul corpo, braci e fumo; fuoco magico = lo stesso con una sfera incandescente, fiamme dorate e niente fumo; freddo = schegge di ghiaccio che schizzano, polvere di brina e nebbia; freddo magico = lo stesso con pezzi di ghiaccio rotti; elettricità = archi che strisciano sul corpo e scintille; acido = si attacca al petto, cola e gocciola; veleno = una nube verde; stordente = scintillii viola. Il danno da armi e la magia semplice non mostrano nulla. Crescono con il danno: sotto 5 è piccolo, 10 è medio, 20 o più è l'effetto completo.~

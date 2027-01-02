@@ -15,6 +15,7 @@ test_turn_undead_sound.py
 test_needle_sound.py
 test_footsteps.py
 test_iwd_damage_hits.py
+test_statusfx_bg2.py
 test_duration_check.py
 test_status_audit.py
 test_frames.py

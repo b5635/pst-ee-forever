@@ -3,7 +3,8 @@
 -- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\statusfx.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'statusfx: ok|TEST FAIL' -Close -Timeout 240
 -- 1. Horror (op 24), stun (op 45), poison (op 25), silence (op 38) on four party members: each state starts
---    its own effect (fear skulls, stun stars + loop, sonic at the head; "acid" = poison, dripping from the chest).
+--    its own effect (Baldur's Gate II's mind ring for horror, stun stars + loop, sonic at the head;
+--    the poison keeps our own venom cloud).
 -- 2. A colour pulse (op 9, 30 s) next to the poison runs ~2 s and ends; the poison stays.
 -- 3. Blindness, the real spell (SPWI115, saves made hopeless): blind state, blind effect, and its pending
 --    S115BLND overlay is pointed at the blank BAM.
@@ -52,9 +53,11 @@ function pstfTestTick()
     local _, pp = on(pois)
     local _, sp = on(sil)
     PSTF_Note('statusfx: fear "' .. f .. '", stun "' .. s .. '", poison ' .. pp .. ' particles, silence ' .. sp .. ' particles')
-    if not has(f, 'fear') then return fail('no fear effect on a horrified creature: "' .. f .. '"') end
+    local style = PSTF_StatusFxBg2 and PSTF_StatusFxBg2() or ''
+    if not style:find('H1', 1, true) then return fail('no engine BG2 horror ring on a horrified creature: ' .. style) end
+    if has(f, 'fear') then return fail('the old fear skull is still on: "' .. f .. '"') end
     if not has(s, 'stunloop') then return fail('no stun loop on a stunned creature: "' .. s .. '"') end
-    if pp == 0 then return fail('no acid particles on a poisoned creature') end
+    if pp == 0 then return fail('no poison cloud on a poisoned creature') end
     if sp == 0 then return fail('no sonic particles on a silenced creature') end
     if PSTF_HasEffect(pois, 9, 1) < 0 then return fail('the test pulse did not land') end
     PSTF_LightShot('pst_forever/logs/statusfx_states.bmp')

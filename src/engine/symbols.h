@@ -1663,6 +1663,14 @@ inline constexpr uint8_t kStartSpriteEffectBytes[] = {0x40, 0x55, 0x53, 0x56, 0x
                                                       0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x40, 0x48};
 constexpr uint32_t kRvaStartSpriteEffect = 0x3EC260;
 constexpr uint32_t kOffGameDamageAnim2 = 0x4110, kOffGameDamageAnim1 = 0x4190;
+// Sprite VVCs: CGameSprite::AddVVC(CResRef const&) lin 5228E0 / win 1403BAB60 and
+// CGameSprite::RemoveVVC(CResRef const&, uchar) lin 522D70 / win 1403DD540. The uchar is the VVC/BAM
+// discriminator (1 = VVC, 2 = BAM) in CVisualEffect::Remove. Used for the BG2 status rings.
+inline constexpr uint8_t kAddVVCBytes[] = {0x40, 0x55, 0x56, 0x41, 0x57, 0x48, 0x8B, 0xEC,
+                                           0x48, 0x83, 0xEC, 0x70, 0x48, 0x8B, 0x05, 0x65};
+inline constexpr uint8_t kRemoveVVCBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x57, 0x48, 0x83,
+                                              0xEC, 0x20, 0x8B, 0x89, 0x24, 0x4C, 0x00, 0x00};
+constexpr uint32_t kRvaAddVVC = 0x3BAB60, kRvaRemoveVVC = 0x3DD540;
 // That call itself (lin 221042): left out for a wound's damage.
 inline constexpr uint8_t kHitSoundCallBytes[] = {0xE8, 0x33, 0x71, 0x08, 0x00};
 constexpr uint32_t kRvaHitSoundCall = 0x1C92B8;
@@ -2533,6 +2541,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("CVidCell::GetSequenceLength", kRvaSeqLength, kSeqLengthBytes, "lin 68B4E0 / win 14049A4E0"),
     PSTF_FN("CGameSprite::StartSpriteEffect", kRvaStartSpriteEffect, kStartSpriteEffectBytes,
             "lin 50C680 / win 1403EC260"),
+    PSTF_FN("CGameSprite::AddVVC", kRvaAddVVC, kAddVVCBytes, "lin 5228E0 / win 1403BAB60"),
+    PSTF_FN("CGameSprite::RemoveVVC", kRvaRemoveVVC, kRemoveVVCBytes, "lin 522D70 / win 1403DD540"),
     PSTF_FN("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.hitSound", kRvaHitSoundCall, kHitSoundCallBytes, "lin 21F1B0 L815 / win 1401C92B8"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.g_PST", kRvaHitSoundPst, kHitSoundPstBytes, "win 1401C92AB"),

@@ -1083,6 +1083,8 @@ Membros do grupo podem ser ressuscitados, então só ficam com as queimaduras.~
 - Silêncio: faíscas brancas girando até explodir.
 - Resistência à magia: um manto de placas azuis quando uma magia é resistida.
 
+Quando os efeitos de estado de Baldur's Gate II estiverem ativados, horror e confusão usam as animações daquele jogo em vez dos efeitos acima.
+
 Outros brilhos coloridos de magias temporárias aparecem por um instante e param, para ninguém ficar verde por um minuto.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Tamanho~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Medo: uma caveira gritando sobre a cabeça~
@@ -1094,6 +1096,13 @@ Outros brilhos coloridos de magias temporárias aparecem por um instante e param
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Confusão: anéis e estrelas girando sobre a cabeça~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Magia resistida: um manto de placas azuis~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Magia resistida: um som~
+@opt.statusfx.bg2.title = ~Efeitos de estado de Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Horror e confusão usam as próprias animações e sons de Baldur's Gate II em vez dos do PST Forever.~
+@opt.statusfx.bg2.details = ~- Horror: um anel sobre a cabeça enquanto o medo durar.
+- Confusão: um anel de pássaros sobre a cabeça.
+- São as animações quadro a quadro de Baldur's Gate II, com os sons dos arquivos de efeito dele.
+- Atordoamento, cegueira, silêncio e paralisia mantêm os efeitos do PST Forever; Baldur's Gate II não tem animação própria para eles.
+- Com os efeitos de magia em HD, a arte vem de uma versão ampliada 4x.~
 @opt.statusfx.damage.title = ~Efeitos de impacto de dano~
 @opt.statusfx.damage.blurb = ~O fogo queima, o frio deixa geada, a eletricidade corre pelo corpo, o ácido escorre. Crescem com o dano.~
 @opt.statusfx.damage.details = ~- Fogo: um estouro de chamas, fogo no corpo, brasas e fumaça.
@@ -1842,6 +1851,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.deaths.petrify = ~Criaturas petrificadas viram pedra cinza, ficam de pé por alguns segundos, depois racham e desabam em entulho. 0 = jogo original: caem como qualquer outro cadáver.~
 @ini.deaths.elements = ~O golpe mortal de um elemento aparece no corpo: o frio o congela até se estilhaçar, o fogo o queima até ficar preto, o raio o carboniza e ele se contorce, o ácido o apodrece. O seu grupo só fica com as queimaduras.~
 @ini.statusfx.enabled = ~Efeitos de estado desenhados como visuais próprios em vez dos pulsos coloridos do motor: medo / horror = um crânio violeta gritando sobre a cabeça enquanto dura, atordoamento = estrelas girando em volta da cabeça depois de uma explosão de raio, cegueira = cintilações crescendo em volta da cabeça, veneno = peçonha pingando do peito, silêncio = faíscas brancas em espiral até uma explosão, e um manto de painéis azuis em volta de uma criatura cuja resistência à magia detém uma magia. Outros brilhos coloridos de magias temporárias (confusão, provocação, ...) aparecem por um instante e param. 0 = original.~
+@ini.statusfx.bg2 = ~As animações do próprio Baldur's Gate II para horror (um anel sobre a cabeça) e confusão (um anel de pássaros sobre a cabeça), com seus sons. 0 = as partículas do PST Forever. A arte ampliada também é usada quando [hires] effects está ligado.~
 @ini.statusfx.paralysis = ~Criaturas paralisadas pulsam com um brilho amarelo até poderem se mover de novo.~
 @ini.statusfx.confusion = ~Criaturas confusas ganham anéis amarelos girando sobre a cabeça com estrelas violeta, enquanto durar a confusão, em vez do brilho pulsante da magia.~
 @ini.statusfx.damage = ~Golpes de dano: fogo = uma explosão de fogo, chamas sobre o corpo, brasas e fumaça; fogo mágico = o mesmo com uma bola incandescente, chamas douradas e sem fumaça; frio = lascas de gelo saltando, pó de geada e névoa; frio mágico = o mesmo com pedaços quebrados de gelo; eletricidade = arcos rastejando pelo corpo e faíscas; ácido = gruda no peito, escorre e pinga; veneno = uma nuvem verde; atordoante = cintilações violetas. Dano de armas e magia comum não mostra nada. Crescem com o dano: menos de 5 é pequeno, 10 é médio, 20 ou mais é o efeito inteiro.~

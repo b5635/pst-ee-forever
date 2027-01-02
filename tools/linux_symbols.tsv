@@ -27,6 +27,8 @@ site	MusicFrequencyCall	musicGetFrequency+F	5	call:audioFrequency	lin 6DEC7F; wi
 site	MusicTellCall	=6DC70B	5	jmp:audioTell	the music stream's position; win 140478886
 fn	CopyWaveData	_ZN8CResWave12CopyWaveDataEPh	16		called only; win 14047D620
 fn	StartSpriteEffect	_ZN11CGameSprite17StartSpriteEffectEhhh	16		damage-type hit VVC/BAM (win 1403EC260); called only
+fn	AddVVC	_ZN11CGameSprite6AddVVCERK7CResRef	16		sprite VVC (win 1403BAB60); the BG2 status rings
+fn	RemoveVVC	_ZN11CGameSprite9RemoveVVCERK7CResRefh	16		remove a sprite VVC by resref (win 1403DD540)
 off	kOffGameDamageAnim2	0x4110			CInfGame DMGTYPES ANIMATION2 array (StartSpriteEffect 50C680 reads game+4110)
 off	kOffGameDamageAnim1	0x4190			CInfGame DMGTYPES ANIMATION1 array (StartSpriteEffect 50C680 reads game+4190)
 off	kOffWaveFileSize	0x48			CResWave::ParseOgg 64D9F0 "this + 18 dwords"

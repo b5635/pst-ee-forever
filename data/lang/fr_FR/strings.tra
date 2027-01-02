@@ -1083,6 +1083,8 @@ Les membres du groupe peuvent être ressuscités, ils n'ont donc que les brûlur
 - Silence : des étincelles blanches qui tourbillonnent jusqu'à un éclat.
 - Résistance à la magie : un manteau de plaques bleues quand un sort est contré.
 
+Quand les effets d'état de Baldur's Gate II sont activés, horreur et confusion utilisent les animations de ce jeu au lieu des effets ci-dessus.
+
 Les autres lueurs colorées des sorts temporaires s'affichent un instant puis s'arrêtent, pour que personne ne reste vert pendant une minute.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Taille~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Peur : un crâne hurlant au-dessus de la tête~
@@ -1094,6 +1096,13 @@ Les autres lueurs colorées des sorts temporaires s'affichent un instant puis s'
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Confusion : anneaux et étoiles tournoyant au-dessus de la tête~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Sort contré : un manteau de plaques bleues~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Sort contré : un son~
+@opt.statusfx.bg2.title = ~Effets d'état de Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Horreur et confusion utilisent les propres animations et sons de Baldur's Gate II au lieu de ceux de PST Forever.~
+@opt.statusfx.bg2.details = ~- Horreur : un anneau au-dessus de la tête tant que la peur dure.
+- Confusion : un anneau d'oiseaux au-dessus de la tête.
+- Ce sont les animations image par image de Baldur's Gate II, avec les sons de ses fichiers d'effet.
+- L'étourdissement, la cécité, le silence et la paralysie gardent les effets de PST Forever ; Baldur's Gate II n'a pas d'animation propre pour eux.
+- Avec les effets de sort en HD, l'image vient d'une version agrandie ×4.~
 @opt.statusfx.damage.title = ~Effets d'impact des dégâts~
 @opt.statusfx.damage.blurb = ~Le feu brûle, le froid laisse du givre, l'électricité parcourt le corps, l'acide coule. Ils grandissent avec les dégâts.~
 @opt.statusfx.damage.details = ~- Feu : une gerbe de flammes, du feu sur le corps, des braises et de la fumée.
@@ -1842,6 +1851,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.deaths.petrify = ~Les créatures pétrifiées deviennent de la pierre grise, restent debout quelques secondes, puis se fissurent et tombent en gravats. 0 = jeu d'origine : elles tombent comme n'importe quel cadavre.~
 @ini.deaths.elements = ~Le coup fatal d'un élément se voit sur le corps : le froid le gèle jusqu'à ce qu'il éclate, le feu le noircit, la foudre le calcine et il tressaille, l'acide le fait pourrir. Votre groupe n'a que les brûlures.~
 @ini.statusfx.enabled = ~Effets d'état dessinés comme visuels propres au lieu des pulsations de couleur du moteur : peur / horreur = un crâne violet qui hurle au-dessus de la tête tant que ça dure, étourdissement = des étoiles qui tournent autour de la tête après un éclair, cécité = des scintillements qui grandissent autour de la tête, poison = du venin qui coule de la poitrine, silence = des étincelles blanches qui tourbillonnent jusqu'à un éclat, et un manteau de plaques bleues autour d'une créature dont la résistance à la magie arrête un sort. Les autres lueurs colorées des sorts temporaires (confusion, raillerie, ...) s'affichent un instant puis s'arrêtent. 0 = original.~
+@ini.statusfx.bg2 = ~Les propres animations de Baldur's Gate II pour l'horreur (un anneau au-dessus de la tête) et la confusion (un anneau d'oiseaux au-dessus de la tête), avec leurs sons. 0 = les particules de PST Forever. L'image agrandie est aussi utilisée quand [hires] effects est activé.~
 @ini.statusfx.paralysis = ~Les créatures paralysées pulsent d'une lueur jaune jusqu'à ce qu'elles puissent bouger.~
 @ini.statusfx.confusion = ~Les créatures confuses ont des anneaux jaunes tournoyant au-dessus de la tête, portant des étoiles violettes, tant que dure la confusion, au lieu de la lueur colorée pulsante du sort.~
 @ini.statusfx.damage = ~Coups de dégâts : feu = une gerbe de feu, des flammes sur le corps, des braises et de la fumée ; feu magique = pareil avec une boule chauffée à blanc, des flammes dorées et sans fumée ; froid = des éclats de glace qui jaillissent, de la poudre de givre et de la brume ; froid magique = pareil avec des blocs de glace brisés ; électricité = des arcs qui parcourent le corps et des étincelles ; acide = il colle à la poitrine, coule et goutte ; poison = un nuage vert ; étourdissant = des scintillements violets. Les dégâts d'arme et magiques simples n'affichent rien. Ils grandissent avec les dégâts : moins de 5, c'est petit, 10 moyen, 20 ou plus l'effet complet.~

@@ -1083,6 +1083,8 @@ Ve hře více hráčů rozhoduje o dešti hra hostitele a všichni mají stejné
 - Umlčení: bílé jiskry se stočí do výbuchu.
 - Odolnost vůči magii: plášť z modrých tabulí, když je kouzlo odraženo.
 
+Když jsou zapnuté efekty stavů z Baldur's Gate II, hrůza a zmatení používají animace z této hry místo efektů výše.
+
 Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, takže nikdo nezůstane minutu zelený.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Velikost~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Strach: křičící lebka nad hlavou~
@@ -1094,6 +1096,13 @@ Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, ta
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Zmatení: kruhy a hvězdy vířící nad hlavou~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Kouzlo odraženo: plášť z modrých tabulí~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Kouzlo odraženo: zvuk~
+@opt.statusfx.bg2.title = ~Efekty stavů z Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Hrůza a zmatení používají vlastní animace a zvuky Baldur's Gate II místo těch z PST Forever.~
+@opt.statusfx.bg2.details = ~- Hrůza: prstenec nad hlavou po dobu trvání strachu.
+- Zmatení: prstenec ptáků nad hlavou.
+- Jsou to animace Baldur's Gate II po jednotlivých snímcích, se zvuky z jejích souborů efektů.
+- Omráčení, slepota, umlčení a ochromení si ponechávají efekty PST Forever; Baldur's Gate II pro ně nemá vlastní animaci.
+- Při zapnutých HD efektech kouzel se obraz bere ze čtyřnásobně zvětšené verze.~
 @opt.statusfx.damage.title = ~Efekty zásahů~
 @opt.statusfx.damage.blurb = ~Oheň pálí, chlad zanechá jinovatku, blesk leze po těle, kyselina stéká. Rostou se zraněním.~
 @opt.statusfx.damage.details = ~- Oheň: výbuch plamene, oheň na těle, uhlíky a kouř.
@@ -1842,6 +1851,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.deaths.petrify = ~Zkamenělí tvorové se změní v šedý kámen, pár vteřin stojí, pak popraskají a rozpadnou se na suť. 0 = původní hra: padnou jako každá jiná mrtvola.~
 @ini.deaths.elements = ~Smrtící rána živlem je na těle vidět: chlad ho zmrazí, než se roztříští, oheň ho spálí dočerna, po blesku zuhelnatí a škube sebou, po kyselině shnije. Tvá družina má jen popáleniny.~
 @ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = fialová lebka křičí nad hlavou, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. 0 = původní.~
+@ini.statusfx.bg2 = ~Vlastní animace Baldur's Gate II pro hrůzu (prstenec nad hlavou) a zmatení (prstenec ptáků nad hlavou), s jejich zvuky. 0 = vlastní částice PST Forever. Zvětšený obraz se použije také při zapnutém [hires] effects.~
 @ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
 @ini.statusfx.confusion = ~Zmatení tvorové mají nad hlavou vířící žluté kruhy s fialovými hvězdami, dokud zmatení trvá, místo pulzující barevné záře kouzla.~
 @ini.statusfx.damage = ~Zásahy zraněním: oheň = výbuch ohně, plameny na těle, uhlíky a kouř; magický oheň = totéž s rozžhavenou koulí, zlatými plameny a bez kouře; chlad = odletující střepy ledu, ledový prach a mlha; magický chlad = totéž s rozbitými kusy ledu; elektřina = oblouky lezoucí po těle a jiskry; kyselina = přilepí se na hruď, stéká a kape; jed = zelený mrak; omračující = fialové záblesky. Zranění zbraněmi a obyčejná magie nic neukazují. Rostou se zraněním: pod 5 malé, 10 střední, 20 a víc plný efekt.~

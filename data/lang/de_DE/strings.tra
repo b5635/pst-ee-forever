@@ -1083,6 +1083,8 @@ Gruppenmitglieder kann man wiederbeleben, deshalb bekommen sie nur die Verbrennu
 - Stille: weiße Funken, die sich zu einem Ausbruch drehen.
 - Magieresistenz: ein Mantel aus blauen Scheiben, wenn ein Zauber abgewehrt wird.
 
+Wenn die Status-Effekte aus Baldur's Gate II an sind, nutzen Horror und Verwirrung die Animationen dieses Spiels statt der Effekte oben.
+
 Andere Farbleuchten von zeitlich begrenzten Zaubern erscheinen kurz und enden dann, damit niemand eine Minute lang grün bleibt.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Größe~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Furcht: ein schreiender Schädel über dem Kopf~
@@ -1094,6 +1096,13 @@ Andere Farbleuchten von zeitlich begrenzten Zaubern erscheinen kurz und enden da
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Verwirrung: Ringe und Sterne wirbeln über dem Kopf~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Zauber abgewehrt: ein Mantel aus blauen Scheiben~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Zauber abgewehrt: ein Klang~
+@opt.statusfx.bg2.title = ~Status-Effekte aus Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Horror und Verwirrung nutzen die eigenen Animationen und Klänge von Baldur's Gate II statt der von PST Forever.~
+@opt.statusfx.bg2.details = ~- Horror: Ein Ring über dem Kopf, solange die Furcht anhält.
+- Verwirrung: Ein Ring aus Vögeln über dem Kopf.
+- Das sind die Bild-für-Bild-Animationen von Baldur's Gate II, mit den Klängen aus seinen Effektdateien.
+- Betäubung, Blindheit, Stille und Lähmung behalten die Effekte von PST Forever; Baldur's Gate II hat dafür keine eigene Animation.
+- Mit HD-Zaubereffekten wird die Grafik aus einer vierfach hochskalierten Fassung gezeichnet.~
 @opt.statusfx.damage.title = ~Trefferwirkung von Schaden~
 @opt.statusfx.damage.blurb = ~Feuer brennt, Kälte hinterlässt Reif, Blitze kriechen über den Körper, Säure rinnt herab. Sie wachsen mit dem Schaden.~
 @opt.statusfx.damage.details = ~- Feuer: ein Flammenstoß, Feuer am Körper, Glut und Rauch.
@@ -1842,6 +1851,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.deaths.petrify = ~Versteinerte Kreaturen werden zu grauem Stein, stehen ein paar Sekunden da, bekommen Risse und zerfallen zu Schutt. 0 = Original: Sie fallen um wie jede andere Leiche.~
 @ini.deaths.elements = ~Der tödliche Treffer eines Elements ist am Körper zu sehen: Kälte friert ihn ein, bis er zerspringt, Feuer verbrennt ihn schwarz, Blitz verkohlt ihn und er zuckt, Säure lässt ihn verfaulen. Die eigene Gruppe bekommt nur die Verbrennungen.~
 @ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein violetter Schädel, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. 0 = Original.~
+@ini.statusfx.bg2 = ~Die eigenen Animationen von Baldur's Gate II für Horror (ein Ring über dem Kopf) und Verwirrung (ein Ring aus Vögeln über dem Kopf), mit ihren Klängen. 0 = die eigenen Partikel von PST Forever. Die hochskalierte Grafik wird zusätzlich genutzt, wenn [hires] effects an ist.~
 @ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
 @ini.statusfx.confusion = ~Verwirrte Kreaturen bekommen gelbe Ringe, die mit violetten Sternen über dem Kopf wirbeln, solange die Verwirrung dauert, statt des pulsierenden Farbglühens des Zaubers.~
 @ini.statusfx.damage = ~Schadenstreffer: Feuer = ein Feuerstoß, auf dem Körper stehende Flammen, Glut und Rauch; magisches Feuer = dasselbe mit einer weißglühenden Kugel, goldenen Flammen und ohne Rauch; Kälte = abplatzende Eissplitter, Frostpulver und Nebel; magische Kälte = dasselbe mit zerbrochenen Eisbrocken; Elektrizität = über den Körper kriechende Bögen und Funken; Säure = klebt an der Brust, rinnt herab und tropft; Gift = eine grüne Wolke; betäubend = violettes Funkeln. Waffen- und einfacher magischer Schaden zeigen nichts. Sie wachsen mit dem Schaden: unter 5 klein, 10 mittel, 20 oder mehr das volle Programm.~

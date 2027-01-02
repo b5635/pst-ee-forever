@@ -185,7 +185,7 @@ struct PostUni {
 } g_pu = {};
 
 // Phase 4: the effect table and this frame's glow draws.
-VfxTable g_vfx;
+VfxTable g_vfx, g_vfx_mod;  // vfxauto.tsv (the game's table) and vfxmod.tsv (rows the mod adds)
 std::vector<GlowDraw> g_glows;
 // Emitters beyond the additive blend: effect BAMs named by the exe's effect code or by effect data
 // (assets/vfx/vfxemit.txt from tools/vfxscan.py). Packed upper-case names.
@@ -1942,7 +1942,10 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
       ++g_hand_lights;
       continue;
     }
-    if (d[i].resref[0]) g.vfx = g_vfx.Find(d[i].resref, d[i].cycle, d[i].frame);
+    if (d[i].resref[0]) {
+      g.vfx = g_vfx.Find(d[i].resref, d[i].cycle, d[i].frame);
+      if (!g.vfx) g.vfx = g_vfx_mod.Find(d[i].resref, d[i].cycle, d[i].frame);
+    }
     if (g.vfx) ++g_fx_hits;
     static int misses_logged = 0;
     if (!g.vfx && misses_logged < 40) {
@@ -4445,6 +4448,9 @@ bool GlowPart() {
     Log("lighting: vfx table %zu frames", g_vfx.rows.size());
   else
     Log("lighting: no vfx table at %s: glow draws give no light (tools/vfxscan.py run)", path.c_str());
+  const std::string mod_path = std::string(DataDir()) + "\\assets\\vfx\\vfxmod.tsv";
+  if (ReadFile(mod_path, &buf) && ParseVfxTable(std::string(buf.begin(), buf.end()), &g_vfx_mod))
+    Log("lighting: mod vfx table %zu frames", g_vfx_mod.rows.size());
   return true;
 }
 

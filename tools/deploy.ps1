@@ -38,6 +38,12 @@ if ($Remove) {
   if (Test-Path $steps) { Remove-Item $steps -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\footsteps' }
   $needle = Join-Path $Game 'pst_forever\assets\needle'
   if (Test-Path $needle) { Remove-Item $needle -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\needle' }
+  foreach ($f in 'pst_forever\assets\hires\effects\PFG2HORR.HDS', 'pst_forever\assets\hires\effects\PFG2CONF.HDS',
+                 'pst_forever\assets\vfx\vfxmod.tsv', 'pst_forever\assets\statusfx\statusfx_bg2.bin',
+                 'pst_forever\assets\statusfx\statusfx_bg2_hd.bin') {
+    $p = Join-Path $Game $f
+    if (Test-Path $p) { Remove-Item $p -Confirm:$false; Write-Host "removed $f" }
+  }
   Write-Host 'deploy: removed (pst_forever\ folder with ini/logs kept)'
   exit 0
 }
@@ -56,6 +62,7 @@ New-Item -ItemType Directory -Force $vfx | Out-Null
 Copy-Item (Join-Path $root 'data\vfxlight.tsv') $vfx -Force  # hand light table (lighting module)
 Copy-Item (Join-Path $root 'data\fireframes.tsv') $vfx -Force  # how much burning creatures burn per frame
 Copy-Item (Join-Path $root 'data\vfxglow.tsv') $vfx -Force   # hand glow overrides (lighting module)
+Copy-Item (Join-Path $root 'data\vfxmod.tsv') $vfx -Force    # light rows the mod adds for its own effect BAMs
 Copy-Item (Join-Path $root 'data\pvrz_warm.txt') (Join-Path $data 'assets') -Force  # default warm list (hires page read-ahead)
 $sprdir = Join-Path $data 'assets\sprites'
 New-Item -ItemType Directory -Force $sprdir | Out-Null
@@ -85,6 +92,10 @@ New-Item -ItemType Directory -Force $sfx | Out-Null
 Copy-Item (Join-Path $root 'data\statusfx_atlas.bin') $sfx -Force  # status-effect particle art (tools/make_statusfx_art.py)
 Copy-Item (Join-Path $root 'data\vfx_atlas.bin') $sfx -Force       # fire, smoke, skull, acid flipbooks (tools/make_vfx_atlas.py)
 Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze / shock waves / frost on the engine's spell effects
+$hfe = Join-Path $data 'assets\hires\effects'
+New-Item -ItemType Directory -Force $hfe | Out-Null
+Copy-Item (Join-Path $root 'data\hires\effects\*.HDS') $hfe -Force  # BG2 status rings, x4 HD ([hires] effects)
+foreach ($f in 'statusfx_bg2.bin', 'statusfx_bg2_hd.bin') { $p = Join-Path $sfx $f; if (Test-Path $p) { Remove-Item $p -Confirm:$false } }  # old custom BG2 atlas
 $menu = Join-Path $data 'assets\menu'
 New-Item -ItemType Directory -Force $menu | Out-Null
 Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main menu (tools/make_menu_title.py)

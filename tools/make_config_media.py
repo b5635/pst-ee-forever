@@ -68,6 +68,7 @@ CLIPS = {
     "petrify": (REC / "cfg/petrify.mp4", 0.0, 7.0, (870, 470, 800, 450)),
     "elemental_deaths": (REC / "cfg/elemental_deaths.mp4", 0.0, 9.0, (870, 470, 800, 450)),
     "statusfx": (REC / "cfg/statusfx.mp4", 0.0, 5.7, (800, 290, 960, 540)),  # 5.8 took in a frame of the desktop
+    "statusfx_bg2": (REC / "cfg/statusfx_bg2.mp4", 0.4, 5.0, (260, 64, 720, 405)),  # game's own 1024x784 frames, cropped to 16:9 (head rings)
     "bleeding": (REC / "cfg/bleeding.mp4", 0.0, 7.9, (660, 500, 960, 540)),
     "formation8": (REC / "cfg/formation8.mp4", 2.0, 8.0, (360, 240, 1600, 900)),
     "hd_anims": (REC / "cfg/hd_anims_candles.mp4", 1.0, 6.0, (880, 300, 1280, 720)),

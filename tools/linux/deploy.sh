@@ -12,6 +12,9 @@ if [ "$1" = "--remove" ]; then
   for f in "$root"/data/override/*; do rm -f "$game/override/$(basename "$f")"; done
   rm -rf "$game/pst_forever/assets/containers" "$game/pst_forever/assets/footsteps"
   rm -rf "$game/pst_forever/assets/needle"
+  rm -f "$game/pst_forever/assets/hires/effects/PFG2HORR.HDS" "$game/pst_forever/assets/hires/effects/PFG2CONF.HDS" \
+        "$game/pst_forever/assets/vfx/vfxmod.tsv" "$game/pst_forever/assets/statusfx/statusfx_bg2.bin" \
+        "$game/pst_forever/assets/statusfx/statusfx_bg2_hd.bin"
   echo "deploy: removed from $game"
   exit
 fi
@@ -32,7 +35,7 @@ to() {  # to FOLDER FILE.. : copies what is there and newer
 d=$root/data
 to pst_forever/sounds "$root"/sounds/*.wav
 to pst_forever/assets "$d/pvrz_warm.txt"
-to pst_forever/assets/vfx "$d/vfxlight.tsv" "$d/fireframes.tsv" "$d/vfxglow.tsv"
+to pst_forever/assets/vfx "$d/vfxlight.tsv" "$d/fireframes.tsv" "$d/vfxglow.tsv" "$d/vfxmod.tsv"
 to pst_forever/assets/sprites "$d/bamshadow.tsv"
 to pst_forever/assets/sprites/body "$d"/shadowbody/*.DEP
 to pst_forever/assets/lighting "$d/arealights.tsv" "$d/nightlamps.tsv" "$d/nightlamps.bin" "$d/animlights.tsv" "$d/fog.tsv" "$d/particles.tsv"
@@ -40,6 +43,8 @@ to pst_forever/assets/dice "$d/d20_numbers.bin"
 to pst_forever/assets/gore "$d/hitmat.2da" "$d/hitarmor.tsv"
 to pst_forever/assets/deaths "$d/deaths/gibs.bin"
 to pst_forever/assets/statusfx "$d/statusfx_atlas.bin" "$d/vfx_atlas.bin" "$d/spellwarp.tsv"
+rm -f "$game/pst_forever/assets/statusfx/statusfx_bg2.bin" "$game/pst_forever/assets/statusfx/statusfx_bg2_hd.bin"
+to pst_forever/assets/hires/effects "$d"/hires/effects/*.HDS
 to pst_forever/assets/menu "$d"/menu/*
 to pst_forever/assets/containers "$d"/containers/*
 to pst_forever/assets/footsteps "$d"/footsteps/*

@@ -1083,6 +1083,8 @@ Członków drużyny można wskrzesić, więc mają tylko oparzenia.~
 - Cisza: białe iskry wirujące aż do rozbłysku.
 - Odporność na magię: płaszcz niebieskich tafli, gdy zaklęcie zostaje odparte.
 
+Gdy efekty stanów z Baldur's Gate II są włączone, groza i zamętanie używają animacji z tej gry zamiast powyższych efektów.
+
 Inne kolorowe poświaty z zaklęć czasowych pokazują się na chwilę i znikają, żeby nikt nie był zielony przez minutę.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Rozmiar~
 @opt.statusfx.enabled.sub.statusfx.fear = ~Strach: krzycząca czaszka nad głową~
@@ -1094,6 +1096,13 @@ Inne kolorowe poświaty z zaklęć czasowych pokazują się na chwilę i znikaj�
 @opt.statusfx.enabled.sub.statusfx.confusion = ~Zamęt: pierścienie i gwiazdy wirujące nad głową~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Zaklęcie odparte: płaszcz niebieskich tafli~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Zaklęcie odparte: dźwięk~
+@opt.statusfx.bg2.title = ~Efekty stanów z Baldur's Gate II~
+@opt.statusfx.bg2.blurb = ~Groza i zamętanie używają własnych animacji i dźwięków z Baldur's Gate II zamiast efektów PST Forever.~
+@opt.statusfx.bg2.details = ~- Groza: pierścień nad głową, dopóki trwa strach.
+- Zamętanie: pierścień ptaków nad głową.
+- To animacje klatka po klatce z Baldur's Gate II, z dźwiękami z jego plików efektów.
+- Ogłuszenie, ślepota, cisza i paraliż zachowują efekty PST Forever; Baldur's Gate II nie ma dla nich własnej animacji.
+- Przy włączonych efektach czarów w HD grafika pochodzi z wersji powiększonej 4x.~
 @opt.statusfx.damage.title = ~Efekty trafień obrażeniami~
 @opt.statusfx.damage.blurb = ~Ogień pali, zimno zostawia szron, elektryczność pełza po ciele, kwas spływa. Rosną razem z obrażeniami.~
 @opt.statusfx.damage.details = ~- Ogień: wybuch płomieni, ogień na ciele, żar i dym.
@@ -1842,6 +1851,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.deaths.petrify = ~Spetryfikowane stworzenia zmieniają się w szary kamień, stoją kilka sekund, potem pękają i rozsypują się w gruz. 0 = oryginał: padają jak każde inne zwłoki.~
 @ini.deaths.elements = ~Śmiertelny cios żywiołu widać na ciele: zimno zamraża je, aż się roztrzaska, ogień spala na czarno, od błyskawicy zwęgla się i drga, od kwasu gnije. Twoja drużyna ma tylko oparzenia.~
 @ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = fioletowa czaszka krzycząca nad głową, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. 0 = oryginał.~
+@ini.statusfx.bg2 = ~Własne animacje Baldur's Gate II dla grozy (pierścień nad głową) i zamętania (pierścień ptaków nad głową), wraz z dźwiękami. 0 = własne cząstki PST Forever. Powiększona grafika jest używana także wtedy, gdy [hires] effects jest włączone.~
 @ini.statusfx.paralysis = ~Sparaliżowane stworzenia pulsują żółtym blaskiem, dopóki nie mogą się znowu ruszać.~
 @ini.statusfx.confusion = ~Istoty w zamęcie mają nad głową wirujące żółte pierścienie z fioletowymi gwiazdami, dopóki zamęt trwa, zamiast pulsującej barwnej poświaty czaru.~
 @ini.statusfx.damage = ~Trafienia obrażeniami: ogień = wybuch ognia, płomienie stojące na ciele, żar i dym; magiczny ogień = to samo z rozgrzaną do białości kulą, złotymi płomieniami i bez dymu; zimno = odpryskujące odłamki lodu, szronowy pył i mgła; magiczne zimno = to samo z połamanymi bryłami lodu; elektryczność = łuki pełzające po ciele i iskry; kwas = przykleja się do piersi, spływa i kapie; trucizna = zielona chmura; ogłuszające = fioletowe błyski. Obrażenia od broni i zwykłe magiczne nie pokazują nic. Rosną razem z obrażeniami: poniżej 5 to mały efekt, 10 średni, 20 lub więcej pełny.~
