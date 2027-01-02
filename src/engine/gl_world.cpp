@@ -482,7 +482,8 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     }
   }
   // Sprite buffer: a creature (its cells are no effects and have depth files: CreatureCells). A self-lit one
-  // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture.
+  // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture (his HD
+  // picture, when he has one, is what that capture covers).
   bool sprite = false;
   int body = -1, body_n = 0;  // the creature's own entry in g_sprites; body_n = with the weapon layers after it
   if (world && frame && fx_blit && g_sprite_want && (g_fx_n == 1 ? !(emit & 1) || (emit & 8) : emit == 0 || (emit & 8))) {
@@ -518,7 +519,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   bool replace = false;
   EngineSpriteDraw rep_cell = {};
   const bool ask_fx = g_rep_want_fx && g_fx_n == 1 && !(flags & 0x20000020u);  // not multiply, not upside down
-  const bool ask_body = g_rep_want && !(emit & 1) && !(flags & (0x208u | 0x20000000u));
+  const bool ask_body = g_rep_want && WantsSpriteBody(emit, flags);
   if (world && frame && fx_blit && (ask_fx || ask_body) && g_scratch_ok) {
     auto to_draw = [&](FxCell c) {
       rep_cell.header = c.w > 0 ? 1 : 0;
@@ -651,14 +652,14 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   }
   // Each re-draw: the engine's batch is flushed so each copy lands in its own target, then the quad's
   // scratch region is put back (the flush reset it to 0,0, which holds another object) for the copy.
-  auto redraw = [&](bool begun, uint32_t f, CaptureEndFn end) {
+  auto redraw = [&](bool begun, uint32_t f, CaptureEndFn end, bool hd = false) {
     if (!begun) return;
     if (shade) {
       g_body_draw(true, !replace);
       end();
       return;
     }
-    if (replace && rep_cell.fx) {  // an effect's copies are the HD image too
+    if (replace && (rep_cell.fx || hd)) {  // an effect's copies, and a self-lit creature's whole cover, are the HD image too
       g_rep_end(rep_cell, rep_blit, true, f);
       end();
       return;
@@ -682,7 +683,9 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // buffer. Normal-blend blits of the FX surface that hold a creature (CInfinity::FXRender per object then
   // one FXBltToBack) are composites: re-drawing one would capture the creature too. Those give lights per
   // emitting cell (gathered above) but no pixels; additive blits, pure-effect blits and draws with
-  // their own cell (Render3d) are effect pixels only.
+  // their own cell (Render3d) are effect pixels only. A whole self-lit creature (emit 8: Ignus) is the one
+  // replaced creature whose capture is his HD picture too: the composite shows the scene's pixels of him
+  // unlit and takes this buffer's alpha as his cover, so both have to be the same picture.
   if (sprite && g_cov_begin && g_scratch_ok) {  // coverage: the creature's pixels as drawn (wall clipping included)
     EngineFlushBatch();
     if (!replace || shade) {
@@ -721,7 +724,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   }
   if ((emit & 1) && g_cap_begin && g_scratch_ok && (additive || g_cell || pure)) {
     EngineFlushBatch();
-    redraw(g_cap_begin((emit & 8) != 0), flags & ~(0x208u | 0x20000000u), g_cap_end);
+    redraw(g_cap_begin((emit & 8) != 0), flags & ~(0x208u | 0x20000000u), g_cap_end, (emit & 8) != 0);
   }
   return r;
 }

@@ -1859,6 +1859,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the difference from the floor brown where it does), leftover brown at the edge takes the nearest body colour. Never cut with the
   x1 mask: it stamps the pixel staircase on the edges. A change there needs `build --force`, no new upscale. The lighting's
   coverage and sprite buffers use the HD outline too (`EngineSpriteDraw::hd`). Recipe, tests and what is open: HIRES_PLAN phase 3.
+  Self-lit creatures (lighting emit 8: Ignus, fire elementals) get their HD picture too: `WantsSpriteBody` (`gl_world.h`)
+  lets the body through when the emit has bit 8 as well as bit 1, and the whole-body emissive cover is redrawn from the
+  HD frame (`redraw`'s `hd`), so the unlit pixels (the scene's HD draw) and the cover are the same picture.
+  Test: `tests\ingame\hires_ignus.lua`, run line in its header (needs lighting's self-lit frames: `PSTF_LightFire`).
   Baked floor shadows (palette entry 1) are cut before the upscale; creatures with it elsewhere: `data/bamshadow.tsv` (written by
   `python -I tools/sprite_depth/sprite_depth.py shadows`, read by `load_bam` and the lighting module). Its end is
   `data/bamshadow_mods.tsv` copied as is: other mods' creatures (Planescape Torment Encounters' BG2/IWD ports, whose shadow

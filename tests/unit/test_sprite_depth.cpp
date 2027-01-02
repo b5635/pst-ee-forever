@@ -118,3 +118,16 @@ TEST_CASE("gl_world: FX-surface cell rect, plain and mirrored blits") {
   engine::FxCellRect(100, 0, 50, 10, 40, 10, true, &ax, &left);   // off-centre cell flips sides
   CHECK(ax == 140 && left == 110);
 }
+
+TEST_CASE("gl_world: HD sprite bodies include a self-lit creature (Ignus: emit 1|8)") {
+  // Ignus' stance blit (gl_world trace F CSTDIGYB): normal blend, palette tint 0x10000 | 0x20000.
+  const uint32_t ignus = 0x30091u;
+  CHECK(engine::WantsSpriteBody(0, ignus));        // an ordinary creature body
+  CHECK(engine::WantsSpriteBody(8, ignus));        // whole self-lit, without the emissive bit
+  CHECK(engine::WantsSpriteBody(1 | 8, ignus));    // Ignus: whole self-lit (8) and its unlit cover (1)
+  CHECK(!engine::WantsSpriteBody(1, ignus));       // an effect's pixels: its HD picture is in the effects set
+  CHECK(!engine::WantsSpriteBody(1 | 4, ignus));   // an emitting, softened effect
+  CHECK(!engine::WantsSpriteBody(0, ignus | 0x8u));         // additive (0x208) draws stay the engine's
+  CHECK(!engine::WantsSpriteBody(1 | 8, ignus | 0x200u));   // glow blend
+  CHECK(!engine::WantsSpriteBody(0, ignus | 0x20000000u));  // multiply
+}

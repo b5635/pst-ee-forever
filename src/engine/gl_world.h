@@ -241,7 +241,16 @@ void WorldTransformSnapshot(float* st, float* ox, float* oy);  // the world matr
 // the module's buffer between begin() and end() instead of the world; end draws the module's sprite over the
 // engine's target, at the same place in the draw order, so whatever the engine draws later still covers it.
 // blit = the blit's rect (left, top, right, bottom). begin false = the engine's own draw. The lighting module's
-// effect mask and emissive re-draws are still made from the engine's quad.
+// effect mask, occlusion and emissive re-draws are still made from the engine's quad, except the whole cover of a
+// self-lit creature (his HD picture: WantsSpriteBody), which is the module's image too.
+// A creature's blit as the HD sprite replacement sees it. emit = the lighting module's EmitDecision for the cell:
+// bit 1 = emitting pixels (an effect's, or a whole self-lit creature's cover), bit 8 = the whole creature is self-lit
+// (Ignus, fire elementals: then bit 1 comes with it). Every other creature body is replaced, and a self-lit one too
+// (its HD picture is also what its unlit cover is made of); an effect's pixels, and the additive (0x208) or multiply
+// (0x20000000) blends the engine draws itself, are not a body.
+inline bool WantsSpriteBody(int emit, uint32_t flags) {
+  return ((emit & 1) == 0 || (emit & 8) != 0) && (flags & (0x208u | 0x20000000u)) == 0;
+}
 using ReplaceWantFn = bool (*)(const EngineSpriteDraw& cell);
 // A creature of several cells at one draw point (BG2/IWD bodies: the weapon is its own cell) asks this first, with the
 // different cells from the back to the front (LayerOrder). Creature: one HD picture of all of them is ready, begin and end
