@@ -94,7 +94,7 @@ nav.main > a.get:hover, nav.main > a.get[aria-current] { background: var(--gold-
   display: none; margin-left: auto; width: 44px; height: 44px; padding: 0;
   background: none; border: 0; color: var(--bone); font-size: 24px; cursor: pointer;
 }
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .burger { display: block; }
   nav.main {
     display: none; position: fixed; inset: var(--head) 0 0; overflow-y: auto;
