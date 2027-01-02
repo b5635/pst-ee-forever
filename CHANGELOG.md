@@ -4,6 +4,26 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.5.2 - 2027-01-01
+
+### Added
+- **Baldur's Gate II status effect animations.** Fear and confusion can now show Baldur's Gate II's own overhead ring with its
+  sound, instead of PST Forever's particles. The fear and confusion switches still choose which of the two shows. The option
+  is on by default on the FX page of both options windows and in the ini as `[statusfx] bg2`; it works at once when changed
+  in the game. The HD versions follow the HD spell effects switch and ship with the mod.
+
+### Fixed
+- **Acid hits now show the Icewind Dale animation and sound.** Fire, cold and electricity already did; acid hits now show
+  Icewind Dale: Enhanced Edition's acid splash and sound instead of the particles, with the HD version included.
+- **Weapon actions that hit but whose saving throw succeeds show a smaller hit effect.** Lacerate, Concussive Blow, Sunder
+  Armor, Flare and Fire Blast now show a half-size hit and half the sparks when the target saves, and show it once the save
+  result is known. The same applies to the blood, fire and fireball effects they trigger.
+- **A weapon action's hit no longer shows twice in multiplayer.** When the attacker and the target were on different PCs, the
+  target's PC showed the hit at full size first and then again with the save result. Only the target's PC shows it now, also
+  when the blow ends the fight or the engine refuses the effect.
+- **The options windows no longer think the HD effects download is installed when it is not.** The HD effect files that ship
+  with the mod are left out of that check, so the "needs download" note shows again.
+
 ## v0.7.5.1 - 2027-01-01
 
 ### Added
