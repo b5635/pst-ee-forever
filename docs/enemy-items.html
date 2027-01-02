@@ -4,86 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Enemy items - Planescape Torment Forever</title>
-<meta name="description" content="What the people you fight carry, how likely it is, and how much of it you find: every chance in one place.">
+<meta name="description" content="Which enemies carry items in Planescape Torment Forever, how likely it is, when they use them and what you find.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/enemy-items.html">
-<meta property="og:title" content="Enemy items - Planescape Torment Forever">
-<meta property="og:description" content="What the people you fight carry, how likely it is, and how much of it you find: every chance in one place.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/enemy-items.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Enemy items - Planescape Torment Forever">
+<meta property="og:description" content="Which enemies carry items in Planescape Torment Forever, how likely it is, when they use them and what you find.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/enemy-items.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more" data-current="page">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html" aria-current="page">Enemy items</a>
+      <details data-current>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html" aria-current="page">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Enemy items</h1>
-      <p class="tagline">The people you fight can carry charms, bandages and tricks, and they use them. This page
-        shows who carries what, how likely it is, and how much of it you find.</p>
-      <p class="tagline">New on the development version. It isn't in a release yet.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#handed-out">How it's handed out</a>
-        <a href="#chances">The chances</a>
-        <a href="#who">Who can carry items</a>
-        <a href="#enemies">Enemy by enemy</a>
-        <a href="#using">When they use them</a>
-        <a href="#loot">What you find</a>
-        <a href="#settings">Settings</a>
-      </nav>
-    </div>
-  </section>
-
-<section id="handed-out" class="doc alt">
+<div class="pagehead">
+  <img src="assets/img/hero/combat_melee_poster.jpg" width="1280" height="720" alt="A fight with Hive thugs">
   <div class="wrap">
-    <h2>How it's handed out</h2>
-    <p class="lede">Every kind of item is rolled for once per person, before the fight.</p>
-    <ol class="plain">
-      <li>Your party comes within 80 ft of someone. If they're an enemy, or have a fighting class, they get their rolls now. Most thugs count, because they're neutral until a dialogue turns them on you.</li>
-      <li>The game rolls once for healing and once for tricks. Fighters and thieves also roll for protection and for strength; mages roll for their armor spell instead; priests roll for neither. A Dustman or a githzerai has one more roll of their own. A wererat has only its own roll. Each roll gives one item at most.</li>
-      <li>Their level and class decide what can come up, and what they are decides whether they get an own roll. The table below has every chance.</li>
-      <li>If they already carry an item of that kind from the original game, they get no second one.</li>
-      <li>They're marked before anything is handed over, and the mark is saved with your game. It means that they had their roll, whatever came of it. Someone who got nothing doesn't roll again either.</li>
-    </ol>
-    <p>Townsfolk without a class only get their rolls if they become enemies.</p>
-    <p>Dustmen carry embalming items for the undead; githzerai carry Whispering Flasks. Wererats carry Thrice-Blind Charms and nothing else. Being a Dustman or a githzerai isn't a class: a Dustman of any class gets the Dustman roll, and a githzerai of any class the githzerai roll.</p>
+    <h1>Enemy items</h1>
+    <p>The people you fight can carry charms, bandages and tricks. They use them, too.</p>
   </div>
-</section>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#chances">What they carry</a>
+  <a href="#who">Who carries items</a>
+  <a href="#enemies">Look someone up</a>
+  <a href="#using">When they use them</a>
+  <a href="#loot">What you find</a>
+  <a href="#settings">Settings</a>
+</nav>
 
 <section id="chances" class="doc">
   <div class="wrap">
-    <h2>The chances</h2>
-    <p class="lede">These are the numbers at the default setting. The same table is on the Gameplay page of both options windows, and it follows the slider there. Each item has the icon the game gives it in your inventory.</p>
+    <h2>What they carry</h2>
+    <p class="lede">Everyone is rolled for once, when your party first comes near.</p>
     <div class="tablewrap"><table>
       <caption>Chance of carrying each item, by level</caption>
       <thead><tr><th scope="col">Item</th><th scope="col">What it does</th><th scope="col">Kind</th><th scope="col">Who</th><th scope="col">1-2</th><th scope="col">3-5</th><th scope="col">6-8</th><th scope="col">9+</th></tr></thead>
@@ -104,7 +102,8 @@
         <tr><th scope="row"><img class="itemicon" src="assets/img/items/SPICE.png" width="28" height="28" alt="Whispering Flask icon">Whispering Flask</th><td>Heals 8, the spell Aid</td><td>Githzerai</td><td>Githzerai</td><td>20%</td><td>25%</td><td>30%</td><td>35%</td></tr>
         <tr><th scope="row"><img class="itemicon" src="assets/img/items/TBCHRM.png" width="28" height="28" alt="Thrice-Blind Charm icon">Thrice-Blind Charm</th><td>The spell Blindness</td><td>Wererats</td><td>Wererats</td><td>10%</td><td>15%</td><td>15%</td><td>15%</td></tr>
       </tbody>
-    </table></div>
+      </table></div>
+    <p>Nobody gets two of a kind, and nobody gets a second of something the original game already gave them.</p>
     <div class="tablewrap"><table>
       <caption>Chance of carrying at least one of them, by level</caption>
       <thead><tr><th scope="col">Type</th><th scope="col">1-2</th><th scope="col">3-5</th><th scope="col">6-8</th><th scope="col">9+</th></tr></thead>
@@ -113,15 +112,15 @@
         <tr><th scope="row">Mages</th><td>25%</td><td>44%</td><td>53%</td><td>60%</td></tr>
         <tr><th scope="row">Priests</th><td>25%</td><td>38%</td><td>48%</td><td>55%</td></tr>
       </tbody>
-    </table></div>
-    <p>The at-least-one table is for an ordinary member of each class. A Dustman or githzerai also has their own roll, so their chance is a little higher; the enemy-by-enemy table below shows it.</p>
+      </table></div>
+    <p>Dustmen and githzerai have an extra roll of their own on top of this. These are the default odds. A slider changes them, and the table in the options window follows it.</p>
   </div>
 </section>
 
-<section id="who" class="doc alt">
+<section id="who" class="doc">
   <div class="wrap">
-    <h2>Who can carry items</h2>
-    <p class="lede">Only people do. A ghoul has no idea what a Clot Charm is for.</p>
+    <h2>Who carries items</h2>
+    <p class="lede">People do. A ghoul has no idea what a Clot Charm is for.</p>
     <div class="tablewrap"><table>
       <caption>Who gets items and who never does</caption>
       <thead><tr><th scope="col">Who</th><th scope="col">Items</th><th scope="col">Why</th></tr></thead>
@@ -129,255 +128,260 @@
         <tr><th scope="row">Humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola</th><td>Yes</td><td>They're people, and they'd know how to use one.</td></tr>
         <tr><th scope="row">Wererats</th><td>Thrice-Blind Charms only</td><td>It's their own trick.</td></tr>
         <tr><th scope="row">Townsfolk without a class</th><td>Only as enemies</td><td>They get their rolls when they turn on you.</td></tr>
-        <tr><th scope="row">Ghouls, zombies, skeletons and other undead</th><td>Never</td><td>They don't use items.</td></tr>
-        <tr><th scope="row">Fiends, cranium rats, animals and other monsters</th><td>Never</td><td>They don't use items either.</td></tr>
-        <tr><th scope="row">Modrons, constructs and dabus</th><td>Never</td><td>They don't use items either.</td></tr>
+        <tr><th scope="row">Undead, fiends, cranium rats, animals, modrons, constructs, dabus and other monsters</th><td>Never</td><td>They don't use items.</td></tr>
         <tr><th scope="row">The story's main figures, and companions you haven't met</th><td>Never</td><td>Their fights stay the way they were written.</td></tr>
         <tr><th scope="row">Your party and its allies</th><td>Never</td><td>You hand out your own items.</td></tr>
       </tbody>
-    </table></div>
-    <p>Dustmen get an extra roll for lesser embalming charms and jars of embalming fluid. Githzerai get an extra roll for Whispering Flasks.</p>
+      </table></div>
   </div>
 </section>
 
 <section id="enemies" class="doc">
   <div class="wrap">
-    <h2>Enemy by enemy</h2>
-    <p class="lede">Levels and classes come from the game's own files. A name with several levels has a range. Where a cell names an item, they carry that one in the original game already. A Type that adds Dustman or Githzerai also has that own roll. The At least one column counts every kind, including tricks and the own roll.</p>
-    <p>Being listed doesn't mean someone will fight you. It means they get their rolls.</p>
-    <h3>Thugs, gangs and slavers</h3>
-    <div class="tablewrap"><table>
-      <caption>Levels and chances</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Hive Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Alley Thug</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Trash Warrens Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Village Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Lower Ward Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Clerk's Ward Thug</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Thug Boss</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">One-Ear</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Painted Thug</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Collector</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Collector Thug</th><td>2 to 3</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
-        <tr><th scope="row">Starved Dog Barking Thug</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Starved Dog Veteran</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Starved Dog Mage</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
-        <tr><th scope="row">Looter</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Curst Thug</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Curst Anarchist</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Anarchist</th><td>6</td><td>Fighter and thief</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Thokola Slaver</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Harmonium Slaver</th><td>3</td><td>Fighter</td><td>Blood Charm x2</td><td>5%</td><td>-</td><td>Knot Charm</td><td>5%</td><td>-</td><td>100%</td></tr>
-      </tbody>
-    </table></div>
-    <h3>Guards and soldiers</h3>
-    <div class="tablewrap"><table>
-      <caption>Levels and chances</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Buried Village Guard</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Godsman Guard</th><td>1 to 5</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
-        <tr><th scope="row">Curst Guard</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Guard Captain</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Thokola Guard</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Harmonium Officer</th><td>5 to 6</td><td>Fighter</td><td>35% to 45%</td><td>5% to 10%</td><td>-</td><td>5% to 10%</td><td>5%</td><td>-</td><td>44% to 58%</td></tr>
-        <tr><th scope="row">Harmonium Sergeant</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Githyanki Soldier</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Executioner</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-      </tbody>
-    </table></div>
-    <h3>Mages and trainees</h3>
-    <div class="tablewrap"><table>
-      <caption>Levels and chances</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Crazy Mage</th><td>7</td><td>Mage</td><td>Heart Charm</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Mage-in-Training</th><td>1 to 4</td><td>Mage</td><td>25% to 35%</td><td>-</td><td>0% to 10%</td><td>-</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
-        <tr><th scope="row">Thief-in-Training</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Warrior-in-Training</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-      </tbody>
-    </table></div>
-    <h3>Wererats</h3>
-    <div class="tablewrap"><table>
-      <caption>Levels and chances</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Wererat</th><td>1</td><td>Wererat</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>10%</td><td>10%</td></tr>
-        <tr><th scope="row">Mantuok</th><td>7</td><td>Wererat</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>15%</td><td>15%</td></tr>
-      </tbody>
-    </table></div>
-    <h3>Everyone else</h3>
-    <p>Named characters and other people with a fighting class.</p>
-    <details>
-      <summary>Show all 127</summary>
-    <div class="tablewrap"><table>
-      <caption>Levels and chances</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Able Ponder-Thought</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Alais</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Alissa Tield</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">An'izius</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Angry Curst Citizen</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Aola</th><td>4</td><td>Priest</td><td>35%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>38%</td></tr>
-        <tr><th scope="row">Bariaur</th><td>9</td><td>Fighter</td><td>Heart Charm</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Barr</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Berrog</th><td>6</td><td>Thief</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Bish</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Blackrose</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Brasken</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Brothel Caretaker</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Brothel Patron</th><td>2</td><td>Mage or fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Candrian</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Chek'ka Plute</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Cinder-and-Ash</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Conall</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Corvus</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Craddock</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Creeden</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Crumplepunch</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Curst Citizen</th><td>1 to 5</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
-        <tr><th scope="row">Curst Official</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Dallan</th><td>8</td><td>Fighter</td><td>Blood Charm</td><td>Cockroach Charm</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Dallan's Girlfriend</th><td>1</td><td>Fighter</td><td>Blood Charm</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Dillon</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Distiller</th><td>5</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
-        <tr><th scope="row">Dona Quisho</th><td>7</td><td>Priest</td><td>45%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>48%</td></tr>
-        <tr><th scope="row">Drixel</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Drunken Mage</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Dump Caretaker</th><td>5</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Dying Guard</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Dylana</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Ebb Creakknees</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Ei-Vene</th><td>1</td><td>Fighter, Dustmen</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td><td>44%</td></tr>
-        <tr><th scope="row">Eldan</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Elderly Hive Dweller</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Eli Havelock</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Elobrande</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Emoric</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Fane</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Female Shopper</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Foundry Smith</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Gerik</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Giltspur</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Goncalves</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Gort</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Gray Waster</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Hailcii'n</th><td>4</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
-        <tr><th scope="row">Hamrys</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Hapgood</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Hensdale</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Hezobol</th><td>10</td><td>Mage</td><td>50%</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>Thrice-Blind Charm</td><td>100%</td></tr>
-        <tr><th scope="row">Hive Tout</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Ilquix</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Iron Nalls</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Jarckel</th><td>13</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Jarym</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Jasilya</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Judge</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Jujog</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Jumble Murdersense</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Kel'lera</th><td>5</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
-        <tr><th scope="row">Kenak</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Kester</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Kii'na</th><td>6</td><td>Fighter, Githzerai</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>30%</td><td>70%</td></tr>
-        <tr><th scope="row">Kiri</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Kitla</th><td>9</td><td>Mage</td><td>Clot Charm x3</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Korur</th><td>11</td><td>Fighter</td><td>Heart Charm x2</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Laborer</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Lady Thorncombe</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
-        <tr><th scope="row">Leena</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Lenny</th><td>10</td><td>Thief</td><td>Heart Charm</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Lower Ward Townsperson</th><td>1 to 2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Male Shopper</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Male Slave</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Marissa</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Marquez</th><td>11</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Marta</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Merchant</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Mercykiller Patron</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Mochai</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Montague</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Nabat</th><td>10</td><td>Fighter</td><td>Clot Charm x2</td><td>Bone Charm</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">O</th><td>13</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Ojo</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Old Mebbeth</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Old Poet</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Otis</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Peato</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Porphiron</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Quell</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
-        <tr><th scope="row">Quillion Reifeld</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Quint</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Rae</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Ratbone</th><td>9</td><td>Thief</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Roberta</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Rotten William</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Salabesh the Onyx</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Sandoz</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Sarhava Vjhul</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Scofflaw Penn</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
-        <tr><th scope="row">Sebastion</th><td>13</td><td>Mage</td><td>50%</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>-</td><td>60%</td></tr>
-        <tr><th scope="row">Sharegrave</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Shilandra</th><td>3</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Siabha</th><td>7</td><td>Fighter</td><td>Heart Charm x2</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Skatch</th><td>8</td><td>Fighter</td><td>Heart Charm</td><td>Bone Charm</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Soego</th><td>3</td><td>Fighter, Dustmen</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>30%</td><td>61%</td></tr>
-        <tr><th scope="row">Strahan Runeshadow</th><td>7</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
-        <tr><th scope="row">Tainted Barse</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Thokola</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Thorp</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
-        <tr><th scope="row">Tiefling Painter</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Tiresias</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Tovus Giljaf</th><td>13</td><td>Mage, Githzerai</td><td>Heart Charm x3</td><td>Bone Charm</td><td>10%</td><td>-</td><td>10%</td><td>35%</td><td>100%</td></tr>
-        <tr><th scope="row">Townsperson</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Trist</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
-        <tr><th scope="row">Ulthera</th><td>3</td><td>Priest</td><td>35%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>38%</td></tr>
-        <tr><th scope="row">Vlask</th><td>3</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Voorsha</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Vorten</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Vrischika</th><td>6 to 12</td><td>Fighter or mage</td><td>45% to 50%</td><td>0% to 15%</td><td>0% to 10%</td><td>0% to 10%</td><td>5% to 10%</td><td>-</td><td>53% to 66%</td></tr>
-        <tr><th scope="row">Wernet</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Xanthia</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
-        <tr><th scope="row">Yi'minn</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
-        <tr><th scope="row">Zerb</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
-      </tbody>
-    </table></div>
+    <h2>Look someone up</h2>
+    <p class="lede">Being on the list doesn't mean they'll fight you, only that they get their rolls. A range means several people share a name. If a cell names an item, they have that one in the original game already.</p>
+    <details class="fold" open>
+      <summary>Thugs, gangs and slavers</summary>
+      <div class="tablewrap big"><table>
+        <caption>Levels and chances</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hive Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Alley Thug</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Trash Warrens Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Village Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Lower Ward Thug</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Clerk's Ward Thug</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Thug Boss</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">One-Ear</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Painted Thug</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Collector</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Collector Thug</th><td>2 to 3</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
+          <tr><th scope="row">Starved Dog Barking Thug</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Starved Dog Veteran</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Starved Dog Mage</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
+          <tr><th scope="row">Looter</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Curst Thug</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Curst Anarchist</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Anarchist</th><td>6</td><td>Fighter and thief</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Thokola Slaver</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Harmonium Slaver</th><td>3</td><td>Fighter</td><td>Blood Charm x2</td><td>5%</td><td>-</td><td>Knot Charm</td><td>5%</td><td>-</td><td>100%</td></tr>
+        </tbody>
+        </table></div>
     </details>
-    <h3>Items the original game already gave out</h3>
-    <p>These people carried some of these items before the mod. With the mod they use them, too.</p>
-    <div class="tablewrap"><table>
-      <caption>Items in the original game</caption>
-      <thead><tr><th scope="col">Who</th><th scope="col">Carries</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Bariaur</th><td>Heart Charm</td></tr>
-        <tr><th scope="row">Crazy Mage</th><td>Heart Charm</td></tr>
-        <tr><th scope="row">Dallan</th><td>Cockroach Charm, Blood Charm</td></tr>
-        <tr><th scope="row">Dallan's Girlfriend</th><td>Blood Charm</td></tr>
-        <tr><th scope="row">Gort</th><td>Clot Charm x2</td></tr>
-        <tr><th scope="row">Harmonium Slaver</th><td>Blood Charm x2, Knot Charm</td></tr>
-        <tr><th scope="row">Hezobol</th><td>Adder's Tear, Thrice-Blind Charm</td></tr>
-        <tr><th scope="row">Kitla</th><td>Clot Charm x3</td></tr>
-        <tr><th scope="row">Korur</th><td>Heart Charm x2</td></tr>
-        <tr><th scope="row">Lenny</th><td>Heart Charm</td></tr>
-        <tr><th scope="row">One Mage-in-Training</th><td>Clot Charm</td></tr>
-        <tr><th scope="row">One merchant</th><td>Cockroach Charm</td></tr>
-        <tr><th scope="row">Nabat</th><td>Clot Charm x2, Bone Charm</td></tr>
-        <tr><th scope="row">Siabha</th><td>Heart Charm x2</td></tr>
-        <tr><th scope="row">Skatch</th><td>Heart Charm, Bone Charm</td></tr>
-        <tr><th scope="row">Thokola</th><td>Clot Charm x2</td></tr>
-        <tr><th scope="row">Thokola Slaver</th><td>Clot Charm x2</td></tr>
-        <tr><th scope="row">Thorp</th><td>Clot Charm x2</td></tr>
-        <tr><th scope="row">Tovus Giljaf</th><td>Heart Charm x3, Bone Charm</td></tr>
-        <tr><th scope="row">Zerb</th><td>Clot Charm x2</td></tr>
-      </tbody>
-    </table></div>
+    <details class="fold">
+      <summary>Guards and soldiers</summary>
+      <div class="tablewrap big"><table>
+        <caption>Levels and chances</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Buried Village Guard</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Godsman Guard</th><td>1 to 5</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
+          <tr><th scope="row">Curst Guard</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Guard Captain</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Thokola Guard</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Harmonium Officer</th><td>5 to 6</td><td>Fighter</td><td>35% to 45%</td><td>5% to 10%</td><td>-</td><td>5% to 10%</td><td>5%</td><td>-</td><td>44% to 58%</td></tr>
+          <tr><th scope="row">Harmonium Sergeant</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Githyanki Soldier</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Executioner</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+        </tbody>
+        </table></div>
+    </details>
+    <details class="fold">
+      <summary>Mages and trainees</summary>
+      <div class="tablewrap big"><table>
+        <caption>Levels and chances</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Crazy Mage</th><td>7</td><td>Mage</td><td>Heart Charm</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Mage-in-Training</th><td>1 to 4</td><td>Mage</td><td>25% to 35%</td><td>-</td><td>0% to 10%</td><td>-</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
+          <tr><th scope="row">Thief-in-Training</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Warrior-in-Training</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+        </tbody>
+        </table></div>
+    </details>
+    <details class="fold">
+      <summary>Wererats</summary>
+      <div class="tablewrap big"><table>
+        <caption>Levels and chances</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Wererat</th><td>1</td><td>Wererat</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>10%</td><td>10%</td></tr>
+          <tr><th scope="row">Mantuok</th><td>7</td><td>Wererat</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>15%</td><td>15%</td></tr>
+        </tbody>
+        </table></div>
+    </details>
+    <details class="fold">
+      <summary>Everyone else</summary>
+      <p>Named characters and other people with a fighting class.</p>
+      <div class="tablewrap big"><table>
+        <caption>Levels and chances</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Level</th><th scope="col">Type</th><th scope="col">Healing</th><th scope="col">Protection</th><th scope="col">Mage armor</th><th scope="col">Strength</th><th scope="col">Tricks</th><th scope="col">Own roll</th><th scope="col">At least one</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Able Ponder-Thought</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Alais</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Alissa Tield</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">An'izius</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Angry Curst Citizen</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Aola</th><td>4</td><td>Priest</td><td>35%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>38%</td></tr>
+          <tr><th scope="row">Bariaur</th><td>9</td><td>Fighter</td><td>Heart Charm</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Barr</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Berrog</th><td>6</td><td>Thief</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Bish</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Blackrose</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Brasken</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Brothel Caretaker</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Brothel Patron</th><td>2</td><td>Mage or fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Candrian</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Chek'ka Plute</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Cinder-and-Ash</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Conall</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Corvus</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Craddock</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Creeden</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Crumplepunch</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Curst Citizen</th><td>1 to 5</td><td>Fighter</td><td>25% to 35%</td><td>0% to 5%</td><td>-</td><td>0% to 5%</td><td>0% to 5%</td><td>-</td><td>25% to 44%</td></tr>
+          <tr><th scope="row">Curst Official</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Dallan</th><td>8</td><td>Fighter</td><td>Blood Charm</td><td>Cockroach Charm</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Dallan's Girlfriend</th><td>1</td><td>Fighter</td><td>Blood Charm</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Dillon</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Distiller</th><td>5</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
+          <tr><th scope="row">Dona Quisho</th><td>7</td><td>Priest</td><td>45%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>48%</td></tr>
+          <tr><th scope="row">Drixel</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Drunken Mage</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Dump Caretaker</th><td>5</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Dying Guard</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Dylana</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Ebb Creakknees</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Ei-Vene</th><td>1</td><td>Fighter, Dustmen</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td><td>44%</td></tr>
+          <tr><th scope="row">Eldan</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Elderly Hive Dweller</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Eli Havelock</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Elobrande</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Emoric</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Fane</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Female Shopper</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Foundry Smith</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Gerik</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Giltspur</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Goncalves</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Gort</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Gray Waster</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Hailcii'n</th><td>4</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
+          <tr><th scope="row">Hamrys</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Hapgood</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Hensdale</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Hezobol</th><td>10</td><td>Mage</td><td>50%</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>Thrice-Blind Charm</td><td>100%</td></tr>
+          <tr><th scope="row">Hive Tout</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Ilquix</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Iron Nalls</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Jarckel</th><td>13</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Jarym</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Jasilya</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Judge</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Jujog</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Jumble Murdersense</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Kel'lera</th><td>5</td><td>Fighter, Githzerai</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>25%</td><td>58%</td></tr>
+          <tr><th scope="row">Kenak</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Kester</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Kii'na</th><td>6</td><td>Fighter, Githzerai</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>30%</td><td>70%</td></tr>
+          <tr><th scope="row">Kiri</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Kitla</th><td>9</td><td>Mage</td><td>Clot Charm x3</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Korur</th><td>11</td><td>Fighter</td><td>Heart Charm x2</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Laborer</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Lady Thorncombe</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
+          <tr><th scope="row">Leena</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Lenny</th><td>10</td><td>Thief</td><td>Heart Charm</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Lower Ward Townsperson</th><td>1 to 2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Male Shopper</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Male Slave</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Marissa</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Marquez</th><td>11</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Marta</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Merchant</th><td>1</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Mercykiller Patron</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Mochai</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Montague</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Nabat</th><td>10</td><td>Fighter</td><td>Clot Charm x2</td><td>Bone Charm</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">O</th><td>13</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Ojo</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Old Mebbeth</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Old Poet</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Otis</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Peato</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Porphiron</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Quell</th><td>6</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
+          <tr><th scope="row">Quillion Reifeld</th><td>7</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Quint</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Rae</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Ratbone</th><td>9</td><td>Thief</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Roberta</th><td>1</td><td>Mage</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Rotten William</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Salabesh the Onyx</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Sandoz</th><td>6</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Sarhava Vjhul</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Scofflaw Penn</th><td>8</td><td>Fighter</td><td>45%</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>58%</td></tr>
+          <tr><th scope="row">Sebastion</th><td>13</td><td>Mage</td><td>50%</td><td>-</td><td>10%</td><td>-</td><td>10%</td><td>-</td><td>60%</td></tr>
+          <tr><th scope="row">Sharegrave</th><td>4</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Shilandra</th><td>3</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Siabha</th><td>7</td><td>Fighter</td><td>Heart Charm x2</td><td>10%</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Skatch</th><td>8</td><td>Fighter</td><td>Heart Charm</td><td>Bone Charm</td><td>-</td><td>10%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Soego</th><td>3</td><td>Fighter, Dustmen</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>30%</td><td>61%</td></tr>
+          <tr><th scope="row">Strahan Runeshadow</th><td>7</td><td>Mage</td><td>45%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>53%</td></tr>
+          <tr><th scope="row">Tainted Barse</th><td>3</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Thokola</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Thorp</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
+          <tr><th scope="row">Tiefling Painter</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Tiresias</th><td>2</td><td>Fighter</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Tovus Giljaf</th><td>13</td><td>Mage, Githzerai</td><td>Heart Charm x3</td><td>Bone Charm</td><td>10%</td><td>-</td><td>10%</td><td>35%</td><td>100%</td></tr>
+          <tr><th scope="row">Townsperson</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Trist</th><td>1</td><td>Thief</td><td>25%</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>25%</td></tr>
+          <tr><th scope="row">Ulthera</th><td>3</td><td>Priest</td><td>35%</td><td>-</td><td>-</td><td>-</td><td>5%</td><td>-</td><td>38%</td></tr>
+          <tr><th scope="row">Vlask</th><td>3</td><td>Mage</td><td>35%</td><td>-</td><td>10%</td><td>-</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Voorsha</th><td>10</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Vorten</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Vrischika</th><td>6 to 12</td><td>Fighter or mage</td><td>45% to 50%</td><td>0% to 15%</td><td>0% to 10%</td><td>0% to 10%</td><td>5% to 10%</td><td>-</td><td>53% to 66%</td></tr>
+          <tr><th scope="row">Wernet</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Xanthia</th><td>5</td><td>Fighter</td><td>35%</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>44%</td></tr>
+          <tr><th scope="row">Yi'minn</th><td>9</td><td>Fighter</td><td>50%</td><td>15%</td><td>-</td><td>10%</td><td>10%</td><td>-</td><td>66%</td></tr>
+          <tr><th scope="row">Zerb</th><td>5</td><td>Fighter</td><td>Clot Charm x2</td><td>5%</td><td>-</td><td>5%</td><td>5%</td><td>-</td><td>100%</td></tr>
+        </tbody>
+        </table></div>
+    </details>
+    <details class="fold">
+      <summary>Items the original game already gave out</summary>
+      <p>These people carried some of these items before the mod. With the mod they use them, too.</p>
+      <div class="tablewrap"><table>
+        <caption>Items in the original game</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">Carries</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Bariaur</th><td>Heart Charm</td></tr>
+          <tr><th scope="row">Crazy Mage</th><td>Heart Charm</td></tr>
+          <tr><th scope="row">Dallan</th><td>Cockroach Charm, Blood Charm</td></tr>
+          <tr><th scope="row">Dallan's Girlfriend</th><td>Blood Charm</td></tr>
+          <tr><th scope="row">Gort</th><td>Clot Charm x2</td></tr>
+          <tr><th scope="row">Harmonium Slaver</th><td>Blood Charm x2, Knot Charm</td></tr>
+          <tr><th scope="row">Hezobol</th><td>Adder's Tear, Thrice-Blind Charm</td></tr>
+          <tr><th scope="row">Kitla</th><td>Clot Charm x3</td></tr>
+          <tr><th scope="row">Korur</th><td>Heart Charm x2</td></tr>
+          <tr><th scope="row">Lenny</th><td>Heart Charm</td></tr>
+          <tr><th scope="row">One Mage-in-Training</th><td>Clot Charm</td></tr>
+          <tr><th scope="row">One merchant</th><td>Cockroach Charm</td></tr>
+          <tr><th scope="row">Nabat</th><td>Clot Charm x2, Bone Charm</td></tr>
+          <tr><th scope="row">Siabha</th><td>Heart Charm x2</td></tr>
+          <tr><th scope="row">Skatch</th><td>Heart Charm, Bone Charm</td></tr>
+          <tr><th scope="row">Thokola</th><td>Clot Charm x2</td></tr>
+          <tr><th scope="row">Thokola Slaver</th><td>Clot Charm x2</td></tr>
+          <tr><th scope="row">Thorp</th><td>Clot Charm x2</td></tr>
+          <tr><th scope="row">Tovus Giljaf</th><td>Heart Charm x3, Bone Charm</td></tr>
+          <tr><th scope="row">Zerb</th><td>Clot Charm x2</td></tr>
+        </tbody>
+        </table></div>
+    </details>
   </div>
 </section>
 
-<section id="using" class="doc alt">
+<section id="using" class="doc">
   <div class="wrap">
     <h2>When they use them</h2>
     <div class="tablewrap"><table>
@@ -389,23 +393,23 @@
         <tr><th scope="row">One of you is in sight</th><td>Murk on your party, before its own buffs; wererats use their Thrice-Blind Charm</td></tr>
         <tr><th scope="row">One of you is within 30 ft and it is at least half health</th><td>Protection, mage armor or strength; a caster may give the Strength to a fighter beside it</td></tr>
       </tbody>
-    </table></div>
-    <p><b>In real time</b> it uses one item every 6 seconds at most, and never in the middle of a spell. <b>In a turn-based fight</b> the item is its action for that turn, so it doesn't attack as well. It heals and embalms first, then throws a harmful trick if it has one, and then uses its own protection or strength when you are close.</p>
+      </table></div>
+    <p>In a turn-based fight, an item is their action for that turn, so they don't attack as well. In real time they use one every 6 seconds at most.</p>
   </div>
 </section>
 
 <section id="loot" class="doc">
   <div class="wrap">
     <h2>What you find</h2>
-    <p class="lede">Whatever they used is gone. For each item they didn't use there's a 25% chance that it's on the body.</p>
-    <p>A Hive Thug carries something 25% of the time. So if they all fall before using it, you find an item on about 1 thug in 16. A slider sets this from Never to 100%. Items from the original game are always there.</p>
+    <p class="lede">Whatever they used is gone. For each item they didn't use, there's a 25% chance that it's on the body.</p>
+    <p>So with Hive Thugs who never got to use theirs, that's about 1 in 16. Items from the original game are always there.</p>
   </div>
 </section>
 
-<section id="settings" class="doc alt">
+<section id="settings" class="doc">
   <div class="wrap">
     <h2>Settings</h2>
-    <p class="lede">They're on the Gameplay page of both options windows, and they work without a restart.</p>
+    <p class="lede">They're on the Gameplay page of the options and work right away.</p>
     <div class="tablewrap"><table>
       <caption>The three settings</caption>
       <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">Range</th><th scope="col">What it does</th></tr></thead>
@@ -414,50 +418,31 @@
         <tr><th scope="row">How often they carry items</th><td>100%</td><td>10% to 200%</td><td>Multiplies every chance in the table. Within each kind the chances are shared out so they never add up to more than 100%, and no one gets more than one item of a kind.</td></tr>
         <tr><th scope="row">Unused items you can take</th><td>25%</td><td>Never to 100%</td><td>Your chance to find an item they didn't use. It's rolled when they get the item, so a change counts for people you haven't met yet.</td></tr>
       </tbody>
-    </table></div>
-    <p>Items already handed out stay in your savegame when you turn this off.</p>
-    <p>The idea comes from "Potions for NPC" in <a href="https://github.com/Gibberlings3/SwordCoastStratagems">Sword Coast Stratagems</a> by DavidW, a mod for Baldur's Gate. The items, the numbers and the code here are our own.</p>
+      </table></div>
+    <p>The idea comes from "Potions for NPC" in <a href="https://github.com/Gibberlings3/SwordCoastStratagems">Sword Coast Stratagems</a> by DavidW. The items and the numbers here are our own.</p>
   </div>
 </section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="dice.html"><span>Next<b>Dialogue and lock rolls</b></span></a>
+</nav>
 </main>
+
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
+
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>

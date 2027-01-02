@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lighting - Planescape Torment Forever</title>
+<meta name="description" content="How Planescape Torment Forever lights the game: torches, spells, shadows and real darkness at night.">
+<link rel="canonical" href="https://b5635.github.io/pst-ee-forever/lighting.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Lighting - Planescape Torment Forever">
+<meta property="og:description" content="How Planescape Torment Forever lights the game: torches, spells, shadows and real darkness at night.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/lighting.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
+    <nav class="main" id="mainnav">
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
+          <a href="weapon-actions.html">Weapon actions</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
+        </div>
+      </details>
+      <details data-current>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html" aria-current="page">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="pagehead">
+  <img src="assets/img/hero/fiery_rain_poster.jpg" width="1280" height="720" alt="Ignus casts Fiery Rain in the Hive at night">
+  <div class="wrap">
+    <h1>Lighting</h1>
+    <p>The original paints night as a blue tint over the whole screen. The mod takes the tint out and lights the scene from its torches, its spells and Ignus.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#night">Before and after</a>
+  <a href="#does">What it does</a>
+  <a href="#motion">In motion</a>
+  <a href="#how">How it works</a>
+</nav>
+
+<section id="night" class="doc">
+  <div class="wrap">
+    <h2>Before and after</h2>
+    <figure>
+      <div class="ba">
+        <img class="after" src="assets/img/compare/lighting_after.jpg" width="1280" height="720" alt="A spell at night, with the mod" loading="lazy">
+        <img class="before" src="assets/img/compare/lighting_before.jpg" width="1280" height="720" alt="A spell at night, original" loading="lazy">
+        <span class="tag l">Original</span><span class="tag r">Lit</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: A spell at night">
+      </div>
+      <figcaption class="cap">A spell in the Hive, at the same moment.</figcaption>
+    </figure>
+    <p class="note">Lighting is a separate download, because every area needs its own light data. Put it in the game folder and it turns itself on. <a href="install.html#extras">Where to get it</a></p>
+  </div>
+</section>
+
+<section id="does" class="doc">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <div class="two">
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/anim_lights_after.jpg" width="1280" height="720" alt="Flames as lights, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/anim_lights_before.jpg" width="1280" height="720" alt="Flames as lights, original" loading="lazy">
+          <span class="tag l">Off</span><span class="tag r">On</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: Flames as lights">
+        </div>
+        <figcaption class="cap">Flames painted into an area become real lights.</figcaption>
+      </figure>
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/point_shadows_after.jpg" width="1280" height="720" alt="Shadows from nearby lights, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/point_shadows_before.jpg" width="1280" height="720" alt="Shadows from nearby lights, original" loading="lazy">
+          <span class="tag l">Off</span><span class="tag r">On</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: Shadows from nearby lights">
+        </div>
+        <figcaption class="cap">Each nearby light throws its own shadows.</figcaption>
+      </figure>
+    </div>
+    <ul class="plain">
+      <li>Torches, crucibles, orbs and portals light the room while they burn. Light climbs walls and stops behind them.</li>
+      <li>Creatures throw a shadow in their own shape, and pick up the colour of a torch as they walk past.</li>
+      <li>Spells light the street while they're on screen. Ignus always does.</li>
+      <li>Flames and spells glow. Solid things like blades and crossbow bolts don't.</li>
+      <li>Light strength, darkness and night brightness each have a slider.</li>
+    </ul>
+    <div class="two">
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/shadows_after.jpg" width="1280" height="720" alt="Shadows, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/shadows_before.jpg" width="1280" height="720" alt="Shadows, original" loading="lazy">
+          <span class="tag l">Off</span><span class="tag r">On</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: Shadows">
+        </div>
+        <figcaption class="cap">Shadows fall away from the light.</figcaption>
+      </figure>
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/bloom_after.jpg" width="1280" height="720" alt="Glow, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/bloom_before.jpg" width="1280" height="720" alt="Glow, original" loading="lazy">
+          <span class="tag l">Off</span><span class="tag r">On</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: Glow">
+        </div>
+        <figcaption class="cap">Ignus and a spell, with and without the glow.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="motion" class="doc">
+  <div class="wrap">
+    <h2>In motion</h2>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Fiery Rain at night" poster="assets/img/hero/fiery_rain_poster.jpg">
+            <source src="assets/video/fiery_rain.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Ignus casts Fiery Rain in the Hive.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Spiritual Hammer at night" poster="assets/img/hero/spiritual_hammer_poster.jpg">
+            <source src="assets/video/spiritual_hammer.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Fall-from-Grace casts Spiritual Hammer on a thug.</figcaption>
+      </figure>
+    </div>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="960" height="300" aria-label="Spiritual Hammer, original next to lit" poster="assets/img/hero/hammer_compare_poster.jpg">
+          <source src="assets/video/hammer_compare.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">Spiritual Hammer again. The original is on the left.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="how" class="doc">
+  <div class="wrap">
+    <h2>How a flat painting gets light</h2>
+    <p class="lede">Torment's areas are paintings, so each one comes with extra maps: how tall things are, which way they face and how closed-in each spot is.</p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="960" aria-label="The lighting maps, one after another" poster="assets/img/hero/lighting_layers_poster.jpg">
+          <source src="assets/video/lighting_layers.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">One scene in 30 seconds: the original, the height map, which way surfaces face, how closed-in they are, the creatures and their shadows, the light alone, and the finished picture.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="atmosphere.html"><span>Next<b>Fog and rain</b></span></a>
+</nav>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

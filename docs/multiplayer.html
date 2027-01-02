@@ -3,252 +3,211 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multiplayer (alpha test) - Planescape Torment Forever</title>
-<meta name="description" content="Host or join a game of Planescape Torment Forever: shared turn-based fights, dice rolls, dialogue, chat, and a party played by more than one person.">
+<title>Multiplayer - Planescape Torment Forever</title>
+<meta name="description" content="How multiplayer works in Planescape Torment Forever: hosting, joining, shared fights and what still goes wrong.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/multiplayer.html">
-<meta property="og:title" content="Multiplayer (alpha test) - Planescape Torment Forever">
-<meta property="og:description" content="Host or join a game: shared fights, dice, dialogue and a party played by more than one person.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/multiplayer.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Multiplayer - Planescape Torment Forever">
+<meta property="og:description" content="How multiplayer works in Planescape Torment Forever: hosting, joining, shared fights and what still goes wrong.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/multiplayer.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html" aria-current="page">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details data-current>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html" aria-current="page">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Multiplayer</h1>
-      <p class="tagline">One player hosts, the others join, and the party becomes shared. The Nameless One stays with the host; everyone else can take a companion or a character they made themselves.</p>
-      <p class="warn"><b>Alpha test.</b> Off by default. The tests so far use two players on one PC. Save in the separate multiplayer folder, and expect rough edges.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#session">How a session works</a>
-        <a href="#start">Start a game</a>
-        <a href="#lobby">The lobby and the party</a>
-        <a href="#world">Two players, one world</a>
-        <a href="#fights">Turn-based fights</a>
-        <a href="#rolls">Dice, dialogue and locks</a>
-        <a href="#chat">Chat and pause</a>
-        <a href="#made">Characters of your own</a>
-      </nav>
-    </div>
-  </section>
+<div class="pagehead">
+  <img src="assets/img/multiplayer/host-hive.jpg" width="1024" height="768" alt="Two players in the Hive">
+  <div class="wrap">
+    <h1>Multiplayer</h1>
+    <p>One of you hosts and plays the Nameless One. Everyone else takes over a companion, or a character they made.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#alpha">Before you try it</a>
+  <a href="#start">Start a game</a>
+  <a href="#world">Walking around</a>
+  <a href="#fights">Fights</a>
+  <a href="#made">Your own characters</a>
+</nav>
 
-  <section id="session" class="doc">
-    <div class="wrap">
-      <h2>How a session works</h2>
-      <p class="lede">The Enhanced Edition still carries the multiplayer code it inherited from Baldur's Gate. The mod turns it on, supplies the missing screens, and teaches the shared systems how to talk to each other.</p>
-      <p>The host plays the Nameless One. A guest can pick up an existing companion, or a character made in the <a href="character-creator.html">character creator</a>. The game has room for six players. With the party size at nine, that is the Nameless One, the seven companions and one made character, split between whoever is playing.</p>
-      <p>The host's game is the authority. Its settings decide turn-based or real time, movement, maneuvers, attacks of opportunity, lock retry time, party size and the weather. Your own settings are not overwritten; they wait for a single-player game. The host also controls who plays whom, who may pause, and who remains in the session.</p>
-    </div>
-  </section>
+<section id="alpha" class="doc">
+  <div class="wrap">
+    <h2>This is an early test</h2>
+    <p class="lede">It's off until you turn it on. So far only two players have tried it, both on the same PC, so two separate PCs are new ground.</p>
+    <ul class="plain">
+      <li>Everyone needs the same version of the mod, and turn-based combat left on. If a guest has it switched off, the fight waits for them forever.</li>
+      <li>If a guest drops out and comes back, they don't get their companion back by themselves. The host hands it over again.</li>
+      <li>Save often. Multiplayer saves go into a folder of their own, <code>mpsave</code>.</li>
+    </ul>
+    <p>If you try it, <a href="https://github.com/b5635/pst-ee-forever/issues">tell me what broke</a>.</p>
+  </div>
+</section>
 
-  <section id="start" class="doc alt">
-    <div class="wrap">
-      <h2>Start a game</h2>
-      <div class="grid2">
-        <div>
-          <ol class="plain">
-            <li>Install the same version of the mod on every PC. A mismatch is written to the message log.</li>
-            <li>In <code>pst_forever_config.exe</code>, open the Multiplayer page and switch on <b>Multiplayer (alpha test)</b>. Start the game again.</li>
-            <li>Keep the same <b>Maximum Frame Rate</b> on every PC. Rounds are counted in ticks, so a different rate puts the clients out of step; the message log warns about that.</li>
-            <li>The host picks <b>Host</b> and loads a saved game or starts a new one.</li>
-            <li>A guest picks <b>Join</b> and types the host's address. <code>127.0.0.1</code> joins a second copy on the same PC.</li>
-            <li>In the lobby, the host hands out characters and presses <b>Start Game</b>.</li>
-          </ol>
-          <p>Multiplayer saves go into the separate <code>mpsave</code> folder. They are not mixed with the saves from a single-player game.</p>
-        </div>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/join.jpg" width="1024" height="768" alt="The Join Game screen in Planescape Torment" loading="lazy"></div>
-          <figcaption class="cap"><b>Join Game.</b> A direct address, with no account or lobby service in between. <code>127.0.0.1</code> connects to a game on the same PC.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section id="lobby" class="doc">
-    <div class="wrap">
-      <h2>The lobby and the party</h2>
-      <p class="lede">The lobby lists every character in the coming game, its class, its owner and who is ready. The host's Players screen assigns characters and permissions.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/lobby.jpg" width="1024" height="768" alt="The multiplayer lobby listing five characters and two players" loading="lazy"></div>
-          <figcaption class="cap"><b>The guest's lobby.</b> Dak'kon is the guest's character; the other four belong to the host. Each player marks Ready, and the host starts the game.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/players.jpg" width="1024" height="768" alt="The host's Players screen with a made character, Kaelith Moor, in the party" loading="lazy"></div>
-          <figcaption class="cap"><b>The host's Players screen.</b> Kaelith Moor is a made character. <b>Change Player</b> hands a character over, <b>Kick</b> removes a guest, and <b>Rules</b> opens that player's permissions.</figcaption>
-        </figure>
-      </div>
-      <p>Handing over a character is always the host's action. A guest who makes their own character still depends on the host's Players screen to play it. The host can change the assignment at any point, and a guest's companion who leaves and later returns is given back to the player who had them.</p>
-      <figure class="media">
-        <div class="frame"><img src="assets/img/multiplayer/options.jpg" width="1024" height="768" alt="The in-game options screen with the Players button at top right" loading="lazy"></div>
-        <figcaption class="cap"><b>Players</b> opens from the top right of the in-game options screen. <b>New character</b>, bottom left, opens the character maker described on its own page.</figcaption>
+<section id="start" class="doc">
+  <div class="wrap">
+    <h2>Start a game</h2>
+    <div class="two">
+      <ol class="plain">
+        <li>Everyone installs the same version of the mod.</li>
+        <li>Run <code>pst_forever_config.exe</code>, open the Multiplayer page and switch on <b>Multiplayer (alpha test)</b>.</li>
+        <li>Set the same <b>Maximum Frame Rate</b> on every PC. Rounds are counted in frames, so different rates put you out of step.</li>
+        <li>The host picks <b>Host</b> and starts a new game or loads one.</li>
+        <li>Guests pick <b>Join</b> and type the host's address.</li>
+        <li>The host hands out the characters and presses <b>Start Game</b>.</li>
+      </ol>
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/join.jpg" width="1024" height="768" alt="The Join Game screen" loading="lazy"></div>
+        <figcaption class="cap">You connect straight to the host. There's no account and no server in between.</figcaption>
       </figure>
     </div>
-  </section>
-
-  <section id="world" class="doc alt">
-    <div class="wrap">
-      <h2>Two players, one world</h2>
-      <p class="lede">Each player has their own camera and their own screen. The area, the creatures, the party's hit points and the state of the fight are shared.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/host-hive.jpg" width="1024" height="768" alt="The Hive from the host's camera, with the party near a fire" loading="lazy"></div>
-          <figcaption class="cap"><b>The host's view</b> of the Hive, with the shared party and the chat bar at the top.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/guest-hive.jpg" width="1024" height="768" alt="The Hive from the guest's camera, looking along a stone wall" loading="lazy"></div>
-          <figcaption class="cap"><b>The guest's view.</b> The camera belongs to each player, so it can be somewhere else entirely.</figcaption>
-        </figure>
-      </div>
-      <div class="cols-list">
-        <ul>
-          <li><b>Shared:</b> area and creatures, position and animation, hit points, state bits.</li>
-          <li><b>Shared by the mod:</b> turn order, rolls, spells and their pictures, conditions, dialogue choices, weather.</li>
-          <li><b>On each PC:</b> the camera, HD art, narration and voices, the options screen, audio volume and key layout.</li>
-        </ul>
-        <ul>
-          <li>The host runs creatures nobody is playing. Your own characters run on your PC.</li>
-          <li>Messages carry what the engine itself does not share: casts, missiles, auras, conditions, turn orders and dice.</li>
-          <li>A guest can walk, talk and open containers on their own; the world keeps running for everyone.</li>
-        </ul>
-      </div>
-      <p>The area transitions, teleports, party strips, cutscenes and the spell movies were worked through for more than one player. The special destinations in the story, such as the Lady's Maze, the tomb and the portal to the Fortress, were checked so a guest arrives at the right place and gets the controls back afterwards.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/lobby.jpg" width="1024" height="768" alt="The lobby with five characters and two players" loading="lazy"></div>
+        <figcaption class="cap">The lobby. Dak'kon is the guest's, the other four are the host's.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/players.jpg" width="1024" height="768" alt="The host's Players screen" loading="lazy"></div>
+        <figcaption class="cap">The host's Players screen. Change Player hands a character over, Kick removes a guest, and Rules sets who may pause.</figcaption>
+      </figure>
     </div>
-  </section>
+    <p>The game has room for six players. You can open the Players screen from the options menu at any time, at the top right.</p>
+  </div>
+</section>
 
-  <section id="fights" class="doc">
-    <div class="wrap">
-      <h2>Turn-based fights</h2>
-      <p class="lede">The host keeps the initiative order. Each player plays the turns of their own characters, and every screen sees the same order, dice, damage and hit points.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/fight-host.jpg" width="1024" height="768" alt="The host's screen during a shared turn-based fight" loading="lazy"></div>
-          <figcaption class="cap"><b>The host's screen</b> while Morte has the turn. The turn order is at the top and Morte's hotbar is live.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/fight-guest.jpg" width="1024" height="768" alt="The guest's screen during the same shared fight, showing another player is playing Morte's turn" loading="lazy"></div>
-          <figcaption class="cap"><b>The guest's screen</b> at the same moment. The order matches; the message says another player is playing Morte's turn.</figcaption>
-        </figure>
-      </div>
-      <ul class="plain">
-        <li><b>Shared turns:</b> when the characters of two players sit next to each other in the order, both act at once. The fight waits until both press End Turn.</li>
-        <li><b>No waiting forever:</b> a player who has not been heard from for 15 seconds is passed over.</li>
-        <li><b>Spells:</b> the caster's PC sends the cast and each picture an effect puts on a creature. The other screens play the same missiles, areas, clouds, auras and shields as copies that cannot hurt anyone.</li>
-        <li><b>Casting time:</b> the wheel around a slow caster is sent with the cast, so it no longer spins on leftover memory.</li>
-        <li><b>Conditions:</b> the owner's PC sends its condition list when it changes, twice a second. <b>Spell movies</b> play on every screen.</li>
-        <li><b>Mode:</b> any player can ask for turn-based or real time. The request goes to the host and the host's game switches for everyone.</li>
-        <li><b>Attacks of opportunity</b> cross PCs in both directions. <b>Camera</b> moves to show both ends of an attack or spell, but only on a screen that cannot already see them.</li>
-      </ul>
-      <p>Lock and dialogue rolls are shared too: one PC rolls and the others watch the same panel and the same d20. The <a href="features.html#combat">combat rules</a> are the same ones described for single player.</p>
+<section id="world" class="doc">
+  <div class="wrap">
+    <h2>Walking around</h2>
+    <p class="lede">You share the area, the party and the fights. The camera is your own.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/host-hive.jpg" width="1024" height="768" alt="The Hive from the host's camera" loading="lazy"></div>
+        <figcaption class="cap">The host's screen.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/guest-hive.jpg" width="1024" height="768" alt="The Hive from the guest's camera" loading="lazy"></div>
+        <figcaption class="cap">The guest's screen at the same time, looking somewhere else.</figcaption>
+      </figure>
     </div>
-  </section>
+    <ul class="plain">
+      <li>Guests can walk, talk and open containers on their own while the world keeps going.</li>
+      <li>Whoever starts a conversation picks the replies and rolls the dice. The others see all of it, and can point at the reply they'd pick.</li>
+      <li>Lock rolls show on every screen too.</li>
+      <li>HD art, voices, sound and keys are set on each PC.</li>
+    </ul>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/chat.jpg" width="1024" height="768" alt="A chat line floating over a character" loading="lazy"></div>
+        <figcaption class="cap">Type in the bar at the top, and the words float over your character.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/options.jpg" width="1024" height="768" alt="The options screen with the Players button" loading="lazy"></div>
+        <figcaption class="cap">Players is at the top right, New character at the bottom left.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
 
-  <section id="rolls" class="doc alt">
-    <div class="wrap">
-      <h2>Dice, dialogue and locks</h2>
-      <p class="lede">A conversation runs on one player's game. That player chooses the replies and makes any hidden roll; the other screens see the same node, the same roll panel and the same throw. The others can mark a reply as a suggestion, but a suggestion does not choose it.</p>
-      <p>A lock belongs to the character standing at it. Their PC rolls to pick or bash it and sends the result, so a jam stays jammed for that character on every screen. The host's retry time is the one that counts.</p>
-      <p>The dice are the same as in single player: a d20 shared by dialogue checks and lock checks, with the natural roll, modifier and target shown. They are not a separate rule set made for multiplayer.</p>
+<section id="fights" class="doc">
+  <div class="wrap">
+    <h2>Fights</h2>
+    <p class="lede">The host keeps the turn order. You play the turns of your own characters, and everyone sees the same dice, damage and spells.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/fight-host.jpg" width="1024" height="768" alt="The host's screen during Morte's turn" loading="lazy"></div>
+        <figcaption class="cap">The host's screen. It's Morte's turn.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/multiplayer/fight-guest.jpg" width="1024" height="768" alt="The guest's screen at the same moment" loading="lazy"></div>
+        <figcaption class="cap">The guest's screen at the same moment. Someone else is playing Morte.</figcaption>
+      </figure>
     </div>
-  </section>
+    <ul class="plain">
+      <li>If your characters are next to each other in the order, you act at the same time. The fight goes on when you've both ended your turn.</li>
+      <li>Anyone can ask for turns or real time. The switch is for everybody.</li>
+      <li>A player whose PC stops answering is passed over after a while.</li>
+    </ul>
+    <h3>Whose settings count?</h3>
+    <p>The host's, for turns or real time, feet per turn, Run, maneuvers, attacks of opportunity, round length, lock rolls and retries, party size and rain. Your own come back when you leave.</p>
+    <p>Other combat settings aren't shared yet, weapon actions among them. Set those the same on every PC.</p>
+  </div>
+</section>
 
-  <section id="chat" class="doc">
-    <div class="wrap">
-      <h2>Chat and pause</h2>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/multiplayer/chat.jpg" width="1024" height="768" alt="A typed chat line floating over a character in the world" loading="lazy"></div>
-          <figcaption class="cap"><b>Chat</b> is typed into the bar at the top and appears over the speaker like a bark. The bar can be dragged by its tab and its position is remembered.</figcaption>
-        </figure>
-        <div>
-          <p>Everyone can pause and unpause a shared game. The host can take that permission away in the Rules dialog of the Players screen, and can hand it back later. The same screen can kick a guest. Permissions are per player, so one guest may keep pause while another can only watch.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+<section id="made" class="doc">
+  <div class="wrap">
+    <h2>Characters of your own</h2>
+    <p class="lede">Host and guests can both use the <a href="character-creator.html">character creator</a>.</p>
+    <p>The guest makes the character on their own screen, and the host hands it over with Change Player. Anyone can change its look and voice later.</p>
+    <p class="note">The menus, the lobby and the crash fixes started out as <a href="https://github.com/prwockle/PSTEE-PassCoop">PSTEE-PassCoop</a> by prwockle. Thank you.</p>
+  </div>
+</section>
 
-  <section id="made" class="doc alt">
-    <div class="wrap">
-      <h2>Characters of your own</h2>
-      <p class="lede">Companions are the quickest way into a game. The character maker gives a guest something of their own.</p>
-      <p>Host and guests can both make a character. The guest makes the choices on their own screen; the host's game builds the creature, writes it where every PC can load it, and announces it. The host then hands it to its player with <b>Change Player</b>. The maker is described, with all eight models and the four classes, on the <a href="character-creator.html">Character creator page</a>.</p>
-      <p>Once a made character is in the party, any player can open <b>Customize</b> on its record sheet and change its model and voice. The change is made on the host and sent to everyone; class, abilities, gear and name stay. A made character starts at level 3 and has no dialogue, banter or biography of its own.</p>
-      <p class="more"><a class="btn gold" href="character-creator.html">Make a character</a> <a class="btn" href="https://github.com/b5635/pst-ee-forever/issues">Report what broke</a></p>
-      <p class="more">The menus, lobby and crash fixes started as <a href="https://github.com/prwockle/PSTEE-PassCoop">PSTEE-PassCoop</a> by prwockle (MIT). Thank you. The rest, including shared turns, spell sharing and the story fixes, is in this mod.</p>
-    </div>
-  </section>
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="voices.html"><span>Next<b>Voices</b></span></a>
+</nav>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
+
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>

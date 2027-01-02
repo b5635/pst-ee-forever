@@ -5,8 +5,9 @@ game's texts aloud too, as long as the sound files are there. The mod itself shi
 
 If you just want to hear it, install
 [PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee) by guoling222
-and you're done. This page is for making your own voices: another narrator, another language, or a few lines you'd like to
-redo. This is also a great example to see how it is built and what files is needed to voice things.
+and you're done. [PST AI Voices](https://www.nexusmods.com/planescapetormentenhancededition/mods/16) by Neverdrak is an
+alternative: it covers biographies, the bestiary and examine texts so far. This page is for making your own voices: another
+narrator, another language, or a few lines you'd like to redo. This is also a great example to see how it is built and what files is needed to voice things.
 
 ## What can be read aloud
 

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roll for it - Planescape Torment Forever</title>
+<meta name="description" content="How dialogue checks and lock rolls work in Planescape Torment Forever, with the odds worked out.">
+<link rel="canonical" href="https://b5635.github.io/pst-ee-forever/dice.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Roll for it - Planescape Torment Forever">
+<meta property="og:description" content="How dialogue checks and lock rolls work in Planescape Torment Forever, with the odds worked out.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/dice.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
+    <nav class="main" id="mainnav">
+      <details data-current>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
+          <a href="weapon-actions.html">Weapon actions</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html" aria-current="page">Dialogue and lock rolls</a>
+        </div>
+      </details>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="pagehead">
+  <img src="assets/img/hero/dialogue_roll_poster.jpg" width="1280" height="720" alt="A conversation with a skeleton in the Hive">
+  <div class="wrap">
+    <h1>Roll for it</h1>
+    <p>A reply you're not strong, clever or charming enough for isn't hidden any more. Click it and roll a d20.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#dialogue">Dialogue</a>
+  <a href="#locks">Locks and doors</a>
+</nav>
+
+<section id="dialogue" class="doc">
+  <div class="wrap">
+    <h2>Dialogue</h2>
+    <p class="lede">Torment hides replies when a stat is too low, and you never find out they were there. Now you see them in grey, with the stat they need.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A Strength check in dialogue" poster="assets/img/hero/dialogue_roll_poster.jpg">
+            <source src="assets/video/dialogue_roll.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Prying the bolts out of a skeleton. Strength gives -1, the target is 10, and the die lands on 15.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="The d20 up close" poster="assets/img/hero/die3d_poster.jpg">
+            <source src="assets/video/die3d.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">It's a real 3D die. Click it, or the Roll Dice button.</figcaption>
+      </figure>
+    </div>
+    <p>Your bonus is your stat minus 10, halved and rounded down. The target is twice what the reply needs over 10, and never below 10. A natural 20 always wins, a natural 1 always loses.</p>
+    <div class="tablewrap"><table>
+      <caption>Some rolls worked out</caption>
+      <thead><tr><th scope="col">The reply needs</th><th scope="col">You have</th><th scope="col">Target</th><th scope="col">Your bonus</th><th scope="col">You need to roll</th><th scope="col">Chance</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">13 Strength</th><td>9</td><td>10</td><td>-1</td><td>11 or more</td><td>50%</td></tr>
+        <tr><th scope="row">13 Strength</th><td>12</td><td>10</td><td>+1</td><td>9 or more</td><td>60%</td></tr>
+        <tr><th scope="row">16 Intelligence</th><td>12</td><td>12</td><td>+1</td><td>11 or more</td><td>50%</td></tr>
+        <tr><th scope="row">18 Charisma</th><td>14</td><td>16</td><td>+2</td><td>14 or more</td><td>35%</td></tr>
+        <tr><th scope="row">18 Charisma</th><td>9</td><td>16</td><td>-1</td><td>17 or more</td><td>20%</td></tr>
+      </tbody>
+    </table></div>
+    <p>Win, and the conversation goes on as if your stat had been high enough. Replies hidden for other reasons, like a quest you haven't done, stay hidden.</p>
+    <p>There's plenty to roll for. My install has checks in 175 dialogue files. Dak'kon and Fall-from-Grace have the most, 85 each, and Annah has 72.</p>
+    <p class="note">Don't like dice? Turn the rolls off and the grey replies still show, so you know what you're missing. Or hide them again, like the original.</p>
+  </div>
+</section>
+
+<section id="locks" class="doc">
+  <div class="wrap">
+    <h2>Locks and doors</h2>
+    <p class="lede">Picking or bashing a lock brings up the same die. Traps, sounds and XP work as before.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/ui/lock_roll.jpg" width="1280" height="720" alt="A critical success on bashing a door" loading="lazy"></div>
+        <figcaption class="cap">Bashing a door. The target is 17. That's a natural 20, plus 1.</figcaption>
+      </figure>
+      <div>
+        <p><b>Picking:</b> d20 + lockpicking / 5 + luck, against 10 + the lock's difficulty / 5.</p>
+        <p><b>Bashing:</b> d20 + your Strength bonus + luck, against 12 + difficulty / 4. Strength of 18/xx adds another 1 to 3.</p>
+        <p>Fail, and that character can't try the same lock again for an hour of game time. Locks that need a key still need it.</p>
+      </div>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>Four tries at a lock of difficulty 40</caption>
+      <thead><tr><th scope="col">Who</th><th scope="col">How</th><th scope="col">Target</th><th scope="col">Bonus</th><th scope="col">Needs</th><th scope="col">Chance</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Annah, 45 lockpicking</th><td>Picks it</td><td>18</td><td>+9</td><td>9 or more</td><td>60%</td></tr>
+        <tr><th scope="row">Vhailor, Strength 18/51</th><td>Bashes it</td><td>22</td><td>+6</td><td>16 or more</td><td>25%</td></tr>
+        <tr><th scope="row">The Nameless One, no training</th><td>Picks it</td><td>18</td><td>+0</td><td>18 or more</td><td>15%</td></tr>
+        <tr><th scope="row">The Nameless One, Strength 12</th><td>Bashes it</td><td>22</td><td>+1</td><td>A natural 20</td><td>5%</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="lighting.html"><span>Next<b>Lighting</b></span></a>
+</nav>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

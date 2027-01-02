@@ -3,7 +3,8 @@
 #   python -I tools/website_check.py
 # Every local link, anchor and file exists, no file under docs/assets is unused, pictures and videos carry
 # their size (no jumping layout), every player has a poster, link previews use full URLs, ids are unique,
-# and each page is in every page's menu. Looks at the pages in a browser: tools/website_qa.py.
+# and each page is in every page's menu. A page that only sends old links on to their new place (http-equiv="refresh")
+# needs working targets and no more. Looks at the pages in a browser: tools/website_qa.py.
 import os
 import re
 import sys
@@ -17,7 +18,19 @@ def check(docs=DOCS):
     text = {p: open(os.path.join(docs, p), encoding="utf-8").read() for p in pages}
     ids = {p: re.findall(r'\bid="([^"]+)"', t) for p, t in text.items()}
     bad, used = [], set()
-    for p, t in text.items():
+    moved = {p for p, t in text.items() if 'http-equiv="refresh"' in t}
+    for p in sorted(moved):  # the targets stand in its script: "old anchor": "page.html#anchor"
+        for r in sorted(set(re.findall(r'"([\w-]+\.html(?:#[\w-]+)?)"', text[p]))):
+            path, _, anchor = r.partition("#")
+            if path not in text or path in moved or (anchor and anchor not in ids[path]):
+                bad.append(f"{p}: sends to {r}, which does not exist")
+    for css in re.findall(r'url\("\.\./([^"]+)"\)', open(os.path.join(docs, "assets", "css", "site.css"), encoding="utf-8").read()):
+        used.add(f"assets/{css}")
+        if not os.path.exists(os.path.join(docs, "assets", css)):
+            bad.append(f"site.css: missing file {css}")
+    pages = [p for p in pages if p not in moved]
+    for p in pages:
+        t = text[p]
         bad += [f"{p}: id {i} is there twice" for i in set(ids[p]) if ids[p].count(i) > 1]
         for r in sorted(set(re.findall(r'(?:src|href|poster|data-modal)="([^"]+)"', t))):
             if r.startswith(("http", "mailto:", "data:")):
@@ -48,7 +61,7 @@ def check(docs=DOCS):
     for root, _dirs, files in os.walk(os.path.join(docs, "assets")):
         for f in files:
             rel = os.path.relpath(os.path.join(root, f), docs).replace("\\", "/")
-            if rel not in used:
+            if rel not in used and f != "LICENSES.txt":
                 bad.append(f"no page uses {rel}")
     return bad
 

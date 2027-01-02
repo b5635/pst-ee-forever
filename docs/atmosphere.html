@@ -3,221 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atmosphere - Planescape Torment Forever</title>
-<meta name="description" content="Ground fog, volumetric fog, haze, rain, dust and embers in Planescape Torment Forever, with before and after pictures from the game.">
+<title>Fog and rain - Planescape Torment Forever</title>
+<meta name="description" content="Ground fog, haze, rain, dust and embers in Planescape Torment Forever.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/atmosphere.html">
-<meta property="og:title" content="Atmosphere - Planescape Torment Forever">
-<meta property="og:description" content="Fog that carries light, rain that fills the streets, and dust and embers that differ by area.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/atmosphere.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Fog and rain - Planescape Torment Forever">
+<meta property="og:description" content="Ground fog, haze, rain, dust and embers in Planescape Torment Forever.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/atmosphere.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more" data-current="page">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html" aria-current="page">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details data-current>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html" aria-current="page">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Atmosphere</h1>
-      <p class="tagline">Fog that sits on the floor and catches the light, rain that fills the streets, and a different dust in every part of Sigil.</p>
-      <p class="note"><b>Needs the lighting download.</b> Ground fog, haze, rain and dust use the area's lighting data. Volumetric fog also needs ground fog. Each has its own switch and strength slider on the Atmosphere page of the options window.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#fog">Ground fog</a>
-        <a href="#volume">Volumetric fog</a>
-        <a href="#haze">Haze</a>
-        <a href="#rain">Rain</a>
-        <a href="#dust">Dust and embers</a>
-        <a href="#multiplayer">In multiplayer</a>
-      </nav>
-    </div>
-  </section>
+<div class="pagehead">
+  <img src="assets/img/atmosphere/rain-after.jpg" width="1280" height="720" alt="The party walks through rain in the Lower Ward">
+  <div class="wrap">
+    <h1>Fog and rain</h1>
+    <p>Fog that catches the light, rain that fills the streets, and something different in the air in every part of the planes.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#fog">Fog</a>
+  <a href="#haze">Haze</a>
+  <a href="#rain">Rain</a>
+  <a href="#dust">Dust and embers</a>
+</nav>
 
-  <section id="fog" class="doc">
-    <div class="wrap">
-      <h2>Ground fog</h2>
-      <p class="lede">Low fog lies over the floor. It covers feet and the bottom of walls, thins out with height, and is thicker at night. Torches and spells light it from within, and it stays still while the game is paused.</p>
-      <div class="ba" data-ba>
-        <img class="img-after" src="assets/img/atmosphere/ground_fog-after.jpg" width="1280" height="720" alt="The Dead Nations with low ground fog" loading="lazy">
-        <div class="top"><img src="assets/img/atmosphere/ground_fog-before.jpg" width="1280" height="720" alt="The Dead Nations without ground fog" loading="lazy"></div>
-        <span class="tag l">Fog off</span><span class="tag r">Fog on</span>
+<section id="fog" class="doc">
+  <div class="wrap">
+    <h2>Ground fog</h2>
+    <p class="lede">It lies over the floor and hides feet and the bottom of walls. It gets thicker at night.</p>
+    <figure>
+      <div class="ba">
+        <img class="after" src="assets/img/atmosphere/ground_fog-after.jpg" width="1280" height="720" alt="Ground fog in the Dead Nations, with the mod" loading="lazy">
+        <img class="before" src="assets/img/atmosphere/ground_fog-before.jpg" width="1280" height="720" alt="Ground fog in the Dead Nations, original" loading="lazy">
+        <span class="tag l">Off</span><span class="tag r">On</span>
         <div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare ground fog off and on">
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Ground fog in the Dead Nations">
       </div>
-      <p class="cap">The Dead Nations. The floor is bare on the left; on the right the fog lies over it and hides the low parts of the walls.</p>
-      <p>How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none.</p>
-    </div>
-  </section>
-
-  <section id="volume" class="doc alt">
-    <div class="wrap">
-      <h2>Volumetric fog</h2>
-      <p class="lede">The ground fog gets depth. A light glows inside it and falls off with distance; walls and creatures cast shadows through it. It shows best at night, near a torch or a spell.</p>
-      <div class="ba" data-ba>
-        <img class="img-after" src="assets/img/atmosphere/volumetric_fog-after.jpg" width="1280" height="720" alt="A night street with light-filled volumetric fog around Ignus" loading="lazy">
-        <div class="top"><img src="assets/img/atmosphere/volumetric_fog-before.jpg" width="1280" height="720" alt="The same street with flat ground fog" loading="lazy"></div>
-        <span class="tag l">Flat fog</span><span class="tag r">Volumetric</span>
+      <figcaption class="cap">The Dead Nations. The Hive has some fog, Ravel's maze has a lot, and houses and shops have none.</figcaption>
+    </figure>
+    <h3>Light inside the fog</h3>
+    <p>Fire glows in the fog around it, and walls and people cast shadows through it. You'll see it best at night, near a torch or a spell.</p>
+    <figure>
+      <div class="ba">
+        <img class="after" src="assets/img/atmosphere/volumetric_fog-after.jpg" width="1280" height="720" alt="Light in the fog, with the mod" loading="lazy">
+        <img class="before" src="assets/img/atmosphere/volumetric_fog-before.jpg" width="1280" height="720" alt="Light in the fog, original" loading="lazy">
+        <span class="tag l">Flat fog</span><span class="tag r">Lit fog</span>
         <div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare flat fog and volumetric fog">
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Light in the fog">
       </div>
-      <p class="cap">The same street at night, with Ignus's fire in it. Flat fog on the left; on the right the light has a volume inside the fog and the walls cut dark shapes through it.</p>
-      <p>It costs graphics-card time. If a foggy street runs slowly, turn it off and the flat fog comes back. The strength slider sets how strongly lights show inside it.</p>
-    </div>
-  </section>
+      <figcaption class="cap">The same street with flat fog and with light in it. This one costs some graphics power. If a foggy street runs slowly, switch it off.</figcaption>
+    </figure>
+  </div>
+</section>
 
-  <section id="haze" class="doc">
-    <div class="wrap">
-      <h2>Haze</h2>
-      <p class="lede">A thin veil in the air, a little thicker in the distance. Lamps and spells pick up a soft glow in it.</p>
-      <div class="ba" data-ba>
-        <img class="img-after" src="assets/img/atmosphere/haze-after.jpg" width="1280" height="720" alt="A Mortuary laboratory with haze" loading="lazy">
-        <div class="top"><img src="assets/img/atmosphere/haze-before.jpg" width="1280" height="720" alt="The same laboratory without haze" loading="lazy"></div>
-        <span class="tag l">Haze off</span><span class="tag r">Haze on</span>
+<section id="haze" class="doc">
+  <div class="wrap">
+    <h2>Haze</h2>
+    <p class="lede">A thin veil in the air, a little thicker in the distance.</p>
+    <figure>
+      <div class="ba">
+        <img class="after" src="assets/img/atmosphere/haze-after.jpg" width="1280" height="720" alt="Haze in the Mortuary, with the mod" loading="lazy">
+        <img class="before" src="assets/img/atmosphere/haze-before.jpg" width="1280" height="720" alt="Haze in the Mortuary, original" loading="lazy">
+        <span class="tag l">Off</span><span class="tag r">On</span>
         <div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare haze off and on">
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Haze in the Mortuary">
       </div>
-      <p class="cap">A laboratory on the Mortuary's second floor. The far wall and the light around the tanks soften; the near floor keeps its edge.</p>
-    </div>
-  </section>
+      <figcaption class="cap">A laboratory on the Mortuary's second floor.</figcaption>
+    </figure>
+  </div>
+</section>
 
-  <section id="rain" class="doc alt">
-    <div class="wrap">
-      <h2>Rain</h2>
-      <p class="lede">Now and then it rains in Sigil's streets. Drops splash on the stone, puddles form and reflect whoever stands beside them, and the ground dries slowly afterwards.</p>
-      <div class="grid2">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/atmosphere/rain-after.jpg" width="1280" height="720" alt="The Lower Ward in the rain" loading="lazy">
-          <div class="top"><img src="assets/img/atmosphere/rain-before.jpg" width="1280" height="720" alt="The Lower Ward without rain" loading="lazy"></div>
-          <span class="tag l">Dry</span><span class="tag r">Raining</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare dry and raining">
-        </div>
-        <div class="frame player">
-          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Rain in the Lower Ward" poster="assets/img/atmosphere/rain-lower-ward-poster.jpg">
-            <source src="assets/video/rain-lower-ward.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button></div>
-        </div>
+<section id="rain" class="doc">
+  <div class="wrap">
+    <h2>Rain</h2>
+    <p class="lede">Now and then it rains in Sigil's streets. Puddles form, reflect whoever stands by them, and dry up slowly.</p>
+    <div class="two">
+      <div class="ba">
+        <img class="after" src="assets/img/atmosphere/rain-after.jpg" width="1280" height="720" alt="Rain in the Lower Ward, with the mod" loading="lazy">
+        <img class="before" src="assets/img/atmosphere/rain-before.jpg" width="1280" height="720" alt="Rain in the Lower Ward, original" loading="lazy">
+        <span class="tag l">Dry</span><span class="tag r">Raining</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Rain in the Lower Ward">
       </div>
-      <p class="cap">The Lower Ward. A shower lays puddles across the stone and the party's reflections follow them.</p>
-      <p>A shower lasts 5 to 10 minutes. By default it rains about a sixth of the time. Walls and arches keep the floor under them dry, and it never rains indoors. The options window has sliders for strength, how often it rains and its volume.</p>
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Rain in the Lower Ward" poster="assets/img/atmosphere/rain-lower-ward-poster.jpg">
+          <source src="assets/video/rain-lower-ward.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
     </div>
-  </section>
+    <p>A shower lasts 5 to 10 minutes, and by default it rains about a sixth of the time. It stays dry under arches, and it never rains indoors. There are sliders for how hard, how often and how loud.</p>
+    <p>In multiplayer everyone gets the host's weather.</p>
+  </div>
+</section>
 
-  <section id="dust" class="doc">
-    <div class="wrap">
-      <h2>Dust and embers</h2>
-      <p class="lede">Small things drift in the air. Each area has its own mix, and embers rise from torches, furnaces and other fires.</p>
-      <div class="grid2">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/atmosphere/particles-after.jpg" width="1280" height="720" alt="The Great Foundry with dust and embers" loading="lazy">
-          <div class="top"><img src="assets/img/atmosphere/particles-before.jpg" width="1280" height="720" alt="The Great Foundry without dust and embers" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">On</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare dust and embers off and on">
-        </div>
-        <div>
-          <p>The Great Foundry: sparks and dust over the fire. The particles are deliberately faint; they are easiest to see near a light.</p>
-          <ul class="plain">
-            <li>Dust in the Mortuary and old rooms.</li>
-            <li>Soot over the Lower Ward.</li>
-            <li>Sparks in the Great Foundry.</li>
-            <li>Sand on the wind around Curst.</li>
-            <li>Spores in Ravel's maze.</li>
-            <li>Dark ash in Baator.</li>
-          </ul>
-        </div>
+<section id="dust" class="doc">
+  <div class="wrap">
+    <h2>Dust and embers</h2>
+    <p class="lede">Every area has something of its own in the air. It's faint on purpose, and easiest to see near a light.</p>
+    <div class="two">
+      <div class="ba">
+        <img class="after" src="assets/img/atmosphere/particles-after.jpg" width="1280" height="720" alt="Dust and embers in the Great Foundry, with the mod" loading="lazy">
+        <img class="before" src="assets/img/atmosphere/particles-before.jpg" width="1280" height="720" alt="Dust and embers in the Great Foundry, original" loading="lazy">
+        <span class="tag l">Off</span><span class="tag r">On</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Dust and embers in the Great Foundry">
       </div>
-      <p>The amount is a slider on the Atmosphere page. Embers come from the fire itself, so a dead fire has none.</p>
-      <div class="frame player wide-video">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Fog and firelight in the Smoldering Corpse" poster="assets/img/atmosphere/fog-corridor-poster.jpg">
+      <ul class="plain">
+        <li>Dust in the Mortuary and other old rooms</li>
+        <li>Soot over the Lower Ward</li>
+        <li>Sparks in the Great Foundry</li>
+        <li>Grit on the wind around Curst</li>
+        <li>Spores in Ravel's maze</li>
+        <li>Dark ash in Baator</li>
+        <li>Embers from torches, furnaces and other fires</li>
+      </ul>
+    </div>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Firelight and fog in the Smoldering Corpse" poster="assets/img/atmosphere/fog-corridor-poster.jpg">
           <source src="assets/video/fog-corridor.mp4" type="video/mp4">
         </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
       </div>
-      <p class="cap">Fog, embers and firelight in the Smoldering Corpse. The fog stays low, and the light from the pits shows in it.</p>
-    </div>
-  </section>
+      <figcaption class="cap">The Smoldering Corpse Bar.</figcaption>
+    </figure>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Fog and rain" poster="assets/img/hero/atmosphere_poster.jpg">
+          <source src="assets/video/atmosphere.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">Ravel's maze without fog and with it, then rain in the Lower Ward.</figcaption>
+    </figure>
+    <p class="note">All of this needs the <a href="install.html#extras">lighting download</a>. Fog, haze, rain and dust each have their own switch.</p>
+  </div>
+</section>
 
-  <section id="multiplayer" class="doc alt">
-    <div class="wrap">
-      <h2>In multiplayer</h2>
-      <p class="lede">The host's game decides the weather. When it starts or stops raining for the host, it does the same for every player.</p>
-      <p>Fog, haze, dust and rain are drawn on each PC from the area and the lighting data. The rain's timing is not: the host sends it, so two players in the same street get the same shower. Puddles and rain sound follow on each PC from that state.</p>
-      <p class="more"><a href="features.html#lighting">How the lighting works, layer by layer</a> &middot; <a href="multiplayer.html">Multiplayer</a></p>
-    </div>
-  </section>
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="hd.html"><span>Next<b>HD art</b></span></a>
+</nav>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
+
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>

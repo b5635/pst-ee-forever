@@ -4,268 +4,228 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Character creator - Planescape Torment Forever</title>
-<meta name="description" content="Make a character of your own in Planescape Torment Forever: eight models, four classes, rolled abilities, weapon skills, spells, voices and the full creation sheet.">
+<meta name="description" content="Make your own party member in Planescape Torment Forever: class, abilities, skills, spells, looks, voice and name.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/character-creator.html">
-<meta property="og:title" content="Character creator - Planescape Torment Forever">
-<meta property="og:description" content="Eight models, four classes, rolled abilities, weapon skills, spells, voices and a third-level character who joins the party.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/character-creator.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Character creator - Planescape Torment Forever">
+<meta property="og:description" content="Make your own party member in Planescape Torment Forever: class, abilities, skills, spells, looks, voice and name.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/character-creator.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html" aria-current="page">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details data-current>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html" aria-current="page">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Character creator</h1>
-      <p class="tagline">Pick a class, roll the six abilities, spend weapon and thief points, choose spells, then a model, a voice and a name. The character joins the party at level 3.</p>
-      <p class="note"><b>Development preview.</b> The maker is part of the multiplayer alpha and stays off until <b>Multiplayer (alpha test)</b> and <b>Character maker</b> are switched on. Its eight appearance models are in the development build and not in a release zip.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#where">Where it is</a>
-        <a href="#models">The eight models</a>
-        <a href="#classes">The four classes</a>
-        <a href="#sheet">Building the sheet</a>
-        <a href="#after">After creation</a>
-      </nav>
-    </div>
-  </section>
+<div class="pagehead">
+  <img src="assets/img/chargen/appearance.jpg" width="1600" height="900" alt="Choosing a look and a voice">
+  <div class="wrap">
+    <h1>Character creator</h1>
+    <p>Pick a class, roll your abilities, choose spells, a look, a voice and a name. Your character joins at level 3.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#where">Where to find it</a>
+  <a href="#looks">Looks</a>
+  <a href="#classes">Classes</a>
+  <a href="#sheet">Making one</a>
+  <a href="#after">In the party</a>
+</nav>
 
-  <section id="where" class="doc">
-    <div class="wrap">
-      <h2>Where it is</h2>
-      <p class="lede">The New character button sits on the in-game options screen. It is not on the main menu, and it stays disabled during a fight.</p>
-      <figure class="media">
-        <div class="frame"><img src="assets/img/chargen/new-character.jpg" width="1024" height="768" alt="The in-game options screen with New character at the bottom left and Players at the top right" loading="lazy"></div>
-        <figcaption class="cap">The options screen in a loaded game. <b>New character</b> is bottom left; <b>Players</b>, for handing characters out, is top right.</figcaption>
-      </figure>
+<section id="where" class="doc">
+  <div class="wrap">
+    <h2>Where to find it</h2>
+    <p class="lede">It's part of the multiplayer test, so it's off at first. You don't need another player to use it.</p>
+    <div class="two">
       <ol class="plain">
-        <li>Open <code>pst_forever_config.exe</code>, switch on <b>Multiplayer (alpha test)</b> and <b>Character maker</b> on the Multiplayer page, then start the game.</li>
-        <li>Load a game, open the options menu and press <b>New character</b>.</li>
-        <li>In multiplayer, a guest makes the character on their own screen and asks the host's game to build it. The host hands it over on the Players screen.</li>
+        <li>Run <code>pst_forever_config.exe</code>. On the Multiplayer page, switch on <b>Multiplayer (alpha test)</b> and <b>Character maker</b>.</li>
+        <li>On the Party page, set the party size to nine if you want everyone along.</li>
+        <li>Load a game, open the options menu and press <b>New character</b>. It doesn't work during a fight.</li>
       </ol>
-      <p>The button also works without other players. With the party size at 9, the character fills the ninth place: the Nameless One, all seven companions and the new character travel together.</p>
-      <p>Creating a character writes a creature file and adds it with the engine's own <code>CreateCreature</code> and <code>JoinParty</code> actions. The record screen, inventory, spells and level-ups after that are the game's own screens.</p>
-    </div>
-  </section>
-
-  <section id="models" class="doc alt">
-    <div class="wrap">
-      <h2>The eight models</h2>
-      <p class="lede">The appearance step offers eight human models. They are looks only: the model sets the sprite, portrait, paperdoll, turn-order card and starting voice; the class is chosen on another screen. Any of the eight can be a fighter, thief, mage or priest.</p>
-      <div class="model-grid">
-        <figure class="model">
-          <img src="assets/img/chargen/model-1.jpg" width="316" height="492" alt="Turn-order card for model 1" loading="lazy">
-          <figcaption><b>Model 1</b><span>Starts on Female 1.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-2.jpg" width="316" height="492" alt="Turn-order card for model 2" loading="lazy">
-          <figcaption><b>Model 2</b><span>Starts on Female 2.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-3.jpg" width="316" height="492" alt="Turn-order card for model 3" loading="lazy">
-          <figcaption><b>Model 3</b><span>Starts on Male 1. He is the Nameless One's height.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-4.jpg" width="316" height="492" alt="Turn-order card for model 4" loading="lazy">
-          <figcaption><b>Model 4</b><span>Starts on Male 3.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-5.jpg" width="316" height="492" alt="Turn-order card for model 5" loading="lazy">
-          <figcaption><b>Model 5</b><span>Starts on Male 2.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-6.jpg" width="316" height="492" alt="Turn-order card for model 6" loading="lazy">
-          <figcaption><b>Model 6</b><span>Starts on Male 4.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-7.jpg" width="316" height="492" alt="Turn-order card for model 7" loading="lazy">
-          <figcaption><b>Model 7</b><span>Starts on Female 4.</span></figcaption>
-        </figure>
-        <figure class="model">
-          <img src="assets/img/chargen/model-8.jpg" width="316" height="492" alt="Turn-order card for model 8" loading="lazy">
-          <figcaption><b>Model 8</b><span>Starts on Male 5.</span></figcaption>
-        </figure>
-      </div>
-      <p>This gallery is the models' in-game turn-order card art. In the Appearance step the selected model is shown in the middle of the frame, the two arrows change it, and the list beside it picks one of nine voice sets. There is no separate race or gender step: every model is human and carries its own gender.</p>
-      <p>Each model has a sprite set for fists, axes, clubs, edged weapons and hammers. All of it is leather armour. The paperdoll changes with the weapon in hand; the portrait does not. Every model has its own record-sheet picture, bar face and turn-order card.</p>
-      <p class="note">The eight looks are rendered into Torment's sprite format and are in the development build, not in a release zip. The maker's race data also carries Torment's own bodies for tests; the creation screen offers only these eight.</p>
-    </div>
-  </section>
-
-  <section id="classes" class="doc">
-    <div class="wrap">
-      <h2>The four classes</h2>
-      <p class="lede">Classes are Torment's own: fighter, thief, mage and priest. The numbers below come from the game's tables, which the maker reads for experience, hit points, THAC0, saves and spell slots. Every new character starts at level 3, with third-level experience, hit points, saves, spell slots and thief points already applied.</p>
-      <div class="class-grid">
-        <div class="class-card">
-          <h3>Fighter</h3>
-          <p>The full d10 hit die, the best THAC0 and five weapon points make a fighter the straightforward choice. Five points can go into any of the five weapon skills, and a fighter's 18 Strength carries the 1 to 100 exceptional-strength roll.</p>
-        </div>
-        <div class="class-card">
-          <h3>Thief</h3>
-          <p>A thief gets 40 thieving points, spent in steps of five on lockpicking, pick pockets, traps and stealth. Two weapon points are limited to edged weapons and clubs. A thief cannot be lawful, and at the start of a fight a thief in the party tries to hide using the game's own stealth roll, so they can open with a backstab.</p>
-        </div>
-        <div class="class-card">
-          <h3>Mage</h3>
-          <p>A mage picks four first-level and two second-level wizard spells to know, then chooses two first-level and one second-level spell to memorise. Intelligence is its prime ability and has to be at least 9. One weapon point can go into edged weapons.</p>
-        </div>
-        <div class="class-card">
-          <h3>Priest</h3>
-          <p>A priest knows every first- and second-level priest spell and picks the spells to memorise. Two weapon points cover hammers and clubs. Wisdom adds extra first- and second-level slots: one at 13, two at 14, three at 19 for first level, and one at 15, two at 16 for second. A priest you make also gets Turn Undead in turn-based fights.</p>
-        </div>
-      </div>
-      <p class="note">These are single-class characters. The maker has no kits or multiclass combinations, and the eight models have no racial ability adjustments. The Nameless One's own class changes are a separate part of the game.</p>
-      <div class="tablewrap"><table>
-        <caption>Third-level starting numbers. Hit points are before Constitution; saves are in the order death, wands, polymorph, breath, spells.</caption>
-        <thead><tr><th scope="col"></th><th scope="col">Fighter</th><th scope="col">Thief</th><th scope="col">Mage</th><th scope="col">Priest</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Hit points at level 3</th><td>22</td><td>14</td><td>10</td><td>18</td></tr>
-          <tr><th scope="row">THAC0</th><td>18</td><td>19</td><td>20</td><td>20</td></tr>
-          <tr><th scope="row">Experience at level 3</th><td>4,000</td><td>2,500</td><td>5,000</td><td>3,000</td></tr>
-          <tr><th scope="row">Weapon points</th><td>5</td><td>2</td><td>1</td><td>2</td></tr>
-          <tr><th scope="row">Prime ability</th><td>Strength</td><td>Dexterity</td><td>Intelligence</td><td>Wisdom</td></tr>
-          <tr><th scope="row">Saves at level 3</th><td>13 / 15 / 14 / 16 / 16</td><td>13 / 14 / 12 / 16 / 15</td><td>14 / 11 / 13 / 15 / 12</td><td>10 / 14 / 13 / 16 / 15</td></tr>
-        </tbody>
-      </table></div>
-      <p>All four classes can use any of the nine alignments except the thief's lawful ones. A thief's illegal alignments are the game's own restriction. The abilities have to meet the class's prime requirement before the character can be accepted.</p>
-    </div>
-  </section>
-
-  <section id="sheet" class="doc alt">
-    <div class="wrap">
-      <h2>Building the sheet</h2>
-      <p class="lede">The flow follows Icewind Dale's character generation: a hub with the steps on the left, the character so far in the middle and a picture on the right. Each step opens a screen of its own.</p>
-      <div class="screen-grid">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/class.jpg" width="1600" height="900" alt="Character creator class screen, Fighter selected, with the class features on the right" loading="lazy"></div>
-          <figcaption class="cap"><b>Class.</b> The right side shows Torment's class features and prime requisite. The four choices are the only classes in the maker.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/alignment.jpg" width="1600" height="900" alt="Character creator alignment screen with the nine alignments and Chaotic Neutral selected" loading="lazy"></div>
-          <figcaption class="cap"><b>Alignment.</b> Nine choices, with Torment's description of the selected one. A thief cannot pick a lawful alignment.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/abilities.jpg" width="1600" height="900" alt="Ability scores screen showing a total roll of 75 and a Strength of 18/24" loading="lazy"></div>
-          <figcaption class="cap"><b>Abilities.</b> A 75-point roll, with 18 Strength and its 24 exceptional roll. Points can be moved after the roll, each score staying between 3 and 18.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/skills.jpg" width="1600" height="900" alt="Weapon skills screen with five points placed on a fighter" loading="lazy"></div>
-          <figcaption class="cap"><b>Weapon skills.</b> Five proficiencies on a fighter: three in axes, one in fists and one in hammers. Thieves, mages and priests get fewer points and fewer places to put them.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/appearance.jpg" width="1600" height="900" alt="Appearance screen showing a selected model and the nine voice sets" loading="lazy"></div>
-          <figcaption class="cap"><b>Appearance and voice.</b> The selected model standing in the frame; the list beside it holds all nine voice sets. <b>Play</b> speaks a sample. A model starts on its own voice, then you can pick another.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/name.jpg" width="1600" height="900" alt="Name screen with the name field over the creation summary" loading="lazy"></div>
-          <figcaption class="cap"><b>Name.</b> The name is typed here. It is used on the record sheet, over the character in the world and in the turn order.</figcaption>
-        </figure>
-        <figure class="media wide">
-          <div class="frame"><img src="assets/img/chargen/summary.jpg" width="1600" height="900" alt="The final summary before accepting a chaotic neutral fighter" loading="lazy"></div>
-          <figcaption class="cap"><b>Summary.</b> A chaotic neutral fighter called Bul-Kathos: 18/24 Strength, 12 Dexterity, 18 Constitution, 9 Intelligence, 9 Wisdom and 9 Charisma, with fists, axes and hammers trained. <b>Accept</b> creates the character.</figcaption>
-        </figure>
-      </div>
-      <p>Each roll of the abilities is six 3d6 results. A roll is kept only when the six scores add up to at least 75 and the class's prime ability is at least 9. <b>Store</b> keeps the abilities as they stand; <b>Recall</b> brings them back. After a roll, points can be moved between the six scores, from 3 to 18 each. A fighter with exactly 18 Strength also rolls the 1 to 100 exceptional-strength part.</p>
-      <p>A thief's thieving points have a screen of their own after weapon skills: 40 points, in steps of five. A mage then picks its known spells and fills its memorised slots, first level and then second. A priest already knows its first- and second-level spells and only chooses what to memorise; Wisdom may add first- and second-level slots.</p>
-      <p>The appearance screen is the same one Customize opens later. During creation, its voice list also sets the character's starting voice; from Customize, it changes the voice of a character already in the party.</p>
-    </div>
-  </section>
-
-  <section id="after" class="doc">
-    <div class="wrap">
-      <h2>After creation</h2>
-      <p class="lede">The new character joins beside the party at level 3. The record sheet's Level Up button is grey because the third-level experience, hit points, saves, spells and thief points are already in the creature file.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/sheet.jpg" width="1024" height="784" alt="Record sheet for Bul-Kathos, a level 3 fighter, with a Customize button" loading="lazy"></div>
-          <figcaption class="cap">The record sheet. Fighter, level 3, 4,000 experience; the <b>Customize</b> button sits where the companions have Biography.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/chargen/inventory.jpg" width="1024" height="784" alt="Inventory screen with the selected model's paperdoll and an axe" loading="lazy"></div>
-          <figcaption class="cap">The inventory. The paperdoll is the same model with the weapon in its hand; the portrait and the bar face come from its record.</figcaption>
-        </figure>
-      </div>
-      <p>New characters start with no gear. Give them a weapon and armour the usual way once they have joined. A mage has its chosen spells and memorised slots; a priest has its memorised spells. Their voice set supplies the select, move, attack and pain lines, and casts use the Baldur's Gate II spell chants, by the model's gender.</p>
-      <figure class="media wide">
-        <div class="frame"><img src="assets/img/chargen/customize.jpg" width="1600" height="1225" alt="Before and after Customize: one male model becomes a female model, with record sheet and inventory changing" loading="lazy"></div>
-        <figcaption class="cap"><b>Customize.</b> The same character before and after changing its model: portrait, bar face, paperdoll, record-sheet picture and voice change. The class, alignment, ability scores, weapon skills, name and experience stay.</figcaption>
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/new-character.jpg" width="1024" height="768" alt="The options screen with New character at the bottom left" loading="lazy"></div>
+        <figcaption class="cap">New character is at the bottom left.</figcaption>
       </figure>
-      <p><b>Customize</b> changes the model and the voice, nothing else. It works on any made character, in single player or multiplayer; the host's game applies the change and sends it to the other players.</p>
-      <p class="note">A made character has no dialogue file, banter or biography of its own. Story conversations and banters stay with the Nameless One and the companions, and a made character who is sent away cannot be talked back into the party.</p>
-      <p>In multiplayer, the host's game builds the creature and the host hands it to a player on the Players screen. Both host and guests can open the maker and make or customize a character. The <a href="multiplayer.html">Multiplayer page</a> covers the lobby, the Players screen and shared play.</p>
     </div>
-  </section>
+    <p class="warn">The eight looks below aren't in the release downloads. They're in the development version.</p>
+  </div>
+</section>
+
+<section id="looks" class="doc">
+  <div class="wrap">
+    <h2>Eight looks</h2>
+    <p class="lede">Any look can have any class. Each comes with a portrait, a paperdoll, a turn-order card and a voice you can change.</p>
+    <div class="models">
+      <figure><img src="assets/img/chargen/model-1.jpg" width="316" height="492" alt="The look of model 1" loading="lazy"><figcaption>Female 1</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-2.jpg" width="316" height="492" alt="The look of model 2" loading="lazy"><figcaption>Female 2</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-3.jpg" width="316" height="492" alt="The look of model 3" loading="lazy"><figcaption>Male 1</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-4.jpg" width="316" height="492" alt="The look of model 4" loading="lazy"><figcaption>Male 3</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-5.jpg" width="316" height="492" alt="The look of model 5" loading="lazy"><figcaption>Male 2</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-6.jpg" width="316" height="492" alt="The look of model 6" loading="lazy"><figcaption>Male 4</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-7.jpg" width="316" height="492" alt="The look of model 7" loading="lazy"><figcaption>Female 4</figcaption></figure>
+      <figure><img src="assets/img/chargen/model-8.jpg" width="316" height="492" alt="The look of model 8" loading="lazy"><figcaption>Male 5</figcaption></figure>
+    </div>
+    <p>Under each look is the voice it starts with. There are nine voices, and every look can use all of them.</p>
+  </div>
+</section>
+
+<section id="classes" class="doc">
+  <div class="wrap">
+    <h2>Four classes</h2>
+    <p class="lede">They're Torment's own, with the numbers from the game's tables. No kits, no multiclassing.</p>
+    <div class="tablewrap"><table>
+      <caption>What you start with at level 3. Hit points are before Constitution.</caption>
+      <thead><tr><th scope="col"></th><th scope="col">Fighter</th><th scope="col">Thief</th><th scope="col">Mage</th><th scope="col">Priest</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Hit points</th><td>22</td><td>14</td><td>10</td><td>18</td></tr>
+        <tr><th scope="row">THAC0</th><td>18</td><td>19</td><td>20</td><td>20</td></tr>
+        <tr><th scope="row">Experience</th><td>4,000</td><td>2,500</td><td>5,000</td><td>3,000</td></tr>
+        <tr><th scope="row">Weapon points</th><td>5</td><td>2</td><td>1</td><td>2</td></tr>
+        <tr><th scope="row">Main ability</th><td>Strength</td><td>Dexterity</td><td>Intelligence</td><td>Wisdom</td></tr>
+        <tr><th scope="row">Saves: death / wands / polymorph / breath / spells</th><td>13 / 15 / 14 / 16 / 16</td><td>13 / 14 / 12 / 16 / 15</td><td>14 / 11 / 13 / 15 / 12</td><td>10 / 14 / 13 / 16 / 15</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="plain">
+      <li><b>Fighters</b> put points in any of the five weapon skills. With 18 Strength they also roll for 18/01 to 18/00.</li>
+      <li><b>Thieves</b> get 40 points for locks, pockets, traps and stealth, and can't be lawful. They try to hide when a fight starts. Edged weapons and clubs only.</li>
+      <li><b>Mages</b> know four first-level and two second-level spells, and memorise two and one of them. Edged weapons only.</li>
+      <li><b>Priests</b> know every first- and second-level priest spell, and high Wisdom adds more slots. They can turn undead in turn-based fights. Hammers and clubs only.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sheet" class="doc">
+  <div class="wrap">
+    <h2>Making the character</h2>
+    <p class="lede">If you've played Icewind Dale, you know how this goes.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/class.jpg" width="1600" height="900" alt="The class screen" loading="lazy"></div>
+        <figcaption class="cap">Class.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/alignment.jpg" width="1600" height="900" alt="The alignment screen" loading="lazy"></div>
+        <figcaption class="cap">Alignment.</figcaption>
+      </figure>
+    </div>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/abilities.jpg" width="1600" height="900" alt="The ability screen with a roll of 75" loading="lazy"></div>
+        <figcaption class="cap">Abilities. Roll as often as you like. Every roll adds up to at least 75, and you can move points around afterwards.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/skills.jpg" width="1600" height="900" alt="The weapon skills screen" loading="lazy"></div>
+        <figcaption class="cap">Weapon skills. Thieves and casters get fewer points.</figcaption>
+      </figure>
+    </div>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/appearance.jpg" width="1600" height="900" alt="The look and voice screen" loading="lazy"></div>
+        <figcaption class="cap">Look and voice. Play speaks a sample.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/name.jpg" width="1600" height="900" alt="The name screen" loading="lazy"></div>
+        <figcaption class="cap">A name.</figcaption>
+      </figure>
+    </div>
+    <figure class="wide">
+      <div class="frame"><img src="assets/img/chargen/summary.jpg" width="1600" height="900" alt="The summary before accepting" loading="lazy"></div>
+      <figcaption class="cap">Bul-Kathos, a chaotic neutral fighter, ready to go.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="after" class="doc">
+  <div class="wrap">
+    <h2>In the party</h2>
+    <p class="lede">From here on the record screen, inventory, spells and level-ups are the game's own.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/sheet.jpg" width="1024" height="784" alt="The record sheet of a made character" loading="lazy"></div>
+        <figcaption class="cap">The record sheet, with Customize where companions have their biography.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/chargen/inventory.jpg" width="1024" height="784" alt="The inventory of a made character" loading="lazy"></div>
+        <figcaption class="cap">The paperdoll holds whatever you equip.</figcaption>
+      </figure>
+    </div>
+    <ul class="plain">
+      <li>New characters start with no gear. Find them a weapon first.</li>
+      <li>They have no dialogue, banter or biography. If you send one away, you can't talk them back into the party.</li>
+      <li><b>Customize</b> changes the look and voice whenever you like. Everything else stays.</li>
+    </ul>
+    <figure class="wide">
+      <div class="frame"><img src="assets/img/chargen/customize.jpg" width="1600" height="1225" alt="The same character before and after changing its look" loading="lazy"></div>
+      <figcaption class="cap">The same character before and after Customize.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="multiplayer.html"><span>Next<b>Multiplayer</b></span></a>
+</nav>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
+
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>

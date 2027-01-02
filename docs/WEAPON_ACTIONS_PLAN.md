@@ -162,7 +162,7 @@ result is known (`weapon_actions.inl` ActCheck), not at the swing. This covers L
 | Loudness of the 8 sounds | `sounds/README.md` | Not measured against the game's own |
 | Balance | `kActs`, `ActWorth` | Do enemies use them too often? One attack in four is always plain, `kActWorthIt` is the bar to clear |
 | Translations | `data/lang` | All ten are machine-written: a native speaker should read the names |
-| Media | options window, website | A clip for the Gameplay card and a line in `docs/features.html` once it has been seen in the game |
+| Media | options window, website | A clip for the Gameplay card and a line in `docs/weapon-actions.html` once it has been seen in the game |
 | Merge | `main` | After steps 1 to 3. Then change "not run in the game yet" in CLAUDE.md |
 
 Known gap: loading a later savegame of the same game can look like a rest when exactly the same uses were spent in both. It gives those uses back.

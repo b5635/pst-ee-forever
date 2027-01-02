@@ -1,23 +1,32 @@
-// Planescape Torment Forever site: before/after sliders, gallery filters, one clip playing at a time,
-// the pop-up player, mobile menu, YouTube covers. No dependencies.
+// Planescape Torment Forever site: header, before/after sliders, gallery filters, one clip playing at a time,
+// the pop-up player, menus, YouTube covers. No dependencies.
 (function () {
   'use strict';
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- header: see-through at the top of the page ---------- */
+  var header = document.querySelector('header.site');
+  function onScroll() { header.classList.toggle('solid', window.scrollY > 40); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
   /* ---------- before/after sliders ---------- */
   document.querySelectorAll('.ba').forEach(function (ba) {
-    var top = ba.querySelector('.top');
-    var handle = ba.querySelector('.handle');
     var range = ba.querySelector('input[type=range]');
-    function set(pct) {
-      pct = Math.max(0, Math.min(100, pct));
-      top.style.width = pct + '%';
-      handle.style.left = pct + '%';
-      range.value = pct;
-    }
-    set(50);
-    range.addEventListener('input', function () { set(parseFloat(range.value)); });
+    range.addEventListener('input', function () { ba.style.setProperty('--at', range.value + '%'); });
+  });
+
+  /* the home page's slider: buttons swap the two pictures */
+  document.querySelectorAll('.scenes button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ba = btn.closest('section').querySelector('.ba');
+      btn.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === btn); });
+      ba.querySelector('.after').src = 'assets/img/areas/' + btn.dataset.scene + '_enh.jpg';
+      ba.querySelector('.before').src = 'assets/img/areas/' + btn.dataset.scene + '_van.jpg';
+      ba.querySelector('.after').alt = btn.textContent + ', with the mod';
+      ba.querySelector('.before').alt = btn.textContent + ', original';
+    });
   });
 
   /* ---------- gallery filters ---------- */
@@ -49,7 +58,7 @@
     players.push(el);
     var btn = wrap.querySelector('.playbtn');
     btn.addEventListener('click', function () { pauseAll(el); el.play().catch(function () {}); });
-    wrap.querySelector('[data-act=pause]').addEventListener('click', function () { el.pause(); });
+    wrap.querySelector('.pausebtn').addEventListener('click', function () { el.pause(); });
     el.addEventListener('pause', function () { wrap.classList.remove('playing'); });
     el.addEventListener('play', function () { wrap.classList.add('playing'); });
     if ('IntersectionObserver' in window) {
@@ -57,9 +66,9 @@
         if (!entries[entries.length - 1].isIntersecting && !el.paused) el.pause();
       }, { rootMargin: '200px' }).observe(el);
       /* data-autoplay: starts when it scrolls into view, until the visitor pauses it */
-      if (wrap.hasAttribute('data-autoplay') && !reduceMotion) {
+      if (wrap.hasAttribute('data-autoplay') && !reduceMotion && !(navigator.connection && navigator.connection.saveData)) {
         var stopped = false;
-        wrap.querySelector('[data-act=pause]').addEventListener('click', function () { stopped = true; });
+        wrap.querySelector('.pausebtn').addEventListener('click', function () { stopped = true; });
         new IntersectionObserver(function (entries) {
           if (entries[entries.length - 1].isIntersecting && !stopped) el.play().catch(function () {});
         }, { threshold: 0.4 }).observe(el);
@@ -119,19 +128,13 @@
     });
   }
 
-  // More menu: close it when the click goes elsewhere or Escape is pressed.
-  var more = document.querySelector('header.site details.more');
-  if (more) {
-    document.addEventListener('click', function (e) {
-      if (more.hasAttribute('open') && !more.contains(e.target)) more.removeAttribute('open');
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') more.removeAttribute('open');
-    });
-    more.querySelectorAll('.moremenu a').forEach(function (a) {
-      a.addEventListener('click', function () { more.removeAttribute('open'); });
-    });
+  // Menus: one open at a time, closed by a click elsewhere or Escape.
+  var menus = document.querySelectorAll('nav.main details');
+  function closeMenus(except) {
+    menus.forEach(function (m) { if (m !== except) m.removeAttribute('open'); });
   }
+  document.addEventListener('click', function (e) { closeMenus(e.target.closest('nav.main details')); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(null); });
 
   // Shorts: covers stay plain until clicked, then the player loads in place.
   document.addEventListener('click', function (e) {

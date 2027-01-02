@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood and deaths - Planescape Torment Forever</title>
+<meta name="description" content="Blood, status effects, big spells and deaths in Planescape Torment Forever.">
+<link rel="canonical" href="https://b5635.github.io/pst-ee-forever/effects.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Blood and deaths - Planescape Torment Forever">
+<meta property="og:description" content="Blood, status effects, big spells and deaths in Planescape Torment Forever.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/effects.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
+    <nav class="main" id="mainnav">
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
+          <a href="weapon-actions.html">Weapon actions</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
+        </div>
+      </details>
+      <details data-current>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html" aria-current="page">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="pagehead">
+  <img src="assets/img/hero/blood_poster.jpg" width="1280" height="720" alt="A bloody melee in the Hive">
+  <div class="wrap">
+    <h1>Blood and deaths</h1>
+    <p>Hits spray whatever the target is made of. Flesh bleeds, Morte chips, Ignus throws embers.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#blood">Blood</a>
+  <a href="#deaths">Deaths</a>
+  <a href="#status">Status effects</a>
+  <a href="#spells">Big spells</a>
+</nav>
+
+<section id="blood" class="doc">
+  <div class="wrap">
+    <h2>Blood</h2>
+    <p class="lede">Stains stay on the floor for 30 seconds.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Blood in a melee" poster="assets/img/hero/blood_poster.jpg">
+            <source src="assets/video/blood.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">A real-time melee in the Hive.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Wounded creatures dripping" poster="assets/img/hero/bleeding_poster.jpg">
+            <source src="assets/video/bleeding.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Below 75% health creatures drip, faster as they get worse.</figcaption>
+      </figure>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>What comes out</caption>
+      <thead><tr><th scope="col">Target</th><th scope="col">You see</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Flesh and leather</th><td>Blood</td></tr>
+        <tr><th scope="row">Armour over a body</th><td>Blood and sparks</td></tr>
+        <tr><th scope="row">Morte and skeletons</th><td>Bone dust and chips</td></tr>
+        <tr><th scope="row">Vhailor and constructs</th><td>Sparks</td></tr>
+        <tr><th scope="row">Stone</th><td>Grit</td></tr>
+        <tr><th scope="row">Spirits</th><td>Wisps</td></tr>
+        <tr><th scope="row">Shadows</th><td>Smoke</td></tr>
+        <tr><th scope="row">Ignus</th><td>Embers</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="deaths" class="doc">
+  <div class="wrap">
+    <h2>Deaths</h2>
+    <p class="lede">Some kills deserve more than falling over.</p>
+    <div class="two wide-l">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A melee blow breaks a creature into pieces" poster="assets/img/deaths/gibs-poster.jpg">
+            <source src="assets/video/gibs.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Gibs use Baldur's Gate II's own art, with Torment's blood on it.</figcaption>
+      </figure>
+      <div>
+        <h3 id="gibs">In pieces</h3>
+        <p>A melee blow that leaves a creature below -8 hit points tears it apart. That's Baldur's Gate II's rule. Missiles and magic don't count, however much they deal.</p>
+        <p>Skeletons and golems break instead of bleeding. It never happens to your own party.</p>
+      </div>
+    </div>
+    <div class="two wide-r">
+      <div>
+        <h3 id="petrify">Turned to stone</h3>
+        <p>A petrified creature goes grey, stands for a few seconds, then cracks and falls to rubble. The original just drops it like any other corpse.</p>
+      </div>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Two petrified creatures crack and fall" poster="assets/img/deaths/petrify-poster.jpg">
+            <source src="assets/video/petrify.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Two petrified creatures.</figcaption>
+      </figure>
+    </div>
+    <div class="two wide-l">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Four creatures dying from cold, fire, lightning and acid" poster="assets/img/deaths/elemental_deaths-poster.jpg">
+            <source src="assets/video/elemental_deaths.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Cold, fire, lightning and acid.</figcaption>
+      </figure>
+      <div>
+        <h3 id="elements">Killed by an element</h3>
+        <ul class="plain">
+          <li><b>Cold</b> freezes the body until it shatters.</li>
+          <li><b>Fire</b> burns it black.</li>
+          <li><b>Lightning</b> chars it, and it keeps twitching.</li>
+          <li><b>Acid</b> rots it away until nothing is left.</li>
+        </ul>
+        <p>The element only has to land the killing blow.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="status" class="doc">
+  <div class="wrap">
+    <h2>Status effects</h2>
+    <p class="lede">The original shows most of these as a colour pulse. Here you can tell them apart.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Status effects on the Nameless One" poster="assets/img/hero/statusfx_poster.jpg">
+            <source src="assets/video/statusfx.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Fear, then stun, with the mod's own particles.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Elemental hits" poster="assets/img/hero/damage_poster.jpg">
+            <source src="assets/video/damage.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Elemental hits, also with the particles.</figcaption>
+      </figure>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>What each one looks like</caption>
+      <thead><tr><th scope="col">Effect</th><th scope="col">You see</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fear</th><td>Baldur's Gate II's ring over the head, or a screaming violet skull</td></tr>
+        <tr><th scope="row">Confusion</th><td>Baldur's Gate II's ring, or rings and stars swirling over the head</td></tr>
+        <tr><th scope="row">Stun</th><td>A burst of lightning, then stars circling</td></tr>
+        <tr><th scope="row">Paralysis</th><td>A yellow glow until it wears off</td></tr>
+        <tr><th scope="row">Blindness</th><td>Glints around the head</td></tr>
+        <tr><th scope="row">Poison</th><td>Venom running down from the chest</td></tr>
+        <tr><th scope="row">Silence</th><td>White sparks spiralling into a burst</td></tr>
+        <tr><th scope="row">Spell resisted</th><td>A mantle of blue panes, with a sound</td></tr>
+        <tr><th scope="row">Fire, cold, lightning and acid hits</th><td>Icewind Dale's hit animations and sounds, or the mod's particles</td></tr>
+      </tbody>
+    </table></div>
+    <p>Where there are two looks, the first is the default. Each effect can be switched off on its own.</p>
+  </div>
+</section>
+
+<section id="spells" class="doc">
+  <div class="wrap">
+    <h2>Big spells</h2>
+    <p class="lede">Torment's big spells stop the world, hide the interface and flash the whole screen. With the mod the interface stays up and you can see through the flashes.</p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Ax of Torment with the interface on screen" poster="assets/img/hero/big_spell_poster.jpg">
+          <source src="assets/video/big_spell.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">Ax of Torment.</figcaption>
+    </figure>
+    <p>The camera doesn't zoom in either, apart from five spells that were painted for it: Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury.</p>
+  </div>
+</section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="compare.html"><span>Next<b>Before and after</b></span></a>
+</nav>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

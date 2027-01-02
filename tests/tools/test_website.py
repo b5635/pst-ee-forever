@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The website under docs/: links, unused files, picture sizes, posters, link previews (tools/website_check.py),
-the dice odds the features page prints and the chances of the enemy items page, worked out again from the mod's own rules."""
+the dice odds the dice page prints and the chances of the enemy items page, worked out again from the mod's own rules."""
 import html
 import re
 import sys
@@ -16,7 +16,7 @@ def test_pages():
 
 
 def rows(caption):
-    page = (ROOT / "docs" / "features.html").read_text(encoding="utf-8")
+    page = (ROOT / "docs" / "dice.html").read_text(encoding="utf-8")
     table = page[page.index(f"<caption>{caption}</caption>"):]
     table = table[:table.index("</table>")]
     cells = [[html.unescape(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r)]

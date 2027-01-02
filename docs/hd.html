@@ -3,242 +3,291 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Behind the HD art - Planescape Torment Forever</title>
-<meta name="description" content="How the HD art for Planescape Torment Forever was made, from the 1999 files to the game.">
+<title>HD art - Planescape Torment Forever</title>
+<meta name="description" content="Areas, creatures, spells and portraits at four times the size in Planescape Torment Forever, and how they were made.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/hd.html">
-<meta property="og:title" content="Behind the HD art - Planescape Torment Forever">
-<meta property="og:description" content="How the HD art for Planescape Torment Forever was made, from the 1999 files to the game.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/hd.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="HD art - Planescape Torment Forever">
+<meta property="og:description" content="Areas, creatures, spells and portraits at four times the size in Planescape Torment Forever, and how they were made.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/hd.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html" aria-current="page">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details data-current>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html" aria-current="page">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Behind the HD art</h1>
-      <p class="tagline">How we upscaled the art from 1999 and got it into the game.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#start">The recipe</a><a href="#areas">Areas</a><a href="#creatures">Creatures</a><a href="#recolour">Recoloured townsfolk</a><a href="#effects">Spell effects</a><a href="#other">Portraits and area animations</a><a href="#game">In the game</a><a href="#credits">Credits</a>
-      </nav>
-    </div>
-  </section>
-<section id="start" class="doc alt">
+<div class="pagehead">
+  <img src="assets/img/hero/hd_anims_poster.jpg" width="1280" height="720" alt="An HD area with candles and a portal">
   <div class="wrap">
-    <h2>The recipe</h2>
-    <p class="lede">We started from Gaurox's <a href="https://github.com/Gaurox/BG2-HD-Visual-Project">BG2 HD Visual Project</a>, which upscales Baldur's Gate II.</p>
-    <p>Gaurox tested several upscalers and used SeedVR2 7B for the maps. We tried the same model and settings on a Torment map, liked the result, and went on to use it for all the art.</p>
-    <p>SeedVR2 is an AI model that restores pictures and video. We enlarge the old picture four times with an ordinary filter, and the model fills in the detail. It runs in ComfyUI on three home PCs.</p>
-    <p>Some of that detail is made up: a wall can get cracks nobody painted in 1999. Shapes, positions and colours stay as they were, and you can switch each HD pack off.</p>
+    <h1>HD art</h1>
+    <p>Torment's art from 1999 at four times the size. It comes in separate packs, so take the ones you want.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#what">What you get</a>
+  <a href="#motion">Smooth motion</a>
+  <a href="#how">How it was made</a>
+  <a href="#game">In the game</a>
+</nav>
+
+<section id="what" class="doc">
+  <div class="wrap">
+    <h2>What you get</h2>
+    <div class="two">
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/hd_areas_after.jpg" width="1280" height="720" alt="An area up close, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/hd_areas_before.jpg" width="1280" height="720" alt="An area up close, original" loading="lazy">
+          <span class="tag l">Original</span><span class="tag r">HD</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: An area up close">
+        </div>
+        <figcaption class="cap">An area, at the same zoom.</figcaption>
+      </figure>
+      <figure>
+        <div class="ba">
+          <img class="after" src="assets/img/compare/hd_portraits_after.jpg" width="1280" height="720" alt="The faces on the bottom bar, with the mod" loading="lazy">
+          <img class="before" src="assets/img/compare/hd_portraits_before.jpg" width="1280" height="720" alt="The faces on the bottom bar, original" loading="lazy">
+          <span class="tag l">Original</span><span class="tag r">HD</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare: The faces on the bottom bar">
+        </div>
+        <figcaption class="cap">The faces on the bottom bar.</figcaption>
+      </figure>
+    </div>
     <div class="tablewrap"><table>
-      <caption>What went through it</caption>
-      <thead><tr><th scope="col">Art</th><th scope="col">How much</th><th scope="col">What needed extra work</th></tr></thead>
+      <caption>What the HD art covers</caption>
+      <thead><tr><th scope="col">Art</th><th scope="col">How much</th><th scope="col">Good to know</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Areas</th><td>123</td><td>Seams, doors, small bright colours</td></tr>
-        <tr><th scope="row">Creatures</th><td>About 1,150 animation files</td><td>Fast limbs, edges, recoloured clothes</td></tr>
-        <tr><th scope="row">Spell effects</th><td>237 animations</td><td>Soft light, transparency</td></tr>
-        <tr><th scope="row">Area animations</th><td>107 animations</td><td>They have to fit the map behind them</td></tr>
-        <tr><th scope="row">Portraits</th><td>38 files</td><td>Already blurry in the Enhanced Edition</td></tr>
+        <tr><th scope="row">Areas</th><td>All 123</td><td>Walls, doors and exits stay exactly where they were.</td></tr>
+        <tr><th scope="row">Creatures</th><td>About 1,150 animation files: the Nameless One, the companions and most of the street</td><td>Recoloured townsfolk keep their own colours.</td></tr>
+        <tr><th scope="row">Spell effects</th><td>237 animations</td><td>Same timing as the originals.</td></tr>
+        <tr><th scope="row">Area animations</th><td>107: candles, fires, portals, machines</td><td>They'd look blurry on an HD background otherwise.</td></tr>
+        <tr><th scope="row">Portraits</th><td>38 files: paperdolls, character sheet, bottom bar</td><td>The bottom bar faces also move more smoothly.</td></tr>
       </tbody>
     </table></div>
+    <p>Anything without an HD version shows the original. <a href="install.html#extras">Where to get the packs</a></p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Upscaled area animations" poster="assets/img/hero/hd_anims_poster.jpg">
+          <source src="assets/video/hd_anims.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">Area animations, upscaled.</figcaption>
+    </figure>
   </div>
 </section>
-<section id="areas" class="doc">
+
+<section id="motion" class="doc">
   <div class="wrap">
-    <h2>Areas</h2>
-    <p class="lede">Maps are too big for a graphics card, so they go through in pieces.</p>
-    <div class="grid2">
-    <figure class="media">
-      <div class="frame"><img src="assets/img/hd/map_cuts.jpg" width="1280" height="1016" alt="A Torment map with the cut lines drawn over it and one piece highlighted" loading="lazy"></div>
-      <figcaption class="cap">One of the larger maps and its 16 pieces. The yellow border is the extra part the model sees and we cut off.</figcaption>
+    <h2>Smooth motion</h2>
+    <p class="lede">The game moves a walking creature about 15 times a second. The mod draws the frames in between at your screen's rate, so people glide instead of hop.</p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="960" height="300" aria-label="Ax of Torment, original next to smoothed" poster="assets/img/hero/smooth_ax_poster.jpg">
+          <source src="assets/video/smooth_ax.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">Ax of Torment. Original on the left, HD and smoothed on the right, then both in slow motion.</figcaption>
     </figure>
-    <div>
-      <p>Each piece is up to 1,024 pixels wide, plus 128 pixels of its neighbours on every side so that both sides of a cut match. We keep only the middle.</p>
-      <p>The cuts follow the game's 64 pixel tiles, so walls, doors and walking paths stay where they were. Doors are separate pictures and go through on their own.</p>
-      <p>The model's colour correction works on the picture as a whole, and small bright spots came out washed out. We compare blurred copies of the old and new picture and add back the missing colour.</p>
-      <p>A script then shrinks each finished map to its old size, compares it with the original and lists the worst spots for us to check.</p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Walking through the Hive at night, smoothed" poster="assets/img/hero/smooth_poster.jpg">
+          <source src="assets/video/smooth.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+      <figcaption class="cap">A walk through the Hive at night.</figcaption>
+    </figure>
+    <p>This part is in the main download and works with the original art too. Scripts, saves and combat timing don't change.</p>
+  </div>
+</section>
+
+<section id="how" class="doc">
+  <div class="wrap">
+    <h2>How it was made</h2>
+    <p class="lede">We started from Gaurox's <a href="https://github.com/Gaurox/BG2-HD-Visual-Project">BG2 HD Visual Project</a> and its upscaler, SeedVR2 7B. It worked on a Torment map, so we used it for everything.</p>
+    <p>SeedVR2 is an AI model. We enlarge the old picture four times and the model fills in the detail. It runs on three home PCs.</p>
+    <p>Some of that detail is made up. A wall can get cracks nobody painted in 1999. Shapes, positions and colours stay as they were.</p>
+    <h3 id="areas">Areas</h3>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/hd/map_cuts.jpg" width="1280" height="1016" alt="A map with its cut lines and one piece highlighted" loading="lazy"></div>
+        <figcaption class="cap">One of the larger maps, cut into 16 pieces. The yellow border is the extra part the model sees and we throw away.</figcaption>
+      </figure>
+      <div>
+        <p>Maps are too big for a graphics card, so they go through in pieces. Each piece sees a bit of its neighbours, so both sides of a cut match.</p>
+        <p>Small bright spots came out washed out. We compare blurred copies of the old and the new picture and put the missing colour back.</p>
+        <p>Then a script compares every finished map with the original and lists the worst spots for us to check.</p>
+      </div>
     </div>
-    </div>
-    <figure class="media wide">
-      <div class="ba" data-ba>
-        <img class="img-after" src="assets/img/hd/area_after.jpg" width="1280" height="720" alt="Part of that map after the upscale" loading="lazy">
-        <div class="top"><img src="assets/img/hd/area_before.jpg" width="1280" height="720" alt="The same part, the original enlarged" loading="lazy"></div>
+    <figure class="wide">
+      <div class="ba">
+        <img class="after" src="assets/img/hd/area_after.jpg" width="1280" height="720" alt="The dome on that map, with the mod" loading="lazy">
+        <img class="before" src="assets/img/hd/area_before.jpg" width="1280" height="720" alt="The dome on that map, original" loading="lazy">
         <span class="tag l">Original, enlarged</span><span class="tag r">HD</span>
         <div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare: part of a map">
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: The dome on that map">
       </div>
       <figcaption class="cap">The dome at the bottom of that map.</figcaption>
     </figure>
-  </div>
-</section>
-<section id="creatures" class="doc alt">
-  <div class="wrap">
-    <h2>Creatures</h2>
-    <h3>Fast movement</h3>
-    <p>At first we fed each animation in as a video. The Nameless One's walk came out fine, but in a sample of all 98 creatures the attacks had torn wings and arms.</p>
-    <figure class="media wide">
-      <div class="frame"><img src="assets/img/hd/smear.jpg" width="1280" height="392" alt="An abishai attacking: the original, a smeared version, and a clean one" loading="lazy"></div>
-      <figcaption class="cap">The same frame of an abishai&#39;s attack.</figcaption>
+    <h3 id="creatures">Creatures</h3>
+    <p>At first we fed in each animation as a video. The Nameless One's walk came out fine. The attacks had torn wings and arms, because the model packs four frames together and smears whatever moves too far between them. Now every frame gets its own pack.</p>
+    <figure class="wide">
+      <div class="frame"><img src="assets/img/hd/smear.jpg" width="1280" height="392" alt="An abishai attacking: the original, a smeared version and a clean one" loading="lazy"></div>
+      <figcaption class="cap">The same frame of an abishai's attack.</figcaption>
     </figure>
-    <p>The model stores four video frames in one block of data (a "latent"), and anything that moves far in those four frames gets smeared. Now each frame has its own block. The model still sees them all at once, so details like scales and tattoos stay in place.</p>
-    <h3>Cutting them out</h3>
-    <p>The model needs a background, and sprites don't have one. Black gave dotted outlines, and green or magenta tinted the body. The brown of Torment's streets worked.</p>
-    <figure class="media wide">
+    <p>The model also needs a background, and sprites don't have one. Black gave dotted outlines. Green and magenta tinted the skin. The brown of Torment's streets worked.</p>
+    <figure class="wide">
       <div class="frame"><img src="assets/img/hd/cutout.jpg" width="1270" height="422" alt="The Nameless One: original, upscaled on brown, cut with the old outline, cut along the new one" loading="lazy"></div>
-      <figcaption class="cap">Cutting with the old outline brings the pixel steps right back.</figcaption>
+      <figcaption class="cap">Cutting with the old outline brings the pixel steps right back, so we cut along the edge the model drew.</figcaption>
     </figure>
-    <p>We cut along the edge the model drew and recolour any leftover brown to match the skin or cloth next to it. The old sprites also have a shadow painted in. We remove it first, because the mod draws its own.</p>
-  </div>
-</section>
-<section id="recolour" class="doc">
-  <div class="wrap">
-    <h2>Recoloured townsfolk</h2>
-    <p class="lede">Many townsfolk, thugs and zombies are stored once, and the game gives each one its own hair, skin and clothes colours.</p>
-    <figure class="media wide">
+    <h3 id="recolour">Townsfolk</h3>
+    <p>The game stores many townsfolk, thugs and zombies once and gives each one its own hair, skin and clothes. We upscale them in colours that are easy to tell apart, and work out which pixels are which.</p>
+    <figure class="wide">
       <div class="frame"><img src="assets/img/hd/recolour.jpg" width="1238" height="434" alt="A townswoman in guide colours, a map of her hair, cloth and skin, and four recoloured versions" loading="lazy"></div>
       <figcaption class="cap">One upscale, four of the colour sets the game can give her.</figcaption>
     </figure>
-    <p>We upscale each of them once, in colours that are easy to tell apart, and work out which pixels are hair, cloth or skin. In the game, the colour comes from the original sprite and the light and shade from the HD one, so any colours work.</p>
-  </div>
-</section>
-<section id="effects" class="doc alt">
-  <div class="wrap">
-    <h2>Spell effects</h2>
-    <p class="lede">237 animations, most of them glowing.</p>
-    <p>The old files cut a glow off at a hard edge. Ours fade out, and bright edges get a little soft light. Solid things like ice spikes, crossbow bolts and gears keep sharp edges. <a href="compare.html#effects-process">Close-ups are on the compare page</a>.</p>
-    <h3>In-between frames</h3>
-    <p>FILM, a frame interpolation model, works out how each part of the picture moves from one frame to the next. The game uses that to draw the steps in between.</p>
-    <figure class="media wide">
+    <h3 id="effects">Spell effects</h3>
+    <p>The old files cut a glow off at a hard edge. Ours fade out. Solid things like ice spikes, bolts and gears keep their sharp edges.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/effects/fire_ice.png" width="812" height="410" alt="Fire and Ice, original next to upscaled" loading="lazy"></div>
+        <figcaption class="cap">Fire and Ice at its fullest. This one lights the scene.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/effects/fire_burst.png" width="766" height="410" alt="The burst that opens the spell, original next to upscaled" loading="lazy"></div>
+        <figcaption class="cap">The burst that opens the spell.</figcaption>
+      </figure>
+    </div>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/effects/ice_missile.png" width="682" height="410" alt="The ice missile, original next to upscaled" loading="lazy"></div>
+        <figcaption class="cap">The ice half in flight. The trail stays see-through.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/effects/ice_trail.png" width="584" height="410" alt="Solid ice, original next to upscaled" loading="lazy"></div>
+        <figcaption class="cap">Solid ice keeps its outline, with no soft halo.</figcaption>
+      </figure>
+    </div>
+    <p>FILM, another AI model, works out how each part of a spell moves from one frame to the next. The game uses that to draw the steps in between.</p>
+    <figure class="wide">
       <div class="frame"><img src="assets/img/hd/tween.jpg" width="1280" height="454" alt="Spiritual Hammer: one frame, the picture made in between, the next frame" loading="lazy"></div>
-      <figcaption class="cap">Spiritual Hammer in the game, held still halfway between two frames.</figcaption>
+      <figcaption class="cap">Spiritual Hammer, held still halfway between two frames.</figcaption>
     </figure>
-  </div>
-</section>
-<section id="other" class="doc">
-  <div class="wrap">
-    <h2>Portraits and area animations</h2>
-    <h3>Portraits</h3>
-    <p>The Enhanced Edition's paperdolls are the 1999 figures enlarged about four times on a new background. We shrink the figure first, upscale it, and put it back on that background.</p>
-    <p>The bottom bar faces also get extra frames, so they move more smoothly.</p>
-    <figure class="media wide">
+    <h3 id="other">Faces, candles and portals</h3>
+    <p>The Enhanced Edition's paperdolls are the 1999 figures blown up on a new background. We shrink the figure first, upscale it, and put it back.</p>
+    <figure class="wide">
       <div class="frame player" data-autoplay>
         <video muted loop playsinline preload="none" width="1240" height="454" aria-label="Five bottom bar faces moving, original over HD" poster="assets/img/hero/hd_faces_poster.jpg">
           <source src="assets/video/hd_faces.mp4" type="video/mp4">
         </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
       </div>
-      <figcaption class="cap">The faces on the bottom bar. The originals run at 15 frames a second, the HD ones at 60.</figcaption>
+      <figcaption class="cap">The bottom bar faces. The originals run at 15 frames a second, the HD ones at 60.</figcaption>
     </figure>
-    <h3>Candles, portals and machines</h3>
-    <p>These have to match the map around them, so the model gets each frame in its place on the map and we cut it out afterwards. Portals made of several pieces are cut exactly where the pieces meet, because an overlap shows as a bright line.</p>
-    <figure class="media wide">
+    <p>Candles and portals have to match the map around them, so the model sees each frame in its place on the map, and we cut it out afterwards.</p>
+    <figure class="wide">
       <div class="frame player" data-autoplay>
         <video muted loop playsinline preload="none" width="1220" height="878" aria-label="A candle, a portal and gears moving, original over HD" poster="assets/img/hero/hd_candles_poster.jpg">
           <source src="assets/video/hd_candles.mp4" type="video/mp4">
         </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
       </div>
-      <figcaption class="cap">A candle, a portal and gears, each on its piece of map. Same frames and speed in both rows.</figcaption>
+      <figcaption class="cap">A candle, a portal and gears. Same frames and speed in both rows.</figcaption>
     </figure>
   </div>
 </section>
-<section id="game" class="doc alt">
+
+<section id="game" class="doc">
   <div class="wrap">
     <h2>Getting it into the game</h2>
     <p class="lede">The mod doesn't change the game's files. It swaps the pictures as the game draws them.</p>
+    <p>Tints, fading and hiding behind walls still come from the original sprite. HD files load ahead of time, as many as your graphics card has room for.</p>
+    <p>The scripts are in <a href="https://github.com/b5635/pst-ee-forever/tree/main/tools/hires">tools/hires</a>, and the <a href="https://github.com/b5635/pst-ee-forever/blob/main/docs/HIRES_PLAN.md">working notes</a> have the settings and everything we dropped.</p>
+    <h3 id="credits">Thanks</h3>
     <ul class="plain">
-      <li>Tints, fading and the parts hidden behind walls still come from the original sprite. Anything without an HD file shows the original.</li>
-      <li>HD files are loaded ahead of time, as many as your graphics card has room for.</li>
-      <li>Shadows and lighting use the HD outlines too.</li>
-    </ul>
-    <p>The scripts are in <a href="https://github.com/b5635/pst-ee-forever/tree/main/tools/hires">tools/hires</a>, and the <a href="https://github.com/b5635/pst-ee-forever/blob/main/docs/HIRES_PLAN.md">working notes</a> have the settings and what we dropped.</p>
-  </div>
-</section>
-<section id="credits" class="doc">
-  <div class="wrap">
-    <h2>Credits</h2>
-    <ul class="plain">
-      <li><a href="https://github.com/Gaurox/BG2-HD-Visual-Project">BG2 HD Visual Project</a> by Gaurox: SeedVR2 7B for maps, the settings we started from, and how to rebuild the map files.</li>
-      <li><a href="https://github.com/TheForgotten69/InfinityEngine-Enhancer">InfinityEngine-Enhancer</a> by TheForgotten69, and Gaurox's version of it: how to make the engine draw bigger map tiles.</li>
+      <li><a href="https://github.com/Gaurox/BG2-HD-Visual-Project">BG2 HD Visual Project</a> by Gaurox, for the model, the settings we started from and how to rebuild the map files.</li>
+      <li><a href="https://github.com/TheForgotten69/InfinityEngine-Enhancer">InfinityEngine-Enhancer</a> by TheForgotten69, and Gaurox's version of it, for getting the engine to draw bigger map tiles.</li>
       <li>SeedVR2 by ByteDance, FILM by Google Research, and ComfyUI, which runs the upscaler.</li>
-      <li>Black Isle and Beamdog for the art itself.</li>
+      <li>Black Isle and Beamdog, for the art itself.</li>
     </ul>
-    <p class="more"><a href="compare.html">See more before and after pictures</a></p>
   </div>
 </section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="effects.html"><span>Next<b>Blood and deaths</b></span></a>
+</nav>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
-  </div>
-</footer><script src="assets/js/site.js" defer></script>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
 </body>
 </html>

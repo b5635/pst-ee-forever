@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Website QA driver: loads a page in headless Edge over CDP, captures full-page
 # screenshots at desktop/tablet/mobile widths and collects console errors + failed requests.
-#   python -I tools/website_qa.py [--url http://127.0.0.1:8123/features.html] [--tag NAME]
+#   python -I tools/website_qa.py [--url http://127.0.0.1:8123/combat.html] [--tag NAME]
 # Needs a server on docs/: python -m http.server 8123 --bind 127.0.0.1 -d docs
 import argparse
 import asyncio

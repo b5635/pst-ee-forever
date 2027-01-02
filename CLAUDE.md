@@ -2059,7 +2059,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `cre_full.csv` of the pst-encounters repo); icons from the game's inventory BAMs by `tools/make_item_icons.py`; `test_website.py`
   works every percentage and at-least-one out again from `foe_items.h`, and `website_check.py` checks the links and unused icons.
 - HD making-of page `docs/hd.html`: pictures by `D:\hires\venv\Scripts\python.exe -I tools/website_hd.py [--only ..]` from the work files.
-- Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML): media
+- Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML). One page per feature; `features.html` and
+  `deaths.html` only send old links on to them. The header is the same on every page. Media
   `python -P tools/website_media.py [--only cuts,stills,gifs,wipes,clips,icons,areas]`, raw sprite strips `tools/website_sprites.py`, effect
   cards `tools/website_effects.py`, area captures `tools\website_captures.ps1`. Checks (links, unused files, posters, dice odds):
   `python -m pytest tests/tools/test_website.py -q`; look at a page: serve `docs/` on 8123, `python -P tools/website_qa.py --url .. --tag NAME`

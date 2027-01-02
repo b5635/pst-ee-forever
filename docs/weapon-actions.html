@@ -4,227 +4,200 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weapon actions - Planescape Torment Forever</title>
-<meta name="description" content="How weapon actions work in Planescape Torment Forever: two special attacks for every weapon, their rolls, saves, uses, effects and hit animations.">
+<meta name="description" content="The two special attacks each kind of weapon has in Planescape Torment Forever, and what they roll.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/weapon-actions.html">
-<meta property="og:title" content="Weapon actions - Planescape Torment Forever">
-<meta property="og:description" content="Two special attacks for every weapon, their rolls, saves, uses and effects.">
-<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
-<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/weapon-actions.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Weapon actions - Planescape Torment Forever">
+<meta property="og:description" content="The two special attacks each kind of weapon has in Planescape Torment Forever, and what they roll.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/weapon-actions.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more" data-current="page">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details data-current>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html" aria-current="page">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="index.html#download">Download</a>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="subhero">
-    <div class="wrap">
-      <h1 class="title">Weapon actions</h1>
-      <p class="tagline">In a turn-based fight, the weapon in a character's hand brings two special attacks. Each one has its own uses, its own attack roll and its own effect on the target.</p>
-      <nav class="toc" aria-label="On this page">
-        <a href="#how">How a use works</a>
-        <a href="#who">Who gets what</a>
-        <a href="#effects">What each action does</a>
-        <a href="#hitfx">The hit effects</a>
-        <a href="#enemies">Enemies and creatures</a>
-        <a href="#setting">The switch</a>
-      </nav>
-    </div>
-  </section>
+<div class="pagehead">
+  <img src="assets/img/combat/precise-strike.jpg" width="1280" height="684" alt="A strike at a thug in an alley at night">
+  <div class="wrap">
+    <h1>Weapon actions</h1>
+    <p>Every kind of weapon comes with two special attacks. Pick one on the hotbar, attack, and it counts for your first swing.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#how">How it works</a>
+  <a href="#who">Who gets what</a>
+  <a href="#effects">What each one does</a>
+  <a href="#hitfx">How they look</a>
+</nav>
 
-  <section id="how" class="doc">
-    <div class="wrap">
-      <h2>How a use works</h2>
-      <p class="lede">Pick a weapon action on the hotbar, then attack. It counts for the first attack of the round, and any attacks after it are normal. Each action has two uses before the next rest; every action has its own count.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/precise-strike.jpg" width="1280" height="684" alt="A Precise Strike that missed an Alley Thug, with the hotbar visible" loading="lazy"></div>
-          <figcaption class="cap"><b>Precise Strike</b> misses the Alley Thug. The result is written over the target, and the hotbar still shows the remaining uses.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/lacerate.jpg" width="1280" height="684" alt="A Lacerate that hit, with the Thug's failed save and the bleeding icon" loading="lazy"></div>
-          <figcaption class="cap"><b>Lacerate</b> lands. The save vs. death fails, the bleeding icon appears under the target's health bar, and one use is gone.</figcaption>
-        </figure>
-      </div>
-      <ul class="plain">
-        <li><b>Saving throws:</b> where an action has one, a successful save avoids the extra effect. The weapon's damage still applies; only the bleed, penalty or extra damage is prevented.</li>
-        <li><b>Uses:</b> the number on the button is how many uses are left. Uses come back on a rest.</li>
-        <li><b>Statuses:</b> the effects that last more than a moment show under the target's health bar with their rounds left.</li>
-        <li><b>Targeting:</b> rings under nearby enemies show who Cleave and Piercing Shot will hit before the attack is made.</li>
-        <li><b>Same rules for enemies:</b> they use weapon actions too, with the same uses and saves.</li>
-      </ul>
-      <figure class="media icons">
-        <div class="frame"><img src="assets/img/combat/weapon-actions.jpg" width="1184" height="1312" alt="The thirteen weapon action icons" loading="lazy"></div>
-        <figcaption class="cap">The thirteen weapon action icons: Piercing Shot, Rend, Precise Strike, Lacerate, Flurry of Blows, Cleave, Concussive Blow, Sunder Armor, Steady Shot, Mighty Strike, Chomp, Fire Blast and Flare.</figcaption>
+<section id="how" class="doc">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="lede">You get two uses of each action, and they come back when you rest.</p>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/combat/precise-strike.jpg" width="1280" height="684" alt="A Precise Strike that missed" loading="lazy"></div>
+        <figcaption class="cap">Precise Strike misses. The result shows over the target and the button counts your uses.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/combat/lacerate.jpg" width="1280" height="684" alt="A Lacerate that landed" loading="lazy"></div>
+        <figcaption class="cap">Lacerate lands and the save fails. The thug bleeds, which shows under his health bar.</figcaption>
       </figure>
     </div>
-  </section>
+    <ul class="plain">
+      <li>A save only stops the extra effect. The weapon's damage still goes through.</li>
+      <li>Rings show who Cleave and Piercing Shot will hit before you attack.</li>
+      <li>They only work in turn-based fights.</li>
+    </ul>
+  </div>
+</section>
 
-  <section id="who" class="doc alt">
-    <div class="wrap">
-      <h2>Who gets what</h2>
-      <p class="lede">The actions follow the weapon in the hand, not the character's class. A sword in the Nameless One's hand and a sword in Dak'kon's bring the same pair.</p>
+<section id="who" class="doc">
+  <div class="wrap">
+    <h2>Who gets what</h2>
+    <p class="lede">It depends on the weapon, not the class. A mage with a dagger gets the same two as a fighter with a dagger.</p>
+    <div class="two wide-l">
       <div class="tablewrap"><table>
-        <caption>Weapon or creature and its two actions</caption>
-        <thead><tr><th scope="col">Weapon or creature</th><th scope="col">Actions</th></tr></thead>
+        <caption>Weapon or creature</caption>
+        <thead><tr><th scope="col">Weapon</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           <tr><th scope="row">Axes</th><td>Cleave, Lacerate</td></tr>
           <tr><th scope="row">Hammers</th><td>Mighty Strike, Concussive Blow</td></tr>
           <tr><th scope="row">Clubs and maces</th><td>Sunder Armor, Concussive Blow</td></tr>
-          <tr><th scope="row">Dak'kon's blade and other swords</th><td>Cleave, Mighty Strike</td></tr>
-          <tr><th scope="row">Edged weapons and punch daggers</th><td>Precise Strike, Lacerate</td></tr>
-          <tr><th scope="row">Fists, fist weapons and Fall-from-Grace</th><td>Flurry of Blows, Concussive Blow</td></tr>
+          <tr><th scope="row">Dak'kon's blade, other swords</th><td>Cleave, Mighty Strike</td></tr>
+          <tr><th scope="row">Edged weapons, punch daggers</th><td>Precise Strike, Lacerate</td></tr>
+          <tr><th scope="row">Fists and Fall-from-Grace</th><td>Flurry of Blows, Concussive Blow</td></tr>
           <tr><th scope="row">Ignus</th><td>Flare, Fire Blast</td></tr>
           <tr><th scope="row">Morte</th><td>Chomp, Rend</td></tr>
           <tr><th scope="row">Nordom</th><td>Steady Shot, Piercing Shot</td></tr>
-          <tr><th scope="row">Creatures without weapons</th><td>Rend for claws, Chomp for teeth, and Brutal Slam for a heavy body. Brutal Slam works like Mighty Strike. The more hit points the creature has, the more uses it gets, up to three.</td></tr>
+          <tr><th scope="row">Creatures without weapons</th><td>One of Rend, Chomp or Brutal Slam, up to three times if they're tough</td></tr>
         </tbody>
       </table></div>
+      <figure>
+        <div class="frame"><img src="assets/img/combat/weapon-actions.jpg" width="1184" height="1312" alt="The thirteen weapon action icons" loading="lazy"></div>
+      </figure>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="effects" class="doc">
-    <div class="wrap">
-      <h2>What each action does</h2>
-      <p class="lede">Every effect is short. The table names the save that can stop each one, where there is a save.</p>
-      <div class="tablewrap"><table>
-        <caption>Effect, save and duration</caption>
-        <thead><tr><th scope="col">Action</th><th scope="col">Effect</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Cleave</th><td>Hits the target and up to three enemies close to it, for half damage each.</td></tr>
-          <tr><th scope="row">Lacerate</th><td>The target bleeds for 2 damage at the start of its next two rounds. A save vs. death avoids it.</td></tr>
-          <tr><th scope="row">Mighty Strike</th><td>Rolls the weapon's damage twice and takes the higher result.</td></tr>
-          <tr><th scope="row">Concussive Blow</th><td>A 2-point penalty to the target's THAC0 for two rounds. A save vs. death avoids it.</td></tr>
-          <tr><th scope="row">Sunder Armor</th><td>A 1-point penalty to the target's Armor Class for two rounds. A save vs. death avoids it.</td></tr>
-          <tr><th scope="row">Precise Strike</th><td>+2 to hit with the attack.</td></tr>
-          <tr><th scope="row">Flurry of Blows</th><td>One more attack this round, but every attack is at -2 to hit.</td></tr>
-          <tr><th scope="row">Flare</th><td>A 1-point penalty to the target's THAC0 for three rounds. A save vs. spell avoids it.</td></tr>
-          <tr><th scope="row">Fire Blast</th><td>1d4 more fire damage. A save vs. spell avoids it.</td></tr>
-          <tr><th scope="row">Chomp</th><td>1d3 more damage.</td></tr>
-          <tr><th scope="row">Rend</th><td>The target bleeds for 1 damage at the start of its next two rounds. No save.</td></tr>
-          <tr><th scope="row">Steady Shot</th><td>+2 to hit with the attack.</td></tr>
-          <tr><th scope="row">Piercing Shot</th><td>Passes through up to three creatures on its way, for half damage each.</td></tr>
-        </tbody>
-      </table></div>
-      <p>The class of the character holding the weapon does not change these numbers. A mage holding a dagger gets Precise Strike and Lacerate; a fighter with the same dagger gets the same two. What changes is how often the character can attack, and with what chance to hit.</p>
-    </div>
-  </section>
+<section id="effects" class="doc">
+  <div class="wrap">
+    <h2>What each one does</h2>
+    <div class="tablewrap"><table>
+      <caption>Effect and saving throw</caption>
+      <thead><tr><th scope="col">Action</th><th scope="col">What it does</th><th scope="col">Save</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Cleave</th><td>Also hits up to three enemies close to the target. Half damage each.</td><td>-</td></tr>
+        <tr><th scope="row">Lacerate</th><td>2 bleeding damage at the start of the next two rounds.</td><td>Death</td></tr>
+        <tr><th scope="row">Mighty Strike</th><td>Rolls the weapon's damage twice and keeps the higher.</td><td>-</td></tr>
+        <tr><th scope="row">Concussive Blow</th><td>2 worse THAC0 for two rounds.</td><td>Death</td></tr>
+        <tr><th scope="row">Sunder Armor</th><td>1 worse Armor Class for two rounds.</td><td>Death</td></tr>
+        <tr><th scope="row">Precise Strike</th><td>+2 to hit.</td><td>-</td></tr>
+        <tr><th scope="row">Flurry of Blows</th><td>One more attack this round, but all of them at -2 to hit.</td><td>-</td></tr>
+        <tr><th scope="row">Flare</th><td>1 worse THAC0 for three rounds.</td><td>Spell</td></tr>
+        <tr><th scope="row">Fire Blast</th><td>1d4 more fire damage.</td><td>Spell</td></tr>
+        <tr><th scope="row">Chomp</th><td>1d3 more damage.</td><td>-</td></tr>
+        <tr><th scope="row">Rend</th><td>1 bleeding damage at the start of the next two rounds.</td><td>-</td></tr>
+        <tr><th scope="row">Steady Shot</th><td>+2 to hit.</td><td>-</td></tr>
+        <tr><th scope="row">Piercing Shot</th><td>Goes through up to three creatures on its way. Half damage each.</td><td>-</td></tr>
+        <tr><th scope="row">Brutal Slam</th><td>The same as Mighty Strike, for heavy bodies.</td><td>-</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
 
-  <section id="hitfx" class="doc alt">
-    <div class="wrap">
-      <h2>The hit effects</h2>
-      <p class="lede">Each action has its own burst of light and sparks. A blue burst marks an action that leaves a penalty or condition; a gold one marks an action that does not.</p>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/cleave.jpg" width="1025" height="784" alt="Cleave's gold strike effect on a target" loading="lazy"></div>
-          <figcaption class="cap"><b>Cleave.</b> A gold sweep across the struck target; enemies close to it are struck as well.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/fireblast.jpg" width="1025" height="784" alt="Fire Blast's gold burst and flame on a target" loading="lazy"></div>
-          <figcaption class="cap"><b>Fire Blast.</b> The target catches fire and the gold burst covers the extra fire damage.</figcaption>
-        </figure>
-      </div>
-      <div class="grid2">
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/sunder-hit.jpg" width="1025" height="784" alt="Sunder Armor's blue burst around a creature" loading="lazy"></div>
-          <figcaption class="cap"><b>Sunder Armor.</b> The blue burst of an action that leaves a penalty on the target.</figcaption>
-        </figure>
-        <figure class="media">
-          <div class="frame"><img src="assets/img/combat/sunder-save.jpg" width="1440" height="720" alt="Sunder Armor shown twice: the save failed on the top row and succeeded on the bottom row" loading="lazy"></div>
-          <figcaption class="cap"><b>The same hit, twice.</b> Top row: the save fails and the full effect plays. Bottom row: the save holds, the Armor Class penalty is avoided, and the hit effect is half size.</figcaption>
-        </figure>
-      </div>
-      <p>Lacerate and Rend spray blood. Ignus's Fire Blast and Flare set the target ablaze. Morte's Chomp snaps shut in two rows of sparks, and Nordom's Steady Shot and Piercing Shot fly as bolts of light. The sprays use the mod's own blood and fire effects, which follow the gore and damage-effect switches.</p>
+<section id="hitfx" class="doc">
+  <div class="wrap">
+    <h2>How they look</h2>
+    <p class="lede">A blue burst leaves something bad on the target. A gold one doesn't.</p>
+    <div class="three">
+      <figure>
+        <div class="frame"><img src="assets/img/combat/cleave.jpg" width="1025" height="784" alt="Cleave: a gold sweep" loading="lazy"></div>
+        <figcaption class="cap">Cleave.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/combat/fireblast.jpg" width="1025" height="784" alt="Fire Blast: gold burst and flames" loading="lazy"></div>
+        <figcaption class="cap">Fire Blast.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/combat/sunder-hit.jpg" width="1025" height="784" alt="Sunder Armor: a blue burst" loading="lazy"></div>
+        <figcaption class="cap">Sunder Armor.</figcaption>
+      </figure>
     </div>
-  </section>
+    <figure class="wide">
+      <div class="frame"><img src="assets/img/combat/sunder-save.jpg" width="1440" height="720" alt="Sunder Armor twice, with a failed and a made save" loading="lazy"></div>
+      <figcaption class="cap">The same hit twice. Top: the save fails. Bottom: the save holds, so the burst is half the size.</figcaption>
+    </figure>
+    <p>You can switch weapon actions off on the Gameplay page of the options.</p>
+  </div>
+</section>
 
-  <section id="enemies" class="doc">
-    <div class="wrap">
-      <h2>Enemies and creatures</h2>
-      <p class="lede">Weapon actions are not only for the party. An enemy with a club can Concussive Blow and Sunder Armor, and an enemy with an axe can Cleave and Lacerate.</p>
-      <p>Creatures that fight with natural weapons get one action each by the same rules: Rend for claws, Chomp for teeth, Brutal Slam for a heavy body. Their number of uses grows with hit points, up to three. The result is printed over the target the same way: "Cleave: Missed", "Concussive Blow: Failed" or "Success".</p>
-      <p>Because the effects use the engine's own status and save operations, they show up under health bars with their rounds left and in the combat log like any other effect. A weapon action that is saved against still deals its attack damage; what it does not do is leave the bleed, THAC0 penalty, Armor Class penalty or extra damage behind.</p>
-    </div>
-  </section>
-
-  <section id="setting" class="doc alt">
-    <div class="wrap">
-      <h2>The switch</h2>
-      <p class="lede">Weapon actions are on by default.</p>
-      <p>In <code>pst_forever_config.exe</code>, the switch is on the Gameplay page as <b>Weapon actions</b>; in <code>pst_forever.ini</code> it is <code>[gameplay] weapon_actions</code>. Off gives the game's ordinary turn-based attacks. The switch works while the game is running.</p>
-      <p>The actions can only be used in turn-based fights; outside a fight their buttons are greyed out. The weapon proficiency and damage each action uses are still the character's own; the mod does not add a class restriction.</p>
-      <p class="more"><a href="features.html#combat">More of the turn-based rules</a> &middot; <a href="index.html#download">Download</a></p>
-    </div>
-  </section>
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="enemy-items.html"><span>Next<b>Enemy items</b></span></a>
+</nav>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
+
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>

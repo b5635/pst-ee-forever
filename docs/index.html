@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planescape Torment Forever, an enhancement project for Planescape: Torment: Enhanced Edition</title>
-<meta name="description" content="Turn-based combat, a character creator, shared multiplayer, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition. A native plugin on the unmodified game.">
+<title>Planescape Torment Forever</title>
+<meta name="description" content="Turn-based combat, real lighting, dice you can see and HD art for Planescape: Torment: Enhanced Edition. A free mod.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Planescape Torment Forever">
 <meta property="og:title" content="Planescape Torment Forever">
-<meta property="og:description" content="Turn-based combat, a character creator, shared multiplayer, dynamic lighting and 4× HD art for Planescape: Torment: Enhanced Edition.">
+<meta property="og:description" content="Turn-based combat, real lighting, dice you can see and HD art for Planescape: Torment: Enhanced Edition. A free mod.">
 <meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
 <meta property="og:url" content="https://b5635.github.io/pst-ee-forever/">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,31 +17,46 @@
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-
 <header class="site">
   <div class="wrap">
-    <div class="brand"><a href="index.html">Planescape Torment Forever</a></div>
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
     <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-      <a href="features.html">Features</a>
-      <a href="character-creator.html">Character creator</a>
-      <a href="multiplayer.html">Multiplayer</a>
-      <a href="compare.html">Compare</a>
-      <a href="hd.html">HD art</a>
-      <a href="gameplay.html">Gameplay</a>
-      <details class="more">
-        <summary>More ▾</summary>
-        <div class="moremenu">
-          <a href="enemy-items.html">Enemy items</a>
+      <details>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html">Turn-based combat</a>
           <a href="weapon-actions.html">Weapon actions</a>
-          <a href="atmosphere.html">Atmosphere</a>
-          <a href="deaths.html">Deaths</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
         </div>
       </details>
-      <a href="#download">Download</a>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
     </nav>
   </div>
 </header>
@@ -49,412 +64,256 @@
 <main>
 <div class="hero">
   <div class="bg">
-    <video autoplay muted loop playsinline preload="metadata"
-      poster="assets/img/hero/hero_bg_poster.jpg" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="metadata" poster="assets/img/hero/hero_bg_poster.jpg" aria-hidden="true">
       <source src="assets/video/hero_bg.mp4" type="video/mp4">
     </video>
   </div>
-  <div class="veil"></div>
-  <div class="wrap inner">
-    <h1 class="title">Planescape Torment Forever</h1>
-    <p class="tagline">Turn-based combat, dynamic lighting and 4&times; HD art for
-      <i>Planescape: Torment: Enhanced Edition</i>. It runs on the
-      game's own rules and doesn't touch <code>Torment.exe</code>.</p>
-    <div class="btns">
-      <a class="btn gold" href="#download">Download</a>
-      <a class="btn" href="features.html">See the features</a>
-      <a class="btn gold" href="#video">▶ Watch the video</a>
-    </div>
+  <div class="wrap">
+    <h1>Planescape Torment <em>Forever</em></h1>
+    <p class="tagline">Turn-based combat, real lighting, dice you can see and HD art for <i>Planescape: Torment: Enhanced Edition</i>.</p>
+    <p class="btns"><a class="btn gold" href="#download">Download</a> <a class="btn" href="#video">Watch the video</a></p>
+    <p class="fine">Free and open source. For Windows, with a Linux beta.</p>
   </div>
 </div>
 
-<section id="video" class="alt">
+<section class="why">
   <div class="wrap">
-    <h2>Watch it</h2>
-    <p class="lede">See the mod in action before you install it. Click the cover to play it here.</p>
+    <blockquote>Torment has one of the best stories in any cRPG. But after Baldur's Gate 3, playing it felt very&hellip; clunky. So I made this.</blockquote>
+    <p>The story, the scripts and the rules are still the game's own. Everything on this site has a switch, so take what you like and leave the rest off.</p>
+  </div>
+</section>
+
+<section id="video" class="band tint">
+  <div class="wrap">
+    <h2>Watch it first</h2>
     <div class="ytwide">
       <button class="short wide" type="button" data-vid="xyM3J5TQhNo" data-title="Planescape Torment Forever on YouTube">
-        <img src="https://i.ytimg.com/vi/xyM3J5TQhNo/hqdefault.jpg" alt="Planescape Torment Forever video on YouTube" loading="eager">
-        <span class="playbtn">▶</span>
+        <img src="https://i.ytimg.com/vi/xyM3J5TQhNo/hqdefault.jpg" alt="Planescape Torment Forever, the video on YouTube">
+        <span class="playbtn"></span>
       </button>
     </div>
-    <p class="more"><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">Watch it on YouTube</a> &middot; <a href="gameplay.html#shorts">More clips and Shorts</a></p>
+    <p class="go"><a href="gameplay.html">More clips and Shorts</a></p>
   </div>
 </section>
 
-<section id="hd">
+<section id="compare" class="band">
   <div class="wrap">
-    <h2>HD art</h2>
-    <p class="lede">All 123 areas, most creatures, the spell effects and the portraits, upscaled to
-      4&times;. The packs are optional and separate, so you can take the areas and skip the rest.</p>
-    <div class="ba wide" data-ba>
-      <img class="img-after" src="assets/img/areas/hivenight_enh.jpg" width="1280" height="720" alt="The Hive at night with HD art and dynamic lighting" loading="lazy">
-      <div class="top"><img src="assets/img/areas/hivenight_van.jpg" width="1280" height="720" alt="The Hive at night, vanilla" loading="lazy"></div>
-      <span class="tag l">Vanilla</span><span class="tag r">HD + lighting</span>
+    <div class="top">
+      <h2>Same save, same spot</h2>
+      <p>Drag the handle. The original is on the left, the mod with its HD art and lighting on the right.</p>
+    </div>
+    <div class="ba">
+      <img class="after" src="assets/img/areas/hivenight_enh.jpg" width="1280" height="720" alt="The Hive at night, with the mod" loading="lazy">
+      <img class="before" src="assets/img/areas/hivenight_van.jpg" width="1280" height="720" alt="The Hive at night, original" loading="lazy">
+      <span class="tag l">Original</span><span class="tag r">Forever</span>
       <div class="handle"></div>
-      <input type="range" min="0" max="100" value="50" aria-label="Compare vanilla and enhanced">
+      <input type="range" min="0" max="100" value="50" aria-label="Compare: The Hive at night">
     </div>
-    <p class="cap">The Hive at night, same save and position.</p>
-    <div class="grid2">
-      <div>
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/hd_sprites_after.jpg" width="1280" height="720" alt="HD creature sprites" loading="lazy">
-          <div class="top"><img src="assets/img/compare/hd_sprites_before.jpg" width="1280" height="720" alt="Original creature sprites" loading="lazy"></div>
-          <span class="tag l">Original</span><span class="tag r">HD</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare creature sprites">
-        </div>
-        <p class="cap">Creature sprites, same frame.</p>
-      </div>
-      <div>
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/hd_effects_after.jpg" width="1280" height="720" alt="HD spell effects" loading="lazy">
-          <div class="top"><img src="assets/img/compare/hd_effects_before.jpg" width="1280" height="720" alt="Original spell effects" loading="lazy"></div>
-          <span class="tag l">Original</span><span class="tag r">HD</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare spell effects">
-        </div>
-        <p class="cap">Spell effects, same frame.</p>
-      </div>
+    <div class="scenes" role="group" aria-label="Pick a place">
+      <button type="button" data-scene="hivenight" aria-pressed="true">The Hive at night</button>
+      <button type="button" data-scene="corpse" aria-pressed="false">Smoldering Corpse Bar</button>
+      <button type="button" data-scene="mortuary" aria-pressed="false">The Mortuary</button>
+      <button type="button" data-scene="festhall" aria-pressed="false">Civic Festhall</button>
+      <button type="button" data-scene="curst" aria-pressed="false">Curst</button>
     </div>
-    <div class="vgrid">
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="HD area animations clip" poster="assets/img/hero/hd_anims_poster.jpg">
-          <source src="assets/video/hd_anims.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Big spell cinematic clip" poster="assets/img/hero/big_spell_poster.jpg">
-          <source src="assets/video/big_spell.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Status effect particles clip" poster="assets/img/hero/statusfx_poster.jpg">
-          <source src="assets/video/statusfx.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-    </div>
-    <p class="cap">Upscaled area animations; Ax of Torment with the interface kept on screen;
-      status effect particles.</p>
-    <p class="more"><a href="features.html#hd">What's in the HD art</a> &middot; <a href="hd.html">How it was made</a></p>
   </div>
 </section>
 
-<section id="lighting" class="alt">
-  <div class="wrap">
-    <h2>Dynamic lighting</h2>
-    <p class="lede">Torches, spells and Ignus light the street around them, and everyone throws a
-      shadow away from the light. Night gets moonlight instead of a flat blue tint. Lighting is its own
-      download.</p>
-    <div class="grid2">
-      <div>
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/lighting_after.jpg" width="1280" height="720" alt="Lit scene" loading="lazy">
-          <div class="top"><img src="assets/img/compare/lighting_before.jpg" width="1280" height="720" alt="Vanilla dark scene" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Lit</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare lighting">
+<section id="combat" class="band tint">
+  <div class="spread">
+    <div class="pic">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A turn-based fight in the Hive" poster="assets/img/hero/tbc_fight_poster.jpg">
+            <source src="assets/video/tbc_fight.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
         </div>
-        <p class="cap">Spell light at night, same moment.</p>
-      </div>
-      <div>
-        <div class="frame player">
-          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Spells at night clip" poster="assets/img/hero/lighting_spell_poster.jpg">
+      </figure>
+    </div>
+    <div class="words">
+      <h2>Fights take turns</h2>
+      <p>Everyone rolls initiative. On your turn you get one action and 31 feet to walk, and a line on the floor shows where you'll end up before you click.</p>
+      <ul class="ticks">
+        <li>Your hit chance, right by the cursor</li>
+        <li>Run, Withdraw, Block and Trip</li>
+        <li>Free swings at anyone who walks away</li>
+        <li>Back to real time with one key, even mid-fight</li>
+      </ul>
+      <p class="go"><a href="combat.html">How a fight works</a></p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="cards">
+      <a class="card" href="weapon-actions.html"><span class="ph"><img src="assets/img/combat/lacerate.jpg" width="1280" height="684" alt="Weapon actions" loading="lazy"></span><b>Weapon actions</b>Two special attacks for every kind of weapon. Enemies get them too.</a>
+      <a class="card" href="enemy-items.html"><span class="ph"><img src="assets/img/hero/combat_curst_poster.jpg" width="1280" height="720" alt="Enemy items" loading="lazy"></span><b>Enemy items</b>That thug may be carrying a Clot Charm, and he knows how to use it.</a>
+      <a class="card" href="combat.html#reading"><span class="ph"><img src="assets/img/hero/save_banner_poster.jpg" width="1280" height="720" alt="Every roll on screen" loading="lazy"></span><b>Every roll on screen</b>Attack dice, saving throws and damage the game used to keep to itself.</a>
+    </div>
+  </div>
+</section>
+
+<section id="dice" class="band">
+  <div class="spread flip">
+    <div class="pic">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A Strength check in a conversation" poster="assets/img/hero/dialogue_roll_poster.jpg">
+            <source src="assets/video/dialogue_roll.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+      </figure>
+    </div>
+    <div class="words">
+      <h2>Roll for it</h2>
+      <p>Torment hides replies when one of your stats is too low, and never tells you. Here they're listed in grey, and you can roll a d20 to say them anyway.</p>
+      <p>Locks and doors work the same way. Pick them or bash them, and watch the die.</p>
+      <p class="go"><a href="dice.html">The odds</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="lighting">
+  <div class="night">
+    <img src="assets/img/atmosphere/volumetric_fog-after.jpg" width="1280" height="720" alt="Ignus lights up the fog in a street at night" loading="lazy">
+    <div class="wrap">
+      <h2>Night is dark now</h2>
+      <p>Torches, spells and Ignus light the street, and everyone throws a shadow. Fog lies between the houses and glows when fire gets near it. Now and then, it rains.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Spells lighting up the Hive at night" poster="assets/img/hero/lighting_spell_poster.jpg">
             <source src="assets/video/lighting_spell.mp4" type="video/mp4">
           </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button></div>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
         </div>
-        <p class="cap">Fiery Rain and Ball Lightning at night.</p>
-      </div>
-    </div>
-    <div class="grid2">
-      <div>
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/shadows_after.jpg" width="1280" height="720" alt="Shadows on" loading="lazy">
-          <div class="top"><img src="assets/img/compare/shadows_before.jpg" width="1280" height="720" alt="Shadows off" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">Shadows</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare shadows">
-        </div>
-        <p class="cap">Shadows fall away from the light.</p>
-      </div>
-      <div>
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/bloom_after.jpg" width="1280" height="720" alt="Bloom on" loading="lazy">
-          <div class="top"><img src="assets/img/compare/bloom_before.jpg" width="1280" height="720" alt="Bloom off" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">Bloom</span>
-          <div class="handle"></div>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare bloom">
-        </div>
-        <p class="cap">Flames and spells glow. Blades and darts do not.</p>
-      </div>
-    </div>
-    <figure class="media wide">
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Ground fog, haze and rain clip" poster="assets/img/hero/atmosphere_poster.jpg">
-          <source src="assets/video/atmosphere.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <figcaption class="cap">Fog rolls into Ravel's maze, then a light rain falls in the Lower Ward.</figcaption>
-    </figure>
-    <p class="more"><a href="features.html#lighting">How the lighting works, layer by layer</a></p>
-  </div>
-</section>
-
-<section id="combat">
-  <div class="wrap">
-    <h2>Turn-based combat</h2>
-    <p class="lede">When a fight starts the world pauses and everyone rolls initiative. On your turn
-      you get one action and 31 ft of movement. Hit rolls, saves and scripts are still the game's own, and
-      <b>Home</b> switches back to real time, even mid-fight.</p>
-    <div class="grid2">
-      <div class="frame"><img src="assets/img/ui/tbc_path.jpg" width="960" height="540" alt="Movement preview line with distance and feet left" loading="lazy"></div>
-      <div class="frame"><img src="assets/img/ui/tbc_aoo.jpg" width="960" height="540" alt="Attack of opportunity warning" loading="lazy"></div>
-    </div>
-    <p class="cap">Movement preview with distance and feet left; walking out of a foe's reach
-      provokes an attack of opportunity.</p>
-    <div class="vgrid">
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Turn-based combat clip" poster="assets/img/hero/combat_turnbased_poster.jpg">
-          <source src="assets/video/combat_turnbased.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Turn-based combat in Curst clip" poster="assets/img/hero/combat_curst_poster.jpg">
-          <source src="assets/video/combat_curst.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Melee in the Hive with the attack die clip" poster="assets/img/hero/combat_melee_poster.jpg">
-          <source src="assets/video/combat_melee.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-    </div>
-    <div class="cols-list">
-      <ul>
-        <li>Initiative cards, a hotbar and party portraits on screen.</li>
-        <li>Movement line on the floor, with distance and a warning when the walk provokes an attack of opportunity.</li>
-        <li>Hit chance next to the cursor over a foe.</li>
-        <li>Maneuvers: Run, Withdraw, Block and Trip. Enemies have their own version of most of them.</li>
-      </ul>
-      <ul>
-        <li>An optional attack die that stops on the engine's real roll.</li>
-        <li>Damage numbers coloured by type, and conditions by name.</li>
-        <li>A banner for every saving throw, made or failed.</li>
-        <li>Durations count in turns: a 3-round Blur lasts three of yours.</li>
-      </ul>
-    </div>
-    <p class="more"><a href="features.html#combat">Turn rules, maneuvers and worked examples</a></p>
-  </div>
-</section>
-
-<section id="motion" class="alt">
-  <div class="wrap">
-    <h2>Smooth motion</h2>
-    <p class="lede">The game moves a walking creature about 15 times a second. The mod draws the
-      frames in between at your screen's rate. Walk speeds and combat timing stay the same.</p>
-    <div class="frame player wide-video">
-      <video muted loop playsinline preload="none" width="960" height="300" aria-label="Ax of Torment side by side: original stepping, HD and smoothed" poster="assets/img/hero/smooth_ax_poster.jpg">
-        <source src="assets/video/smooth_ax.mp4" type="video/mp4">
-      </video>
-      <button class="playbtn" aria-label="Play">▶</button>
-      <div class="ctrl"><button data-act="pause">Pause</button></div>
-    </div>
-    <p class="cap">Ax of Torment in sync, original left, HD and smoothed right, then again in slow motion.</p>
-    <div class="grid2">
-      <div>
-        <div class="frame player">
-          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Smoothed walking clip" poster="assets/img/hero/smooth_poster.jpg">
-            <source src="assets/video/smooth.mp4" type="video/mp4">
+        <figcaption class="cap">Fiery Rain and Ball Lightning.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Rain in the Lower Ward" poster="assets/img/atmosphere/rain-lower-ward-poster.jpg">
+            <source src="assets/video/rain-lower-ward.mp4" type="video/mp4">
           </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button></div>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
         </div>
-        <p class="cap">A walk through the Hive at night, smoothed.</p>
-      </div>
-      <div>
-        <div class="frame"><img src="assets/img/ui/options_window.jpg" width="1180" height="760" alt="The Planescape Torment Forever options window" loading="lazy"></div>
-        <p class="cap">The options window. Every feature has a switch and most have a clip. The same pages open
-          inside the game.</p>
-      </div>
+        <figcaption class="cap">A shower in the Lower Ward.</figcaption>
+      </figure>
     </div>
-    <p class="more"><a href="features.html#motion">More on smooth motion</a></p>
+    <p class="go"><a href="lighting.html">Lighting</a> <a href="atmosphere.html">Fog and rain</a></p>
   </div>
 </section>
 
-<section id="more">
+<section id="hd" class="band">
+  <div class="spread">
+    <div class="pic">
+      <div class="ba">
+        <img class="after" src="assets/img/compare/hd_sprites_after.jpg" width="1280" height="720" alt="Creatures in the Hive, with the mod" loading="lazy">
+        <img class="before" src="assets/img/compare/hd_sprites_before.jpg" width="1280" height="720" alt="Creatures in the Hive, original" loading="lazy">
+        <span class="tag l">Original</span><span class="tag r">HD</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Creatures in the Hive">
+      </div>
+    </div>
+    <div class="words">
+      <h2>HD art, four times the size</h2>
+      <p>All 123 areas, most of the creatures, the spells and the portraits. Upscaled, then cleaned up. People glide now too, because the mod draws the frames in between.</p>
+      <p>The art comes in separate packs. Get the areas and skip the rest, if you like.</p>
+      <p class="go"><a href="hd.html">HD art</a> <a href="compare.html">Before and after</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="party" class="band tint">
+  <div class="spread flip">
+    <div class="pic">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Eight party members walking in formation" poster="assets/img/hero/formation8_poster.jpg">
+            <source src="assets/video/formation8.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+      </figure>
+    </div>
+    <div class="words">
+      <h2>Bring all of them</h2>
+      <p>Take all seven companions at once. There's a ninth place for a character you make yourself.</p>
+      <p>Or hand a companion to a friend. Multiplayer is an early test and stays off until you switch it on.</p>
+      <p class="go"><a href="party.html">Party of nine</a> <a href="character-creator.html">Character creator</a> <a href="multiplayer.html">Multiplayer</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="voices" class="band">
+  <div class="spread">
+    <div class="pic">
+      <figure>
+        <div class="frame"><img src="assets/img/ui/narration.jpg" width="1280" height="720" alt="A journal entry being read aloud" loading="lazy"></div>
+      </figure>
+    </div>
+    <div class="words">
+      <h2>Let them read to you</h2>
+      <p>Add a voice pack and more than the dialogue speaks up. Companions tell you their own biographies, and a narrator describes whatever you examine.</p>
+      <p>There are two packs to choose from.</p>
+      <p class="go"><a href="voices.html">Pick a voice pack</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="more" class="band tint">
   <div class="wrap">
     <h2>Also in the mod</h2>
-    <div class="vgrid">
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Gore clip" poster="assets/img/hero/blood_poster.jpg">
-          <source src="assets/video/blood.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Dialogue dice roll clip" poster="assets/img/hero/dialogue_roll_poster.jpg">
-          <source src="assets/video/dialogue_roll.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-      <div class="frame player">
-        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="8-member party clip" poster="assets/img/hero/party8_poster.jpg">
-          <source src="assets/video/party8.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">▶</button>
-        <div class="ctrl"><button data-act="pause">Pause</button></div>
-      </div>
-    </div>
-    <div class="cols-list">
-      <ul>
-        <li><b>Gore:</b> flesh bleeds, Morte sheds bone chips and Ignus throws embers.</li>
-        <li><b>Dialogue rolls:</b> replies hidden by a low stat show up greyed out, and you can roll a d20 for them.</li>
-        <li><b>Locks:</b> the same dice for picking and bashing.</li>
-      </ul>
-      <ul>
-        <li><b>9-member party:</b> the Nameless One, all seven companions and <a href="character-creator.html">a character you make</a>.</li>
-        <li><b>Multiplayer (alpha test):</b> host a game and have a friend play a companion or their own character. <a href="multiplayer.html">How it works</a></li>
-        <li><b>Read-aloud text:</b> journal, bestiary, items and spells, with PST Revoiced EE installed.</li>
-        <li><b>Small things:</b> WASD scrolling, 64 sounds at once instead of 12, and big spells that don't hide the interface.</li>
-      </ul>
-    </div>
-    <p class="more"><a href="features.html#dialogue">Dialogue odds, lock odds and the rest</a></p>
-    <h3 id="new-pages">New pages</h3>
-    <div class="explore">
-      <a href="character-creator.html"><b>Character creator</b><span>Eight models, four classes, and the rolls, spells and looks that make a third-level character.</span></a>
-      <a href="multiplayer.html"><b>Multiplayer (alpha test)</b><span>Hosting, joining, shared turns and the Players screen.</span></a>
-      <a href="weapon-actions.html"><b>Weapon actions</b><span>The two special attacks each weapon brings, and what each one rolls.</span></a>
-      <a href="atmosphere.html"><b>Atmosphere</b><span>Ground fog, rain, dust, embers and light that fills the fog.</span></a>
-      <a href="deaths.html"><b>Deaths</b><span>Gibs, petrification and deaths by cold, fire, lightning and acid.</span></a>
+    <div class="cards four">
+      <a class="card" href="effects.html"><span class="ph"><img src="assets/img/deaths/elemental_deaths-poster.jpg" width="1280" height="720" alt="Blood and deaths" loading="lazy"></span><b>Blood and deaths</b>Frozen, charred, melted or in pieces.</a>
+      <a class="card" href="hd.html#motion"><span class="ph"><img src="assets/img/hero/smooth_poster.jpg" width="1280" height="720" alt="Smooth motion" loading="lazy"></span><b>Smooth motion</b>No more hopping from step to step.</a>
+      <a class="card" href="install.html#options"><span class="ph"><img src="assets/img/ui/options_window.jpg" width="1180" height="760" alt="A switch for everything" loading="lazy"></span><b>A switch for everything</b>In a window of its own, or inside the game.</a>
+      <a class="card" href="hd.html#how"><span class="ph"><img src="assets/img/hd/smear.jpg" width="1280" height="392" alt="How the art was made" loading="lazy"></span><b>How the art was made</b>Torn wings, brown backgrounds and three home PCs.</a>
     </div>
   </div>
 </section>
 
-<section id="tech" class="alt">
-  <div class="wrap narrow">
-    <h2>Technical</h2>
-    <p class="lede">It's a C++ DLL, loaded by a small <code>version.dll</code>. Before it hooks a function it
-      compares the bytes in <code>Torment.exe</code> with the ones it expects. If they don't match, that
-      feature stays off.</p>
-    <div class="diagram">
-      <div class="drow">
-        <div class="dbox"><b>version.dll</b><span>Loads the mod when the game starts.</span></div>
-        <div class="dbox"><b>pst_forever.dll</b><span>Checks the game's code, then turns on the features you picked.</span></div>
-        <div class="dbox"><b>Torment.exe</b><span>Enhanced Edition 3.2.2.0 x64, unmodified on disk.</span></div>
-      </div>
-      <div class="darrow">▼</div>
-      <div class="drow">
-        <div class="dbox"><b>modules</b><span>turn-based combat · weapon actions · lighting · atmosphere · HD art · smooth motion · 9-member party · gore · deaths · dialogue rolls · voice-over · multiplayer</span></div>
-      </div>
+<section id="download" class="band">
+  <div class="wrap getit">
+    <div>
+      <h2>Get it</h2>
+      <ol class="steps">
+        <li>Download the zip from GitHub or Nexus Mods.</li>
+        <li>Unzip it into your game folder, next to <code>Torment.exe</code>.</li>
+        <li>Start the game. It asks how you want to play.</li>
+      </ol>
+      <p class="btns"><a class="btn gold" href="https://github.com/b5635/pst-ee-forever/releases/latest">GitHub</a> <a class="btn gold" href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></p>
+      <p class="go"><a href="install.html">Linux, options, uninstalling and help</a></p>
     </div>
-    <p class="more"><a href="https://github.com/b5635/pst-ee-forever">Source, tests and docs on GitHub</a></p>
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <h2>Download &amp; install</h2>
-    <p class="lede">Free software (GPL-2.0-or-later); no game files are included. You need
-      <i>Planescape: Torment: Enhanced Edition</i> <b>3.2.2.0</b> (64-bit, GOG or Steam) on Windows,
-      or the native Linux game from GOG (beta).</p>
-    <div class="dl-grid">
-      <div>
-        <h3>The mod</h3>
-        <p class="steps-text">Unzip <code>pst_forever-&lt;version&gt;.zip</code> into the game folder,
-          next to <code>Torment.exe</code>, and start the game. Run
-          <code>pst_forever_config.exe</code> to tune options. Works alongside WeiDU mods (tested with
-          PST-UB-Reloaded); to update, unzip the new version over the old one.</p>
-        <p class="btns">
-          <a class="btn gold" href="https://github.com/b5635/pst-ee-forever/releases">GitHub Releases</a>
-          <a class="btn" href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a>
-        </p>
-        <h3>Linux (beta)</h3>
-        <p class="steps-text">From v0.6.0 on. Unpack
-          <code>pst_forever-linux-&lt;version&gt;.7z</code> into the folder with the <code>Torment</code> file and start
-          <code>./pst_forever.sh</code>. It has the same features as on Windows, but has only been run on Ubuntu 24.04 under WSL
-          so far. With Steam Proton, use the Windows zip:
-          <a href="https://github.com/b5635/pst-ee-forever#linux-beta">how to</a>.</p>
-        <h3>Optional: lighting &amp; HD art</h3>
-        <p class="steps-text">Too big for the main download: lighting, HD areas, creatures, effects
-          and portraits are separate files. Each turns on by itself once its files are in the game folder.</p>
-        <p class="btns">
-          <a class="btn gold" href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files">Nexus: optional files</a>
-          <a class="btn" href="https://github.com/b5635/pst-ee-forever-assets/releases">Asset repo releases</a>
-        </p>
-      </div>
-      <div>
-        <h3>Uninstall &amp; help</h3>
-        <p class="steps-text">Delete <code>version.dll</code>, <code>pst_forever.dll</code>,
-          <code>pst_forever_config.exe</code>, the <code>pst_forever</code> folder,
-          <code>override\PF*.*</code>, <code>override\PORTRT6.BMP</code>,
-          <code>override\PORTRT7.BMP</code> and <code>override\PORTRT8.BMP</code> from the game folder. The log lives at
-          <code>pst_forever\logs\pst_forever.log</code>.</p>
-        <p class="btns">
-          <a class="btn" href="https://github.com/b5635/pst-ee-forever/issues">Open an issue</a>
-          <a class="btn" href="https://discord.gg/AgRUs6wwVM">Discord</a>
-        </p>
-        <p class="warn">Back up your saves before installing, especially before trying the
-          bigger party or multiplayer.</p>
-      </div>
+    <div>
+      <p>You need <i>Planescape: Torment: Enhanced Edition</i> 3.2.2.0 (64-bit), from GOG or Steam.</p>
+      <p><b>Lighting and HD art</b> are too big for the main zip. They're <a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files">separate files on Nexus Mods</a>. Unzip them into the same folder and they turn themselves on.</p>
+      <p><b>Voices</b> come from <a href="voices.html">either of two voice packs</a>.</p>
+      <p class="warn">Back up your saves first. This hasn't had much testing, and a bigger party or multiplayer could upset them.</p>
     </div>
   </div>
 </section>
 </main>
 
 <footer>
-  <div class="wrap cols">
+  <div class="wrap">
     <div>
-      <h2>Planescape Torment Forever</h2>
-      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
-        Free software, GPL-2.0-or-later.</p>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
     </div>
-    <div>
-      <h2>Links</h2>
-      <ul>
-        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
-        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
-        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
-        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
-      </ul>
-    </div>
-    <div>
-      <h2>Credits</h2>
-      <ul>
-        <li>GemRB: code &amp; lighting data</li>
-        <li>IESDP: file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader: research only</li>
-        <li>SadoEE: party-array rules</li>
-        <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
-        <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
-        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
-        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle: the game</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap fine">
-    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage was recorded
-    from the installed game.
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
   </div>
 </footer>
 

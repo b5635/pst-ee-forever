@@ -106,12 +106,13 @@ bigger party works there too. There's also a character maker: pick a class, roll
 spells, then a look, a voice and a name.
 
 This is an early test. So far it has only been tried with two players, both on the same PC. Expect bugs, save often and keep
-your single-player saves somewhere else. Everyone needs the same version of the mod, and the host's settings count for all.
+your single-player saves somewhere else. Everyone needs the same version of the mod, with turn-based combat left on. The host's
+settings count for turns, movement, maneuvers, rolls and party size; set the other combat options the same on every PC.
 
 To try it, open `pst_forever_config.exe`, go to the "Multiplayer (alpha test)" page, switch it on and start the game again.
 The menus, the lobby and the crash fixes started out as [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle.
 
-The whole story of how it works, from the lobby to shared turns, dice and making your own character, is on the website: [Multiplayer, in detail](https://b5635.github.io/pst-ee-forever/multiplayer.html). The maker has a page of its own: [Character creator](https://b5635.github.io/pst-ee-forever/character-creator.html).
+The whole story of how it works, from the lobby to shared turns, dice and making your own character, is on the website: [Multiplayer](https://b5635.github.io/pst-ee-forever/multiplayer.html). The maker has a page of its own: [Character creator](https://b5635.github.io/pst-ee-forever/character-creator.html).
 
 ### Dynamic lighting _(optional download)_
 
@@ -176,10 +177,23 @@ only what you see between two steps.
 
 ### Voice-over
 
-The voices come from **[PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee)**
-by guoling222, which voices the game's dialogue. I worked with them on it so the mod can read the rest aloud too: examine
-text, quests, the journal, biographies, the bestiary and item and spell descriptions. Install PST Revoiced EE and those
-switch on by themselves. Without it the game sounds as it always did.
+The mod can read the rest of the game's texts aloud too: examine text, quests, the journal, biographies, the bestiary and
+item and spell descriptions. The voices come from a separate voice pack, and there are two to choose from. Both voice the
+same dialogue, so install one of them:
+
+| | [PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee) by guoling222 | [PST AI Voices](https://www.nexusmods.com/planescapetormentenhancededition/mods/16) by Neverdrak |
+|---|---|---|
+| Dialogue | Yes | Yes, except the Nameless One's replies (on purpose) |
+| Examine text, biographies, bestiary | Yes | Yes |
+| Quests, journal, items and spells | Yes | Not yet |
+| Pick who gets a voice | - | Companions, key characters, side characters, everyone else |
+| Download | ModDB | Nexus Mods or [GitHub](https://github.com/Drakonian/planescape-torment-ai-voices) |
+
+**PST Revoiced EE** covers everything the mod can read; I worked with guoling222 on it. **PST AI Voices** is the alternative
+if you like its cast better or only want some characters voiced. Tick "Bestiary, Biography and Examine Voices" in its setup.
+That part was made for this mod and is very new, so if your download doesn't have it yet, take the version from GitHub.
+
+Each kind of text switches on by itself once its voices are there. Without a voice pack the game sounds as it always did.
 
 Want to record your own, or voice another language? [`docs/VOICING.md`](docs/VOICING.md) explains which files the mod looks
 for, and comes with a script that lists every text and packs your recordings into a mod.
@@ -238,7 +252,7 @@ Windows light or dark mode, or you can pick one.
 
 The first time the game starts with the mod, a small window asks how you want to play: **Vanilla with enhanced graphics** or
 **Recommended**, with or without the bigger party. **I'll configure it myself** opens the full options window with your pick already in, and the game
-starts when you close it. It also says when the HD art, the lighting or the voices (PST Revoiced EE, on ModDB) are not installed yet. Players updating from an older version don't get asked. To see it again, turn on "Show the start choice again"
+starts when you close it. It also says when the HD art, the lighting or the voices (it links PST Revoiced EE, on ModDB) are not installed yet. Players updating from an older version don't get asked. To see it again, turn on "Show the start choice again"
 under Advanced on the Game and controls page.
 
 The first time you open it, it offers a few engine settings that suit the mod: WASD camera keys, Always Run and no cosmetic
@@ -319,7 +333,7 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   recipe: SeedVR2 7B for the maps, the upscaler settings, cutting maps into overlapping pieces, and rebuilding the map files.
   The code that draws the bigger map tiles is ported from
   [InfinityEngine-Enhancer](https://github.com/TheForgotten69/InfinityEngine-Enhancer) by TheForgotten69 (MIT), by way of
-  Gaurox's version of it. More in [Behind the HD art](https://b5635.github.io/pst-ee-forever/hd.html).
+  Gaurox's version of it. More in [How the HD art was made](https://b5635.github.io/pst-ee-forever/hd.html#how).
 - [BG Pathfinding Redux](https://github.com/zach-hopkins/bg-pathfinding-redux) by Zach Hopkins (MIT). The way attackers pick a
   spot around their target comes from its attack positioning, and the cranium rats climbing over each other from its enemy
   cooperation.

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn-based combat - Planescape Torment Forever</title>
+<meta name="description" content="How turn-based fights work in Planescape Torment Forever: turns, maneuvers, attacks of opportunity and the rolls on screen.">
+<link rel="canonical" href="https://b5635.github.io/pst-ee-forever/combat.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Planescape Torment Forever">
+<meta property="og:title" content="Turn-based combat - Planescape Torment Forever">
+<meta property="og:description" content="How turn-based fights work in Planescape Torment Forever: turns, maneuvers, attacks of opportunity and the rolls on screen.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/combat.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><a href="index.html">Planescape Torment <em>Forever</em></a></div>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
+    <nav class="main" id="mainnav">
+      <details data-current>
+        <summary>Combat</summary>
+        <div class="menu">
+          <a href="combat.html" aria-current="page">Turn-based combat</a>
+          <a href="weapon-actions.html">Weapon actions</a>
+          <a href="enemy-items.html">Enemy items</a>
+          <a href="dice.html">Dialogue and lock rolls</a>
+        </div>
+      </details>
+      <details>
+        <summary>Graphics</summary>
+        <div class="menu">
+          <a href="lighting.html">Lighting</a>
+          <a href="atmosphere.html">Fog and rain</a>
+          <a href="hd.html">HD art</a>
+          <a href="effects.html">Blood and deaths</a>
+          <a href="compare.html">Before and after</a>
+        </div>
+      </details>
+      <details>
+        <summary>Party</summary>
+        <div class="menu">
+          <a href="party.html">Party of nine</a>
+          <a href="character-creator.html">Character creator</a>
+          <a href="multiplayer.html">Multiplayer</a>
+        </div>
+      </details>
+      <a href="voices.html">Voices</a>
+      <a href="gameplay.html">Videos</a>
+      <a class="get" href="install.html">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="pagehead">
+  <img src="assets/img/hero/combat_curst_poster.jpg" width="1280" height="720" alt="A turn-based fight in Curst">
+  <div class="wrap">
+    <h1>Turn-based combat</h1>
+    <p>A fight starts when an enemy who can see you gets close, about as far away as your party can see. Everyone nearby rolls initiative and goes in that order.</p>
+  </div>
+</div>
+<nav class="wrap toc" aria-label="On this page">
+  <a href="#turn">Your turn</a>
+  <a href="#maneuvers">Maneuvers</a>
+  <a href="#opportunity">Attacks of opportunity</a>
+  <a href="#enemies">Enemies</a>
+  <a href="#reading">Rolls on screen</a>
+  <a href="#realtime">Real time</a>
+</nav>
+
+<section id="turn" class="doc">
+  <div class="wrap">
+    <h2>Your turn</h2>
+    <p class="lede">Walk up to 31 feet and take one action. Press <b>End</b> when you're done.</p>
+    <figure class="wide">
+      <div class="frame"><img src="assets/img/ui/tbc_hud.jpg" width="1280" height="720" alt="The screen during a turn in the Hive" loading="lazy"></div>
+      <figcaption class="cap">The Nameless One has just used Run, so he has 62 feet to walk and no action left. Turn order is along the top. The die shows the last attack: Ignus rolled 16, plus 1, and needed 9.</figcaption>
+    </figure>
+    <div class="two">
+      <figure>
+        <div class="frame"><img src="assets/img/ui/tbc_path.jpg" width="960" height="540" alt="A line on the floor bends round a corner" loading="lazy"></div>
+        <figcaption class="cap">The line bends round corners and stops at the mark. 29 of 31 feet are left.</figcaption>
+      </figure>
+      <div>
+        <ul class="plain">
+          <li>An action is an attack, a spell, an item or a maneuver. If you have two attacks a round, one action swings both.</li>
+          <li>The part of a walk you can't reach this turn breaks into red dashes.</li>
+          <li>Aim at something too far away and the cursor says "Too far!". You keep your action.</li>
+          <li>Aim a spell and you see the ground it covers and who it hits. It turns red when your own people are in the way.</li>
+          <li>Party members next to each other in the order act at the same time. So do packs of weak enemies, which keeps a room full of cranium rats quick.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="maneuvers" class="doc">
+  <div class="wrap">
+    <h2>Maneuvers</h2>
+    <p class="lede">They sit at the start of the hotbar and cost your action. Right-click one for its rules.</p>
+    <div class="tablewrap"><table>
+      <caption>What each maneuver does</caption>
+      <thead><tr><th scope="col">Maneuver</th><th scope="col">Who</th><th scope="col">What happens</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Run</th><td>Anyone</td><td>Adds a full turn of movement. With 31 feet left you get 62.</td></tr>
+        <tr><th scope="row">Withdraw</th><td>Your party</td><td>You keep a third of the feet you had left, and nobody gets a free swing at you until your next turn.</td></tr>
+        <tr><th scope="row">Block</th><td>Fighters, except Morte and Nordom</td><td>The attacks you had left become blocks. Each can stop one melee hit until your next turn.</td></tr>
+        <tr><th scope="row">Trip</th><td>Fighters</td><td>Your first swing gets -2 to hit and does no damage. If it lands, the target saves vs. death or falls down.</td></tr>
+        <tr><th scope="row">Turn Undead</th><td>Priests you make yourself</td><td>Turns the undead near you, by the game's own rule. Much weaker ones are destroyed. An evil priest takes control of them instead.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="two wide-l">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Run, then a trip that lands" poster="assets/img/hero/maneuvers_poster.jpg">
+            <source src="assets/video/maneuvers.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">The Nameless One runs in, then Annah trips a drunk, who fails his save with a 7.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/ui/maneuver_run.jpg" width="640" height="576" alt="The rules card for Run" loading="lazy"></div>
+        <figcaption class="cap">Right-click a maneuver and you get its rules.</figcaption>
+      </figure>
+    </div>
+    <div class="two">
+      <div class="example">
+        <h3>Tripping a thug</h3>
+        <p>Annah clicks Trip and attacks. Her first swing takes the -2 and still hits. The thug takes no damage, but he has to save vs. death, and he fails.</p>
+        <p>Now he's on the floor and everyone gets +4 to hit him. Getting up costs him his next action.</p>
+      </div>
+      <div class="example">
+        <h3>Blocking one</h3>
+        <p>Dak'kon has THAC0 14 and blocks. A thug hits him with a natural 15.</p>
+        <p>Dak'kon rolls a d20. He needs 11 or more to "hit" AC 4, and he has to match the 15. He rolls 16, so the hit is stopped and that block is gone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="opportunity" class="doc">
+  <div class="wrap">
+    <h2>Attacks of opportunity</h2>
+    <p class="lede">Walk out of an enemy's reach and they get a free swing at you. The line on the floor warns you first.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="An attack of opportunity" poster="assets/img/hero/tbc_aoo_poster.jpg">
+            <source src="assets/video/tbc_aoo.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">The Nameless One walks off without Withdraw. The drunk gets his swing, and misses.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="assets/img/ui/tbc_aoo.jpg" width="960" height="540" alt="Walking past two thugs at night" loading="lazy"></div>
+        <figcaption class="cap">Walking past two thugs at night.</figcaption>
+      </figure>
+    </div>
+    <ul class="plain">
+      <li>Only leaving the reach you start in counts. Passing through someone's reach on the way is free.</li>
+      <li>Each creature gets one of these until its own next turn.</li>
+      <li>Nobody reacts while asleep or knocked down. Nordom and Ignus never do.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="enemies" class="doc">
+  <div class="wrap">
+    <h2>What the enemies do</h2>
+    <p class="lede">They play by the same turns as you.</p>
+    <ul class="plain">
+      <li>They run when walking won't reach you, and block when they're hurt and surrounded. Better fighters sometimes try to knock you down.</li>
+      <li>They can use <a href="weapon-actions.html">weapon actions</a> and <a href="enemy-items.html">items</a>.</li>
+      <li>Anyone behind a wall or a closed door stays out of the fight until they can see you.</li>
+      <li>If nothing happens for three rounds, the fight ends.</li>
+    </ul>
+    <h3>Your rogues start hidden</h3>
+    <p>When a fight starts, every thief in your party tries to hide, with the best odds the game's stealth roll allows. A skill of 40 works 60% of the time, 80 or more nearly always. They stay hidden for three rounds or until they attack, so open with a backstab.</p>
+  </div>
+</section>
+
+<section id="reading" class="doc">
+  <div class="wrap">
+    <h2>Every roll on screen</h2>
+    <p class="lede">The game rolls a lot of dice and keeps most of them to itself. Not any more.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="The attack die" poster="assets/img/hero/attack_die_poster.jpg">
+            <source src="assets/video/attack_die.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">The attack die stops on the number the game rolled. Gold for a critical hit, red for a natural 1. It's off by default.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Two saving throws" poster="assets/img/hero/save_banner_poster.jpg">
+            <source src="assets/video/save_banner.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Two saves vs. spell, both a 10. One fails and one holds.</figcaption>
+      </figure>
+    </div>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Damage numbers and hit chance" poster="assets/img/hero/combat_text_poster.jpg">
+            <source src="assets/video/combat_text.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Damage is coloured by type, and your hit chance sits by the cursor.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Conditions starting and ending" poster="assets/img/hero/conditions_poster.jpg">
+            <source src="assets/video/conditions.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Conditions show by name when they start, and get struck through when they end.</figcaption>
+      </figure>
+    </div>
+    <p>Want even more dice? Initiative can be thrown across the screen, one d10 for everyone in the fight. It's a lot, so that's off by default too.</p>
+    <figure class="wide">
+      <div class="frame player" data-autoplay>
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Initiative dice thrown across the screen" poster="assets/img/hero/init_dice_poster.jpg">
+          <source src="assets/video/init_dice.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" type="button" aria-label="Play"></button>
+        <button class="pausebtn" type="button" aria-label="Pause"></button>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section id="realtime" class="doc">
+  <div class="wrap">
+    <h2>Turns or real time</h2>
+    <p class="lede">Press <b>Home</b>, or the button on top of the bar, to switch. It works in the middle of a fight, and the game remembers what you picked.</p>
+    <p>Hit rolls, damage, saves and scripts are the game's own either way. In turns, a 3-round Blur lasts three of yours, and poison ticks on the same clock.</p>
+    <div class="two">
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A fight with zombie workers in Curst" poster="assets/img/hero/combat_curst_poster.jpg">
+            <source src="assets/video/combat_curst.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Zombie workers in Curst.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame player" data-autoplay>
+          <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Ignus and Annah fight thugs" poster="assets/img/hero/combat_melee_poster.jpg">
+            <source src="assets/video/combat_melee.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" type="button" aria-label="Play"></button>
+          <button class="pausebtn" type="button" aria-label="Pause"></button>
+        </div>
+        <figcaption class="cap">Ignus and Annah against Hive thugs.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<nav class="next" aria-label="Next page">
+  <a class="wrap" href="weapon-actions.html"><span>Next<b>Weapon actions</b></span></a>
+</nav>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Planescape Torment Forever is a free fan project under the GPL (version 2 or later). It stands on <a href="install.html#thanks">other people's work</a>.</p>
+      <p class="fine">Not affiliated with or endorsed by Beamdog, who hold the rights to Planescape: Torment: Enhanced Edition. All footage was recorded in the game.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+      <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+      <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      <li><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">YouTube</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>
