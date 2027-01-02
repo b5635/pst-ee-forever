@@ -39,6 +39,10 @@ if ($Remove) {
   $needle = Join-Path $Game 'pst_forever\assets\needle'
   if (Test-Path $needle) { Remove-Item $needle -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\needle' }
   foreach ($f in 'pst_forever\assets\hires\effects\PFG2HORR.HDS', 'pst_forever\assets\hires\effects\PFG2CONF.HDS',
+                 'pst_forever\assets\hires\effects\PFFIREH.HDS', 'pst_forever\assets\hires\effects\PFFIREL.HDS',
+                 'pst_forever\assets\hires\effects\PFELECH.HDS', 'pst_forever\assets\hires\effects\PFELECL.HDS',
+                 'pst_forever\assets\hires\effects\PFCOLDH.HDS', 'pst_forever\assets\hires\effects\PFCOLDL.HDS',
+                 'pst_forever\assets\hires\effects\PFACIDH.HDS',
                  'pst_forever\assets\vfx\vfxmod.tsv', 'pst_forever\assets\statusfx\statusfx_bg2.bin',
                  'pst_forever\assets\statusfx\statusfx_bg2_hd.bin') {
     $p = Join-Path $Game $f
@@ -94,7 +98,7 @@ Copy-Item (Join-Path $root 'data\vfx_atlas.bin') $sfx -Force       # fire, smoke
 Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze / shock waves / frost on the engine's spell effects
 $hfe = Join-Path $data 'assets\hires\effects'
 New-Item -ItemType Directory -Force $hfe | Out-Null
-Copy-Item (Join-Path $root 'data\hires\effects\*.HDS') $hfe -Force  # BG2 status rings, x4 HD ([hires] effects)
+Copy-Item (Join-Path $root 'data\hires\effects\*.HDS') $hfe -Force  # BG2 status rings and Icewind hit effects, x4 HD ([hires] effects)
 foreach ($f in 'statusfx_bg2.bin', 'statusfx_bg2_hd.bin') { $p = Join-Path $sfx $f; if (Test-Path $p) { Remove-Item $p -Confirm:$false } }  # old custom BG2 atlas
 $menu = Join-Path $data 'assets\menu'
 New-Item -ItemType Directory -Force $menu | Out-Null

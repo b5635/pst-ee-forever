@@ -291,15 +291,26 @@ def light_rows(name, bam):
 
 
 def write_vfxmod(path, tables):
+    """Rewrite this tool's rows, keeping rows of other tools (the Icewind hit effects)."""
+    names = {name for name, _ in tables}
     rows = []
+    if os.path.exists(path):
+        with open(path, encoding="ascii") as f:
+            for line in f.read().splitlines():
+                if not line or line.startswith("#") or "\t" not in line:
+                    continue
+                if line.split("\t", 1)[0] not in names:
+                    rows.append(line)
     for name, bam in tables:
         for r in light_rows(name, bam):
             rows.append(f"{r[0]}\t{r[1]}\t{r[2]}\t{r[3]:.3f}\t{r[4]:.3f}\t{r[5]:.3f}\t{r[6]:.4f}\t"
                         f"{r[7]:.1f}\t{r[8]:.1f}\t{r[9]}")
+    rows.sort(key=lambda line: (line.split("\t")[0], int(line.split("\t")[1]), int(line.split("\t")[2])))
     with open(path, "w", encoding="ascii", newline="\n") as f:
         f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n"
-                "# Written by tools/import_bg2_statusfx.py. BAM cycle frame r g b strength cx cy bright\n")
-        f.write("\n".join(rows) + "\n")
+                "# Written by tools/import_bg2_statusfx.py and tools/import_iwd_damage_hits.py. "
+                "BAM cycle frame r g b strength cx cy bright\n")
+        f.write("\n".join(rows) + ("\n" if rows else ""))
     print(f"{os.path.relpath(path, ROOT)}: {len(rows)} light rows")
 
 

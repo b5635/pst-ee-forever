@@ -13,6 +13,10 @@ if [ "$1" = "--remove" ]; then
   rm -rf "$game/pst_forever/assets/containers" "$game/pst_forever/assets/footsteps"
   rm -rf "$game/pst_forever/assets/needle"
   rm -f "$game/pst_forever/assets/hires/effects/PFG2HORR.HDS" "$game/pst_forever/assets/hires/effects/PFG2CONF.HDS" \
+        "$game/pst_forever/assets/hires/effects/PFFIREH.HDS" "$game/pst_forever/assets/hires/effects/PFFIREL.HDS" \
+        "$game/pst_forever/assets/hires/effects/PFELECH.HDS" "$game/pst_forever/assets/hires/effects/PFELECL.HDS" \
+        "$game/pst_forever/assets/hires/effects/PFCOLDH.HDS" "$game/pst_forever/assets/hires/effects/PFCOLDL.HDS" \
+        "$game/pst_forever/assets/hires/effects/PFACIDH.HDS" \
         "$game/pst_forever/assets/vfx/vfxmod.tsv" "$game/pst_forever/assets/statusfx/statusfx_bg2.bin" \
         "$game/pst_forever/assets/statusfx/statusfx_bg2_hd.bin"
   echo "deploy: removed from $game"

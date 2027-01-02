@@ -42,3 +42,25 @@ def test_the_shipped_switch_defaults_to_icewind():
     ini = (ROOT / "data" / "pst_forever.ini").read_text(encoding="utf-8")
     assert "\ndamage_iwd=1\n" in ini
     assert "damage_style" not in ini
+
+
+def test_the_hd_frames_ship_in_the_mod():
+    hd = ROOT / "data" / "hires" / "effects"
+    for bam in BAMS:
+        path = hd / (bam + ".HDS")
+        assert path.exists(), path
+        assert path.stat().st_size > 1000
+
+
+def test_every_hit_bam_has_per_frame_light_rows():
+    rows = (ROOT / "data" / "vfxmod.tsv").read_text(encoding="ascii").splitlines()
+    seen = {}
+    for line in rows:
+        if not line or line.startswith("#") or "\t" not in line:
+            continue
+        name, cycle, frame = line.split("\t")[:3]
+        seen.setdefault(name, set()).add((int(cycle), int(frame)))
+    expected = {"PFFIREH": 16, "PFFIREL": 8, "PFELECH": 12, "PFELECL": 24,
+                "PFCOLDH": 16, "PFCOLDL": 20, "PFACIDH": 16}
+    for bam, frames in expected.items():
+        assert len(seen.get(bam, ())) == frames, bam

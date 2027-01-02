@@ -1282,18 +1282,20 @@ int __cdecl LuaHits(engine::LuaState* L) {
   return 6;
 }
 
-// PSTF_StatusFxIwd() -> Icewind hit style on, Icewind hits started, sounds played, the fire row's
-// ANIMATION1/2 now (PFFIREH / PFFIREL when patched, the game's own when not).
+// PSTF_StatusFxIwd() -> Icewind hit style on, Icewind hits started, sounds played, the fire, electricity,
+// cold and acid rows' ANIMATION1/2 now (PFFIREH / PFFIREL etc. when patched, the game's own when not), then
+// the VVC anchor counts. The original 11 return values keep their places; the cold and acid names come last.
 int __cdecl LuaIwd(engine::LuaState* L) {
-  char a1[9] = {}, a2[9] = {}, e1[9] = {}, e2[9] = {};
-  const bool read = engine::ReadDamageAnimations(0, a1, a2) && engine::ReadDamageAnimations(5, e1, e2);
+  char a1[9] = {}, a2[9] = {}, e1[9] = {}, e2[9] = {}, c1[9] = {}, c2[9] = {}, d1[9] = {}, d2[9] = {};
+  const bool read = engine::ReadDamageAnimations(0, a1, a2) && engine::ReadDamageAnimations(5, e1, e2) &&
+                    engine::ReadDamageAnimations(6, c1, c2) && engine::ReadDamageAnimations(8, d1, d2);
   int tracked = 0, gap = -1, deferred = 0;
   uint64_t moved = 0;
   engine::HitVvcAnchorStats(&tracked, &moved, &gap, &deferred);
-  Log("lua: PSTF_StatusFxIwd -> iwd %d hits %llu sounds %llu fire %s/%s electricity %s/%s%s; VVC anchored %d, "
-      "moved %llu, gap %d, deferred %d", g_damage_iwd ? 1 : 0,
+  Log("lua: PSTF_StatusFxIwd -> iwd %d hits %llu sounds %llu fire %s/%s electricity %s/%s cold %s/%s acid %s/%s%s; "
+      "VVC anchored %d, moved %llu, gap %d, deferred %d", g_damage_iwd ? 1 : 0,
       static_cast<unsigned long long>(g_iwd_hits), static_cast<unsigned long long>(g_iwd_sounds), a1, a2, e1, e2,
-      read ? "" : " (no rule table)", tracked, static_cast<unsigned long long>(moved), gap, deferred);
+      c1, c2, d1, d2, read ? "" : " (no rule table)", tracked, static_cast<unsigned long long>(moved), gap, deferred);
   engine::LuaPushNumber(L, g_damage_iwd ? 1 : 0);
   engine::LuaPushNumber(L, double(g_iwd_hits));
   engine::LuaPushNumber(L, double(g_iwd_sounds));
@@ -1305,7 +1307,11 @@ int __cdecl LuaIwd(engine::LuaState* L) {
   engine::LuaPushNumber(L, double(moved));
   engine::LuaPushNumber(L, gap);
   engine::LuaPushNumber(L, deferred);
-  return 11;
+  engine::LuaPushString(L, c1);
+  engine::LuaPushString(L, c2);
+  engine::LuaPushString(L, d1);
+  engine::LuaPushString(L, d2);
+  return 15;
 }
 
 // [hires] effects as the ini says now (the in-game panel may have changed it since the start); PSTF_HIRES=0

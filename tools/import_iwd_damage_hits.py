@@ -5,11 +5,15 @@ The game's DMGTYPES.2DA names one VVC/BAM per damage type (ANIMATION1 = the hit,
 lingering effect) and one WAV for the hit sound. We prefix everything PF so no Icewind Dale
 resource name can collide with a Planescape: Torment or third-party mod resource.
 
-  python -I tools/import_iwd_damage_hits.py [--game DIR] [--out DIR]
+  python -I tools/import_iwd_damage_hits.py [--game DIR] [--out DIR] [--vfxmod FILE]
 
-Defaults: the GOG Icewind Dale: Enhanced Edition folder, and data/override in this repository.
+It also writes the per-frame light rows of the hit and lingering BAMs into data/vfxmod.tsv (the same
+calculation as tools/import_bg2_statusfx.py). Rows of other BAMs in that file are kept.
+
+Defaults: the GOG Icewind Dale: Enhanced Edition folder, data/override and data/vfxmod.tsv in this repository.
 """
 import argparse
+import importlib.util
 import os
 import struct
 
@@ -59,10 +63,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--game", default=DEFAULT_GAME)
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "override"))
+    ap.add_argument("--vfxmod", default=os.path.join(ROOT, "data", "vfxmod.tsv"))
     a = ap.parse_args()
     res = load_key(a.game)
     cache = {}
     os.makedirs(a.out, exist_ok=True)
+    bam_tables = []
 
     def read(name, ext):
         if (name, ext) not in res:
@@ -93,7 +99,19 @@ def main():
         path = os.path.join(a.out, f"{dst}.{ext}")
         with open(path, "wb") as f:
             f.write(data)
+        if ext == "BAM":
+            bam_tables.append((dst, data))
         print(f"{src}.{ext} -> {os.path.relpath(path, ROOT)} ({len(data)} bytes)")
+
+    # The light rows use the BG2 importer's calculation (the same as tools/vfxscan.py).
+    spec = importlib.util.spec_from_file_location(
+        "import_bg2_statusfx", os.path.join(ROOT, "tools", "import_bg2_statusfx.py"))
+    if spec is None or spec.loader is None:
+        raise SystemExit("cannot load tools/import_bg2_statusfx.py")
+    bg2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bg2)
+    tables = [(name, bg2.read_bam(raw)) for name, raw in bam_tables]
+    bg2.write_vfxmod(a.vfxmod, tables)
 
 
 if __name__ == "__main__":

@@ -1416,6 +1416,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'statusfx_damage: ok|TEST FAIL' -Close` (shots `logs\dmg_<fx>.bmp`;
   party members resisting a type are skipped). Probes `PSTF_StatusFxHit(id, bits, amount)` (fake hit),
   `PSTF_StatusFxHits()` (events, starts, flashes, lighting frames with a flash, live, last).
+  Icewind Dale hit visuals (`[statusfx] damage_iwd=1`, default) are the DMGTYPES rows
+  `PFFIREH/PFFIREL`, `PFELECH/PFELECL`, `PFCOLDH/PFCOLDL` and `PFACIDH` (acid has no lingering BAM;
+  Icewind's own `ACIDH` means no Melf's Acid Arrow fallback is needed). The hit VVC is started by
+  `CGameSprite::StartSpriteEffect` and anchored over its owner; HD `PF*.HDS` frames ship in the base mod
+  (`data/hires/effects`), and `data/vfxmod.tsv` has their per-frame light rows. Tool
+  `tools/import_iwd_damage_hits.py`, doc `docs/IWD_DAMAGE_HITS.md`, test `tests\ingame\statusfx_iwd.lua`
+  (and `effects_anchor.lua` for the z-order), probe `PSTF_StatusFxIwd()`.
   Nordom's bolts (`NDMAROE`) are solid: `data/vfxglow.tsv` glow 0 soften 0.
 - Flipbook effects (`data/vfx_atlas.bin`, `python -I tools/make_vfx_atlas.py [--preview OUT.png]`: CC0 Unity Labs fire/smoke + CDmir's
   skull, downloaded to `build\vfx_src` and hash-checked; strips = `kStrips` in statusfx_logic.cpp, colour premultiplied). Fire, smoke,

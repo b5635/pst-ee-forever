@@ -76,9 +76,13 @@ def test_hd_tables_match_the_bams():
 def test_light_rows_cover_the_same_frames():
     rows = [line.split("\t") for line in (DATA / "vfxmod.tsv").read_text(encoding="ascii").splitlines()
             if line and not line.startswith("#")]
-    assert len(rows) == sum(cycle0 for _, cycle0, _nf, _, _ in STRIPS)
+    assert len(rows) >= sum(cycle0 for _, cycle0, _nf, _, _ in STRIPS)
     seen = {}
+    keys = set()
     for name, cycle, frame, r, g, b, strength, cx, cy, bright in rows:
+        key = (name, int(cycle), int(frame))
+        assert key not in keys
+        keys.add(key)
         seen.setdefault(name, set()).add((int(cycle), int(frame)))
         assert all(0.0 <= float(v) <= 1.0 for v in (r, g, b))
         assert float(strength) > 0 and float(bright) > 0
