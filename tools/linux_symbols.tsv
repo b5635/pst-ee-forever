@@ -23,6 +23,8 @@ va	ChitinSyncUpdate	_ZN7CChitin17SynchronousUpdateEv
 site	SwapCall	_Z11DrawFlip_GLv+40	5	call:SDL_GL_SwapWindow	win 1404B517B, timed only
 va	SwapWindow	SDL_GL_SwapWindow			win 1404D53F0
 site	CopyWaveCall	_ZN9CSoundImp8CopyDataEv+63	5	call:_ZN8CResWave12CopyWaveDataEPh	lin 66A4C3; win 1404947E7
+site	MusicFrequencyCall	musicGetFrequency+F	5	call:audioFrequency	lin 6DEC7F; win 140477596 (a jump there)
+site	MusicTellCall	=6DC70B	5	jmp:audioTell	the music stream's position; win 140478886
 fn	CopyWaveData	_ZN8CResWave12CopyWaveDataEPh	16		called only; win 14047D620
 fn	StartSpriteEffect	_ZN11CGameSprite17StartSpriteEffectEhhh	16		damage-type hit VVC/BAM (win 1403EC260); called only
 off	kOffGameDamageAnim2	0x4110			CInfGame DMGTYPES ANIMATION2 array (StartSpriteEffect 50C680 reads game+4110)
@@ -232,6 +234,7 @@ fn	StartDeath	_ZN12CScreenWorld10StartDeathEv	16:5		win 140364630
 fn	CanRestParty	_ZN8CInfGame12CanRestPartyERjh	16:6		win 1402D28B0
 fn	AddCurrentTime	_ZN11CTimerWorld14AddCurrentTimeEj	16		win 1402B2D90
 fn	DamageApply	_ZN17CGameEffectDamage11ApplyEffectEP11CGameSprite	16:5		win 1401C7E50
+fn	HealApply	_ZN15CGameEffectHeal11ApplyEffectEP11CGameSprite	16:5		win 1401D06C0
 fn	UpdateButtons	_ZN15CInfButtonArray13UpdateButtonsEv	16:5		win 1402CA5F0
 fn	SetDirection	_ZN11CGameSprite12SetDirectionEs	16:11		win 1403E6F90
 fn	MopTransfer	_ZN25CPsSpellMissileOfPatience15TransferEffectsEii6CPoint	16:6		win 140294DA0

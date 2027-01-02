@@ -359,6 +359,10 @@ bool CurrentDamage(int32_t target, DamageNow* out);
 // with InstallFloaterHook (either installs it).
 using DamageFn = void (*)(int32_t target, uint32_t bits, int amount);
 bool InstallDamageListener(DamageFn fn);
+// After each CGameEffectHeal::ApplyEffect that gave hit points and got no "Heal N" floater from the engine, which posts one for
+// the party only: fn(target id, HP given). Game thread. The floaters are seen by InstallFloaterHook's hook.
+using HealFn = void (*)(int32_t target, int amount);
+bool InstallHealListener(HealFn fn);
 // The blow that kills: fn(target id, damage type bits, the hit points it left, 0 or less as the engine counts them, before the
 // death sets them to 0). Told from CGameEffectDamage::ApplyEffect's own AddEffect of the death effect (opcode 13; lin 21F1B0,
 // where BG2 picks the kind of death by that number), so before the death's own blood. The death can still fail (an immunity). On the PC that runs the creature. Game thread.

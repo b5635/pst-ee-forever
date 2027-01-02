@@ -8,6 +8,9 @@
 // tools/linux_symbols.tsv has the places. A scan of the whole program found no other loop or copy like these.
 // The third is in both games: a creature's new body (opcode 53, our Customize) is asked for the sound of its action before any
 // action was set, and its constructor leaves the number of sounds unset. A big leftover number there reads far outside.
+// The fourth too: the music is stopped softly while no song is loaded, or a song's file does not open. The engine then fills the
+// music's buffers with silence and asks for the frequency and the position of file number 0. Windows reads 224 GB past its table (crash
+// Torment.exe+47A22D, then +47AA7D), Linux just before it (some number).
 #pragma once
 #include <cstdint>
 
@@ -16,6 +19,10 @@ namespace pstf::engine {
 bool InstallLinuxFixes();  // always, with or without [mp]; true = both in, or nothing to do (Windows)
 
 bool InstallActionSoundFix();  // both games
+
+bool InstallMusicFix();  // both games, always
+// Probe: on 0/1 (-1 = leave; 0 = the engine's own way: the next such stop closes the Windows game); how often there was no file.
+void MusicFix(int set, bool* on, uint64_t* caught);
 
 // The engine asks a walking Planescape body for its step (GetSndWalk) and plays that sound at its feet. step(animation id, search map
 // terrain, name): writes a resource name of at most 7 letters ("" = silent) and says true, or false = the engine's own WAL_nn.

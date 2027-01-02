@@ -742,11 +742,13 @@ void PreDraw() {
     g_spells.Clear();
     g_owners.clear();
     g_paralyzed.clear();
+    engine::ClearHitVvcs();
     g_area = area;
     dt = 0;
   }
   if (!area) return;
   if (!g_pending.empty()) HandleHits(area, double(now) / 1000.0);
+  engine::AnchorHitVvcs(area);
   if (now - g_last_scan >= 100) {
     g_last_scan = now;
     Scan(double(now) / 1000.0);
@@ -761,6 +763,9 @@ void PreDraw() {
                                 }),
                  g_owners.end());
 }
+
+// After the world pass: the Icewind hit VEF cells get their own object type back (see AnchorHitVvcs).
+void PostDraw() { engine::RestoreHitVvcTypes(); }
 
 // Distortions (arcs = false) or arcs, in the current GL state (saved by the caller).
 void SetWallBits(int uniform, uint32_t bits) {
@@ -1240,9 +1245,13 @@ int __cdecl LuaHits(engine::LuaState* L) {
 int __cdecl LuaIwd(engine::LuaState* L) {
   char a1[9] = {}, a2[9] = {}, e1[9] = {}, e2[9] = {};
   const bool read = engine::ReadDamageAnimations(0, a1, a2) && engine::ReadDamageAnimations(5, e1, e2);
-  Log("lua: PSTF_StatusFxIwd -> iwd %d hits %llu sounds %llu fire %s/%s electricity %s/%s%s", g_damage_iwd ? 1 : 0,
+  int tracked = 0, gap = -1, deferred = 0;
+  uint64_t moved = 0;
+  engine::HitVvcAnchorStats(&tracked, &moved, &gap, &deferred);
+  Log("lua: PSTF_StatusFxIwd -> iwd %d hits %llu sounds %llu fire %s/%s electricity %s/%s%s; VVC anchored %d, "
+      "moved %llu, gap %d, deferred %d", g_damage_iwd ? 1 : 0,
       static_cast<unsigned long long>(g_iwd_hits), static_cast<unsigned long long>(g_iwd_sounds), a1, a2, e1, e2,
-      read ? "" : " (no rule table)");
+      read ? "" : " (no rule table)", tracked, static_cast<unsigned long long>(moved), gap, deferred);
   engine::LuaPushNumber(L, g_damage_iwd ? 1 : 0);
   engine::LuaPushNumber(L, double(g_iwd_hits));
   engine::LuaPushNumber(L, double(g_iwd_sounds));
@@ -1250,7 +1259,11 @@ int __cdecl LuaIwd(engine::LuaState* L) {
   engine::LuaPushString(L, a2);
   engine::LuaPushString(L, e1);
   engine::LuaPushString(L, e2);
-  return 7;
+  engine::LuaPushNumber(L, tracked);
+  engine::LuaPushNumber(L, double(moved));
+  engine::LuaPushNumber(L, gap);
+  engine::LuaPushNumber(L, deferred);
+  return 11;
 }
 
 // PSTF_StatusFxPulseMask(x, y, w, h) -> px of that area rect where a paralyzed creature is frontmost, px where another one
@@ -1363,6 +1376,7 @@ bool PulsePart(bool on) {
 void ClearAll() {
   g_sys.Clear(), g_watch.Clear(), g_hits.Clear(), g_spells.Clear();
   g_pending.clear(), g_owners.clear(), g_paralyzed.clear();
+  engine::ClearHitVvcs();
   g_last_tick = 0;
 }
 
@@ -1430,6 +1444,8 @@ void Install(const IniMap& ini) {
     net::On(net::NetMsg::Resist, &FarResist);
     const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
     if (!engine::InstallSpriteDrawHook()) Log("statusfx: CGameSprite::Render differs: who stands in front goes by the feet");
+    if (draw && !engine::InstallWorldPostDraw(&PostDraw))
+      Log("statusfx: post-draw hook failed (Icewind hit VVC object types are restored at the next pre-draw)");
     if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
     if (draw) g_decode = std::async(std::launch::async, &DecodeAtlases);
     dev::AddLuaFunction("PSTF_StatusFx", &LuaState);

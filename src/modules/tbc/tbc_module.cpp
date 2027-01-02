@@ -140,7 +140,8 @@ struct SmartWalkState {
   int32_t target = -1;
   size_t checked = 0;     // signature of the engine path already checked
   bool gave_up = false;   // no nearer spot it can reach: no more re-routing this turn
-  bool short_legs = false;  // the engine's search cut through someone on a leg: one cell per leg from here
+  bool short_legs = false;  // the engine's search cut through someone on a leg: one cell per leg until it is past
+  Pt block{0, 0}, cell_from{0, 0};  // whom it cut through, where its last leg of one cell began
   int reroutes = 0;
   Pt goal{0, 0};          // where the walk was meant to go (an attack: its target stands there)
   bool up = false;        // this turn it walked up to the crowd (CrowdWalk::Up): no way round it any more
@@ -860,6 +861,7 @@ uint64_t __fastcall HookPendingTriggers(void* sprite, int a2) {
   }
   return r;
 }
+GoHome GoesHome(int32_t cur, const engine::SpriteInfo& s);
 void __fastcall HookWalk(void* sprite) {
   const int32_t id = engine::SpriteIdOf(sprite);
   if (!net::Mine(id)) return g_walk(sprite);
@@ -871,6 +873,11 @@ void __fastcall HookWalk(void* sprite) {
   }
   if (g.running && id == g.current && (g.hold_current || Rising(id))) return;  // spent / getting up
   if (g.running && id == g.aoo.reactor) return;  // its attack of opportunity is a swing, never a chase
+  if (engine::SpriteInfo s; g.running && id == g.current && !g.econ.party && engine::GetSprite(id, &s) &&
+                            IsGoHomeAction(s.action) && GoesHome(id, s) != GoHome::Let) {
+    HoldStance(id);  // not a step: ActingTick takes the order away (StayInFight)
+    return;
+  }
   if (g.running && id == g.current && WalkStartProvokes(id)) {  // its walk leaves reaches: the reactions first (OnTick)
     HoldStance(id);
     return;
@@ -1186,6 +1193,44 @@ std::string AttackOrderFor(int32_t id, const engine::SpriteInfo& s, int* hidden)
     if (best < 0 || d < best) best = d, order = "Attack(Player" + std::to_string(i + 1) + ")";
   }
   return best < 0 && *hidden > 0 ? std::string() : order;
+}
+
+// Its script sends it back to its post in the middle of the fight (IsGoHomeAction) although a foe is in its sight.
+bool Foes(int32_t a, int32_t b);
+bool g_stay_in_fight = true;  // probe PSTF_StayInFight (0 = the old way, the A/B)
+int g_stayed = 0, g_stay_attacks = 0;
+GoHome GoesHome(int32_t cur, const engine::SpriteInfo& s) {
+  if (!g_stay_in_fight || !IsGoHomeAction(s.action) || g.confused || !NudgeAllowed(s.ea, g.neutral_stands)) return GoHome::Let;
+  bool sees = false;
+  const int32_t see_inv = engine::DerivedStat(cur, 81), true_sight = engine::DerivedStat(cur, 118);
+  for (int32_t id : g.in) {
+    engine::SpriteInfo o;
+    if (id == cur || !Foes(id, cur) || !engine::GetSprite(id, &o) || !o.alive || o.area != s.area) continue;
+    if (!NudgeTargetSeen(engine::SpriteState(id), see_inv, true_sight, g.nudge_sees)) continue;
+    if ((sees = engine::SeesPoint(cur, s.x, s.y, o.x, o.y))) break;
+  }
+  return GoHomeInFight(g.econ.party, EngineDrivesAi(engine::SpriteState(cur)), sees, g.econ.did_something, g.econ.action_used,
+                       g.econ.nudged);
+}
+void StayInFight(int32_t cur, engine::SpriteInfo* s) {
+  const GoHome how = GoesHome(cur, *s);
+  if (how == GoHome::Let) return;
+  int hidden = 0;
+  const std::string order = how == GoHome::Attack ? AttackOrderFor(cur, *s, &hidden) : std::string();
+  const std::string was = ActionName(s->action);
+  engine::ClearAI(cur);
+  engine::DropPath(cur);
+  engine::DropSearch(cur);
+  s->action = 0, s->has_path = false;
+  ++g_stayed;
+  if (!order.empty() && engine::EvalAs(cur, order)) {
+    ++g_stay_attacks;
+    g.econ.nudged = true;
+    g.econ.idle = 0;
+    g.nudged = cur;
+    engine::SetNoInterrupt(cur);
+  }
+  CLog("AI", Name(cur) + " stays in the fight: " + was + " left out" + (order.empty() ? "" : ", ordered " + order));
 }
 
 // The player switched to real time mid-fight. Each turn end cleared the AI's actions, and the turn nudge gave the
@@ -3537,9 +3582,12 @@ void SmartOrder(int32_t cur, const std::string& order) {
   g_sw.ordered = true;
   if (!g.econ.party) engine::SetNoInterrupt(cur);  // its script must not replace the order with its waits
 }
-void SmartMove(int32_t cur, Pt to, bool same = false) {
-  g_sw.detour.Ordered(to, same);
-  if (engine::SpriteInfo s; engine::GetSprite(cur, &s)) g.walk_log.Replanned({s.x, s.y});
+void SmartMove(int32_t cur, Pt to, bool same = false, bool cell = false) {
+  g_sw.detour.Ordered(to, same, cell);
+  if (engine::SpriteInfo s; engine::GetSprite(cur, &s)) {
+    g.walk_log.Replanned({s.x, s.y});
+    g_sw.cell_from = {s.x, s.y};
+  }
   g_sw.leg_free = false;
   SmartOrder(cur, "MoveToPoint([" + std::to_string(to.x) + "." + std::to_string(to.y) + "])");
 }
@@ -3827,8 +3875,9 @@ std::vector<Pt> SmartNextLegs(int32_t cur, Pt from, bool one_cell) {
 int32_t ChasedFoe(int32_t cur, const engine::SpriteInfo& s, Pt end) {
   if (g.econ.party || !(s.action == 22 || s.action == 180 || s.action == 208 || s.action == 396 || s.action == 397)) return -1;
   const std::vector<uint16_t> q = engine::ActionQueue(cur);
-  for (size_t i = 1; i < q.size(); ++i)
-    if (q[i] != 0) return -1;
+  if (g_stay_in_fight ? !WalksToAttack(q.data(), static_cast<int>(q.size()))
+                      : std::any_of(q.begin() + std::min<size_t>(1, q.size()), q.end(), [](uint16_t a) { return a != 0; }))
+    return -1;
   for (int32_t id : g.in) {
     engine::SpriteInfo t;
     if (id == cur || !Foes(id, cur) || !engine::GetSprite(id, &t) || !t.alive || t.area != s.area) continue;
@@ -4074,13 +4123,18 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
           CLog("WALK", Name(cur) + " a mate stopped in its way at " + std::to_string(b.x) + "," + std::to_string(b.y));
           SmartMove(cur, legs[0]);
           return;
+        } else if (LayWay(cur, s, {g_sw.detour.LegEnd()})) {
+          // Our own way to the end of this leg goes into the engine's path: it walks on without a stop.
+          CLog("WALK", Name(cur) + " leg path runs through a creature at " + std::to_string(b.x) + "," +
+                           std::to_string(b.y) + ": our way laid into it");
         } else {
           const auto one = SmartNextLegs(cur, {s.x, s.y}, true);
           if (one.empty()) return SmartEndWalk(cur, "its leg runs through a creature and no cell beside it is free");
           g_sw.short_legs = true;
+          g_sw.block = b;
           CLog("WALK", Name(cur) + " leg path runs through a creature at " + std::to_string(b.x) + "," +
                            std::to_string(b.y) + ": one cell, to " + std::to_string(one[0].x) + "," + std::to_string(one[0].y));
-          SmartMove(cur, one[0], true);
+          SmartMove(cur, one[0], true, true);
         }
       }
     }
@@ -4094,9 +4148,10 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
         return;
       }
       g_sw.follow.clear();
+      if (g_sw.short_legs && PastBlock(g_sw.cell_from, {s.x, s.y}, g_sw.block)) g_sw.short_legs = false;
       const auto legs = SmartNextLegs(cur, {s.x, s.y}, g_sw.short_legs);
       if (legs.empty()) return SmartEndWalk(cur, "no way on from " + std::to_string(s.x) + "," + std::to_string(s.y));
-      SmartMove(cur, legs[0], same);
+      SmartMove(cur, legs[0], same, g_sw.short_legs);
     } else if (st.kind == DetourKind::Arrived && g_sw.off) {
       SmartEndWalk(cur, "off the other rat");
     } else if (st.kind == DetourKind::Arrived && g_sw.cut) {
@@ -4564,6 +4619,16 @@ void SaveBannerTick() {
   g.banners.erase(std::remove_if(g.banners.begin(), g.banners.end(),
                                  [&](const State::Banner& b) { return now - b.t0 >= kSaveLifeMs; }),
                   g.banners.end());
+}
+
+// Healing of anybody but the party: the engine says nothing (a thug's Bandages), we show its number too if the party sees it.
+void OnHeal(int32_t id, int amount) {
+  engine::SpriteInfo o;
+  if (!g.ctext || !engine::GetSprite(id, &o) || !HealNumberShows(o.ea, engine::PartyVisBits(id), net::Mine(id))) return;
+  if (engine::HiddenSprite(o, "heal number")) return;
+  const CtSeg s{std::to_string(amount), kCtHeal, amount, false};
+  SendText(id, CtKind::Heal, s);
+  if (const CtLine* l = CtAdd(id, CtKind::Heal, s)) Log("tbc: number \"%s\" over %s (heal, not the engine's)", l->segs[0].text.c_str(), Who(id).c_str());
 }
 
 // The engine's rising text (engine::InstallFloaterHook): over a creature, it becomes combat text that sits still;
@@ -6432,6 +6497,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     moved = 0;
   }
   g.last_x = s.x, g.last_y = s.y;
+  StayInFight(cur, &s);
   WatchWay(cur, s, dt, moved);
   SmartWalk(cur, s);
   if (g_sw.ordered) {
@@ -8415,6 +8481,16 @@ int __cdecl LuaAiMissiles(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.volley_last);
   return 5;
 }
+
+// Probe: PSTF_StayInFight([on]) -> on, walks back to a post left out, attacks ordered in their place.
+int __cdecl LuaStayInFight(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) g_stay_in_fight = engine::LuaNumberArg(L, 1, 1) != 0;
+  engine::LuaPushNumber(L, g_stay_in_fight ? 1 : 0);
+  engine::LuaPushNumber(L, g_stayed);
+  engine::LuaPushNumber(L, g_stay_attacks);
+  return 3;
+}
+
 // PSTF_AttackCursor([on]) -> on, times the axe was left out, the cursor's shape now (12 = the axe), chance shown by the cursor.
 int __cdecl LuaAttackCursor(engine::LuaState* L) {
   if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.cursor_action = on != 0;
@@ -8742,6 +8818,7 @@ bool SaveBannerPart(bool on) {  // on: the engine's own "Save vs." line is patch
 }
 bool CombatTextPart(bool on) {
   const bool ok = !on || engine::InstallFloaterHook(&OnFloater);
+  if (on && ok) engine::InstallHealListener(&OnHeal);
   g.ctext = on && ok;
   if (!g.ctext) g.ct.Clear();
   return ok;
@@ -9296,6 +9373,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AiMissiles", &LuaAiMissiles);
   dev::AddLuaFunction("PSTF_QuickAttacks", &LuaQuickAttacks);
   dev::AddLuaFunction("PSTF_AttackCursor", &LuaAttackCursor);
+  dev::AddLuaFunction("PSTF_StayInFight", &LuaStayInFight);
   dev::AddLuaFunction("PSTF_TurnVoice", &LuaTurnVoice);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
   dev::AddLuaFunction("PSTF_Confusion", &LuaConfusion);

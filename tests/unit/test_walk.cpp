@@ -5,6 +5,7 @@
 
 #include "mini_test.h"
 #include "modules/tbc/attack_spot.h"
+#include "modules/tbc/economy.h"
 #include "modules/tbc/walk_watch.h"
 
 using namespace pstf::tbc;
@@ -212,6 +213,26 @@ TEST_CASE("detour driver: a leg that ends short twice aborts, so do too many leg
   CHECK(!d.Any());
 }
 
+// The Trelon of 2027-01-01: its leg led through somebody, so every leg was one cell from there on, and after 16 of them
+// (19.6 of its 31 ft) the walk was given up.
+TEST_CASE("walk: legs of one cell do not use up the legs of a way round, and end once it is past") {
+  Detour d;
+  d.Start(5, {2000, 0});
+  int x = 0;
+  for (int i = 0; i < 30; ++i) {
+    x += 16;
+    d.Ordered({x, 0}, false, true);
+    CHECK(d.Tick(5, {x, 0}, true).kind == DetourKind::None);
+    CHECK(d.Tick(5, {x, 0}, false).kind == DetourKind::NeedLeg);
+  }
+  CHECK(d.Legs() == 30);
+  // It walks west past somebody at 3504,924.
+  CHECK(!PastBlock({3596, 896}, {3576, 906}, {3504, 924}));
+  CHECK(!PastBlock({3528, 906}, {3512, 906}, {3504, 924}));
+  CHECK(PastBlock({3496, 906}, {3480, 906}, {3504, 924}));
+  CHECK(!PastBlock({3496, 906}, {3496, 906}, {3504, 924}));  // it did not move: still beside it
+}
+
 // --- attack spots and cranium rats (attack_spot.h) ------------------------------------------------------------------
 namespace {
 CellFn Within(Pt t, int reach) {  // a melee weapon's reach: the larger cell delta
@@ -297,4 +318,24 @@ TEST_CASE("detour driver: exact, the end of the last leg but one is not the end 
   CHECK(d.Tick(1, {100, 100}, false, true).kind == DetourKind::None);  // ordered, not begun: still a cell short
   d.Tick(1, {104, 100}, true, true);
   CHECK(d.Tick(1, {110, 100}, false, true).kind == DetourKind::Arrived);
+}
+
+// The Starved Dogs of the Tenement of Thugs (2027-01-01): "MoveToObject(Protagonist); Attack(..)", and
+// ReturnToSavedPlace in every pass in which they see nobody.
+TEST_CASE("walk: an attack queued behind the walk up is that walk's purpose; no going home with a foe in sight") {
+  const uint16_t with_attack[] = {22, 0, 3}, alone[] = {22}, with_wait[] = {22, 63, 3};
+  CHECK(WalksToAttack(with_attack, 3));
+  CHECK(WalksToAttack(alone, 1));
+  CHECK(!WalksToAttack(with_wait, 3));
+  CHECK(IsGoHomeAction(449));
+  CHECK(IsGoHomeAction(460));
+  CHECK(!IsGoHomeAction(22));
+  //                  party  engine sees   did    used   nudged
+  CHECK(GoHomeInFight(false, false, true, true, false, false) == GoHome::Attack);  // it walked up and has its action
+  CHECK(GoHomeInFight(false, false, true, false, false, false) == GoHome::Drop);   // its script first: it may cast
+  CHECK(GoHomeInFight(false, false, true, true, true, false) == GoHome::Drop);
+  CHECK(GoHomeInFight(false, false, true, true, false, true) == GoHome::Drop);
+  CHECK(GoHomeInFight(false, false, false, true, false, false) == GoHome::Let);  // nobody in sight: as in real time
+  CHECK(GoHomeInFight(true, false, true, true, false, false) == GoHome::Let);
+  CHECK(GoHomeInFight(false, true, true, true, false, false) == GoHome::Let);  // panic, confusion
 }

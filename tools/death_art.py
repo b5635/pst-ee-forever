@@ -33,6 +33,7 @@ OVERRIDE = os.path.join(ROOT, "data", "override")
 BAMS = ("SPBLOOD", "SPCHUNKS")
 SOUNDS = ("PFGIB", "PFGIB2", "PFICEBRK", "PFSTNBRK")
 COLUMNS, RATE = 10, 22050
+GIB_LATE = 0.07  # s after the hit
 
 
 def game(folder):
@@ -77,8 +78,26 @@ def ring(rng, n, count, lo, hi, first, spread, decay, gain):
   return out
 
 
+def loudest(s):
+  """RMS of the loudest 100 ms, in dB."""
+  w = RATE // 10
+  return 20 * math.log10(max(math.sqrt(sum(x * x for x in s[i:i + w]) / w) for i in range(0, len(s) - w + 1, w // 4)))
+
+
+def louder(s, db):
+  """Turned up until its loudest 100 ms are at db, the peaks rounded off (tanh), never clipped."""
+  lo, hi = 0.1, 100.0
+  for _ in range(30):
+    k = math.sqrt(lo * hi)
+    if loudest([0.95 * math.tanh(k * x) for x in s]) < db: lo = k
+    else: hi = k
+  return [0.95 * math.tanh(lo * x) for x in s]
+
+
 def write(name, s, peak):
+  """peak None = as it is."""
   top = max(abs(x) for x in s)
+  if peak is None: peak = top
   tail = int(0.08 * RATE)
   s = [x * min(1.0, (len(s) - i) / tail) for i, x in enumerate(s)]
   pcm = array.array("h", [int(max(-1, min(1, x * peak / top)) * 32767) for x in s]).tobytes()
@@ -97,8 +116,10 @@ def extract():
   wav = lambda n: samples(get(n, "WAV"))
   rng = random.Random(5)
   for out, src in (("PFGIB", "GORE"), ("PFGIB2", "GORE2")):
-    s = wav(src)
-    write(out, mix(len(s), [(s, 0, 1, 1)]), 0.5)
+    # It starts on the same tick as the weapon's hit and the death cry. Plain, it was 7 dB under the hit and over in 0.2 s, so nobody
+    # heard it: now it comes just behind the crack, with a slower copy under it for weight, as loud as the hit (-8 dB).
+    s, n = wav(src), int(1.1 * RATE)
+    write(out, louder(mix(n, [(s, GIB_LATE, 1, 1), (s, GIB_LATE + 0.03, 0.8, 0.62)]), -8.0), None)
   rock = [wav(f"H_RK_{k}") for k in ("CL2", "CL4", "BN1", "BN2", "BN4", "MM1")]
   n = int(1.5 * RATE)
   ice = mix(n, [(rock[0], 0, 0.8, 1.5), (rock[3], 0.0, 0.8, 1.9)] + [(rng.choice(rock), 0.05 + 0.9 * rng.random() ** 1.5, rng.uniform(0.06, 0.22), rng.uniform(2.0, 3.0)) for _ in range(14)])

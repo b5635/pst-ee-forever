@@ -272,7 +272,7 @@ void Throw(const Corpse& c, float x, float y, bool rest) {
 }
 
 void Sound(const Corpse& c, uint64_t area, int x, int y) {
-  if (c.death == Death::Gibs || c.death == Death::Break) Play(c.seed & 1 ? "PFGIB" : "PFGIB2", area, x, y);
+  if (c.death == Death::Gibs || c.death == Death::Break) Play(c.seed >> 4 & 1 ? "PFGIB" : "PFGIB2", area, x, y);
   else Play(c.death == Death::Ice ? "PFICEBRK" : "PFSTNBRK", area, x, y);
 }
 

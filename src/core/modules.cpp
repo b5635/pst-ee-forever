@@ -110,6 +110,7 @@ void InstallModules(const IniMap& ini) {
   locks::InstallLockRolls(ini);
   locks::InstallContainerColors(ini);
   hires::InstallHires(ini);
+  engine::InstallMusicFix();    // always: an engine crash, no switch
   engine::InstallLinuxFixes();  // always: a bandage used on the inventory screen ran into one of them in single player
   menu::InstallMenuTitle(ini);
   menu::InstallRevealButton(ini);

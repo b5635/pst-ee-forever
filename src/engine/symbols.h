@@ -296,6 +296,12 @@ constexpr uint64_t kVaSwapWindow = 0x1404D53F0ull;
 inline constexpr uint8_t kCopyWaveCallBytes[] = {0xE8, 0x34, 0x8E, 0xFE, 0xFF};
 inline constexpr uint8_t kCopyWaveDataBytes[] = {0x48, 0x89, 0x74, 0x24, 0x20, 0x57, 0x48, 0x81, 0xEC, 0x00, 0x04, 0x00, 0x00};
 constexpr uint32_t kRvaCopyWaveCall = 0x4947E7, kRvaCopyWaveData = 0x47D620;
+// The music's two questions about the file it plays: musicGetFrequency (win 140477590, lin 6DEC70) for a filled buffer, and the stream's
+// position (win 140478880, lin 6DC700). Each loads the file's number and calls the getter (audioFrequency win 14047A220, audioTell win
+// 14047AA70), which reads table[number - 1] with no check for 0 = no file. The other three users of the number ask for 0 first.
+inline constexpr uint8_t kMusicFrequencyCallBytes[] = {0xE9, 0x85, 0x2C, 0x00, 0x00};
+inline constexpr uint8_t kMusicTellCallBytes[] = {0xE9, 0xE5, 0x21, 0x00, 0x00};
+constexpr uint32_t kRvaMusicFrequencyCall = 0x477596, kRvaMusicTellCall = 0x478886;
 constexpr uint32_t kOffWaveFileSize = 0x48, kOffWaveOgg = 0x5C, kOffWavePcmSize = 0x60, kOffWaveData = 0x68;
 
 // --- screens (engines) ---------------------------------------------------------------------------
@@ -1749,6 +1755,10 @@ constexpr uint32_t kAddTimeMin = 0x384;
 // does (DisplayDamageAmount lin 1FD5D0 L203 `*(this+8)` with the low word cleared; win 14020397B reads +1Ch amount).
 inline constexpr uint8_t kDamageApplyBytes[] = {0x40, 0x55, 0x53, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57};
 constexpr uint32_t kRvaDamageApply = 0x1C7E50;
+// CGameEffectHeal::ApplyEffect (opcode 17; lin 216280, win 1401D06C0; prologue mov [rsp+18h],rbx = 5 bytes, no RIP use): its
+// "Heal N" floater is posted for EA 2 (the party) only (lin L257 `EA_PC == v36[8]`), so nobody else's healing was seen.
+inline constexpr uint8_t kHealApplyBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55};
+constexpr uint32_t kRvaHealApply = 0x1D06C0;
 // CGameEffect resource (EFF v2 0x28) at +0x30: CGameEffectPlaySound::ApplyEffect (lin 1EE760 `this + 48`;
 // win 1401D924C `lea rdx, [rcx+30h]` then CGameEffect::PlaySound). Op 369 (sticky BAM) reads its BAM there.
 inline constexpr uint8_t kEffResLeaBytes[] = {0x48, 0x8D, 0x51, 0x30};
@@ -2314,6 +2324,8 @@ inline constexpr Symbol kAll[] = {
              "lin 15BE60 / win 140144254"),
     PSTF_SYM("DrawFlip_GL.SwapWindow", kRvaSwapCall, kSwapCallBytes, "lin 63C8E0 / win 1404B517B"),
     PSTF_SYM("SoundImp.CopyWaveData.call", kRvaCopyWaveCall, kCopyWaveCallBytes, "lin 66A4C3 / win 1404947E7"),
+    PSTF_SYM("musicGetFrequency.audioFrequency", kRvaMusicFrequencyCall, kMusicFrequencyCallBytes, "lin 6DEC7F / win 140477596"),
+    PSTF_SYM("musicTell.audioTell", kRvaMusicTellCall, kMusicTellCallBytes, "lin 6DC70B / win 140478886"),
     PSTF_FN("CResWave::CopyWaveData", kRvaCopyWaveData, kCopyWaveDataBytes, "lin 64DDD0 / win 14047D620"),
     PSTF_SYM("Chitin.SyncUpdate.activeEngine", kRvaActiveEngineCmp, kActiveEngineCmpBytes,
              "lin 65C5C0 / win 1404A6135"),
@@ -2491,6 +2503,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CInfGame::CanRestParty", kRvaCanRestParty, kCanRestPartyBytes, "lin 37AD20 / win 1402D28B0"),
     PSTF_FN("CTimerWorld::AddCurrentTime", kRvaAddCurrentTime, kAddCurrentTimeBytes, "lin 345AE0 / win 1402B2D90"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect", kRvaDamageApply, kDamageApplyBytes, "lin 21F1B0 / win 1401C7E50"),
+    PSTF_SYM("CGameEffectHeal::ApplyEffect", kRvaHealApply, kHealApplyBytes, "lin 216280 / win 1401D06C0"),
     PSTF_SYM("CGameEffectPlaySound.res", kRvaEffResLea, kEffResLeaBytes, "lin 1EE760 / win 1401D924C"),
     PSTF_SYM("ProcessEffectList.color_refresh", kRvaColorRefresh, kColorRefreshBytes, "lin 4E21F0 L543 / win 1404239A1"),
     PSTF_SYM("CMessageDisplayText::Run.fxrect", kRvaFxRectCall, kFxRectCallBytes, "lin 293970 L97 / win 140234960"),

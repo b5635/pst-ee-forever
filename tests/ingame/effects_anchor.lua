@@ -38,6 +38,13 @@ function pstfTestTick()
 	elseif f - at > 22 then
 		local t = f - at - 22
 		if shots[t] then PSTF_LightShot(string.format('pst_forever/logs/anchor_%s_%03d.bmp', k[1], t), 1) end
+		if t == 14 and (k[1] == 'fire' or k[1] == 'shock') then
+			local style, _, _, _, _, _, _, anchored, _, gap, deferred = PSTF_StatusFxIwd()
+			if style ~= 1 or not anchored or anchored < 1 or not deferred or deferred < 1 or gap ~= 1 then
+				bad[#bad + 1] = k[1] .. ': Icewind hit VVC not over the victim (style ' .. tostring(style) .. ', anchored ' ..
+					tostring(anchored) .. ', deferred ' .. tostring(deferred) .. ', gap ' .. tostring(gap) .. ')'
+			end
+		end
 		if t == 10 or (t == 98 and k[1] == 'ice') then
 			local his, mine, hers = PSTF_OcclusionSlot(tno), PSTF_OcclusionSlot(id), PSTF_OcclusionSlot(back)
 			PSTF_Note(string.format('effects_anchor: %s at %d: behind %d, victim %d, in front %d', k[1], t, hers, mine, his))

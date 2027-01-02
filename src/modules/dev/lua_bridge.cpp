@@ -13,6 +13,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/engine_fixes.h"
 #include "engine/object_ids.h"
 #include "engine/floater_owner.h"
 #include "engine/lua.h"
@@ -92,6 +93,16 @@ int __cdecl SelfTest(LuaState* L) {
   return Ret(L, "PSTF_SelfTest", fails.empty() ? std::string("ok") : fails);
 }
 
+// PSTF_MusicFix([on]) -> on, how often the music had no song file (engine/engine_fixes.h; 0 = the engine's own way, the crash).
+int __cdecl MusicFix(engine::LuaState* L) {
+  bool on = false;
+  uint64_t caught = 0;
+  engine::MusicFix(static_cast<int>(engine::LuaNumberArg(L, 1, -1)), &on, &caught);
+  engine::LuaPushNumber(L, on ? 1 : 0);
+  engine::LuaPushNumber(L, static_cast<double>(caught));
+  return 2;
+}
+
 // PSTF_ObjectIds([on[, number[, top]]]): engine/object_ids.h, the engine's object numbers and who makes objects.
 int __cdecl ObjectIds(engine::LuaState* L) {
   const auto arg = [L](int i) { return static_cast<int>(engine::LuaNumberArg(L, i, -1)); };
@@ -149,6 +160,7 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_RoundsForSeconds", RoundsForSeconds},
                    {"PSTF_TbcSim", TbcSim},           {"PSTF_SelfTest", SelfTest},
                    {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
+                   {"PSTF_MusicFix", MusicFix},
                    {"PSTF_ObjectIds", ObjectIds},
                    {"PSTF_Mem", Mem},                 {"PSTF_Note", Note},
                    {"PSTF_FloaterOwners", FloaterOwners}};

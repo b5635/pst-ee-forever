@@ -249,23 +249,34 @@ struct DetourStep {
   DetourKind kind = DetourKind::None;
 };
 
+// Legs of one cell are for getting past the creature at `block`: over once a leg led away from it (from `was` to `now`).
+constexpr bool PastBlock(Pt was, Pt now, Pt block) {
+  const auto d2 = [&](Pt p) {
+    const int64_t dx = (p.x - block.x) * 3, dy = (p.y - block.y) * 4;  // a cell is 16 x 12 px
+    return dx * dx + dy * dy;
+  };
+  return d2(now) > d2(was);
+}
+
 class Detour {
  public:
   static constexpr int kArrivePx = 24;       // at a point within this (the engine stops a walk on its cell)
   static constexpr int kPathWaitTicks = 15;  // an order gets this long to show a path (the search takes a few ticks)
   static constexpr int kMaxLegs = 16;        // legs per detour (a crowd needs a few; more means it goes nowhere)
+  static constexpr int kMaxCells = 64;       // and this many of one cell (they are short: 16 of them end a walk half way)
   static constexpr int kTriesPerLeg = 2;     // a leg that ends short of its point twice: given up
 
   void Start(int32_t id, Pt dest) {
     id_ = id;
     dest_ = dest;
-    legs_ = 0;
+    legs_ = cells_ = 0;
     tries_ = 0;
   }
-  // The caller ordered a walk to `to` (a leg); `same` = the same leg again (it ended short).
-  void Ordered(Pt to, bool same = false) {
+  // The caller ordered a walk to `to` (a leg); `same` = the same leg again (it ended short); `cell` = a leg of one cell.
+  void Ordered(Pt to, bool same = false, bool cell = false) {
     leg_ = to;
     ++legs_;
+    cells_ += cell;
     tries_ = same ? tries_ + 1 : 1;
     since_ = 0;
     walked_ = false;
@@ -300,7 +311,7 @@ class Detour {
     }
     if (!walked_ && since_ < kPathWaitTicks) return {};  // its search is still running
     // The leg is over (or never started): the next one, from here; given up after too many.
-    if (legs_ >= kMaxLegs || (tries_ >= kTriesPerLeg && !Near(pos, leg_))) {
+    if (legs_ - cells_ >= kMaxLegs || cells_ >= kMaxCells || (tries_ >= kTriesPerLeg && !Near(pos, leg_))) {
       id_ = -1;
       return {DetourKind::Abort};
     }
@@ -311,7 +322,7 @@ class Detour {
  private:
   int32_t id_ = -1;
   Pt dest_{0, 0}, leg_{0, 0};
-  int legs_ = 0, tries_ = 0, since_ = 0;
+  int legs_ = 0, cells_ = 0, tries_ = 0, since_ = 0;
   bool walked_ = false;
 };
 

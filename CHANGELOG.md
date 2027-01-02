@@ -4,6 +4,18 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.7.5.1 - 2027-01-01
+
+### Added
+- **A preview for the Icewind Dale hit visuals.** The fire, cold, electricity and acid hit animations and sounds now show
+  in the options window on the FX page.
+
+### Fixed
+- **Icewind Dale hit visuals now draw over the creature they hit.** The hit animation was drawn behind the body; it now
+  overlays its target and stays behind a creature standing in front of it.
+- **A crash of the original game when music stops** (`Torment.exe+47A22D` in the log). If the game asked for silence while no song was
+  loaded, it looked up a music file that wasn't there and closed. It now plays silence, and the next song starts as usual.
+
 ## v0.7.5 - 2027-01-01
 
 ### Added

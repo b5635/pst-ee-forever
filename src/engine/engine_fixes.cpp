@@ -32,6 +32,32 @@ SndWalkFn g_snd_walk = nullptr;
 StepFn g_step = nullptr;
 int g_step_walk = 1, g_step_run = 1;
 
+bool g_music_fix = true;
+uint64_t g_music_caught = 0;
+int g_music_hz = 44100;  // of the last song file
+#ifdef PSTF_LINUX_GAME
+using MusicFile = int64_t;
+#else
+using MusicFile = uint32_t;
+#endif
+using MusicAskFn = int64_t(__fastcall*)(MusicFile file);
+MusicAskFn g_music_hz_of = nullptr, g_music_tell_of = nullptr;
+
+bool NoMusicFile(MusicFile file) {
+  if (file || !g_music_fix) return false;
+  if (++g_music_caught == 1) Log("engine: music with no song file (stopped with no song loaded, or the file did not open): silence");
+  return true;
+}
+
+int64_t __fastcall MusicFrequency(MusicFile file) {
+  if (NoMusicFile(file)) return g_music_hz;
+  const int64_t hz = g_music_hz_of(file);
+  if (file && static_cast<int32_t>(hz) > 0) g_music_hz = static_cast<int32_t>(hz);
+  return hz;
+}
+
+int64_t __fastcall MusicTell(MusicFile file) { return NoMusicFile(file) ? 0 : g_music_tell_of(file); }
+
 char* __fastcall SndWalk(uint64_t anim, char* name, int16_t terrain) {
   return g_step(At<uint16_t>(anim, sym::kOffAnimId), terrain, name) ? name : g_snd_walk(anim, name, terrain);
 }
@@ -79,6 +105,27 @@ bool SpoilActionSounds(int32_t id, int32_t count, int32_t frame) {
   At<int32_t>(anim, sym::kOffAnimActionSoundFrame) = frame;
   At<int32_t>(anim, sym::kOffAnimActionSoundOn) = 1;
   return true;
+}
+
+bool InstallMusicFix() {
+  const auto redirect = [](uint32_t rva, MusicAskFn ours) {
+    for (const auto& s : sym::kAll)
+      if (s.rva == rva)
+        return reinterpret_cast<MusicAskFn>(s.bytes[0] == 0xE9 ? RedirectJump(s, reinterpret_cast<void*>(ours))
+                                                               : RedirectCall(s, reinterpret_cast<void*>(ours)));
+    return MusicAskFn(nullptr);
+  };
+  g_music_hz_of = redirect(sym::kRvaMusicFrequencyCall, &MusicFrequency);
+  g_music_tell_of = redirect(sym::kRvaMusicTellCall, &MusicTell);
+  const bool ok = g_music_hz_of && g_music_tell_of;
+  Log("engine: music with no song file %s", ok ? "checked" : "NOT checked everywhere (the bytes differ)");
+  return ok;
+}
+
+void MusicFix(int set, bool* on, uint64_t* caught) {
+  if (set >= 0) g_music_fix = set != 0;
+  *on = g_music_fix;
+  *caught = g_music_caught;
 }
 
 #ifdef PSTF_LINUX_GAME

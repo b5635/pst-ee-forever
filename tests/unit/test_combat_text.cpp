@@ -29,6 +29,15 @@ TEST_CASE("takedown text: a missed swing, a saved trip, a knock-down") {
   CHECK(TakedownText("Knockdown", TakedownResult::Success) == "Knockdown: Success");
 }
 
+TEST_CASE("heal numbers: everybody the party sees but the party itself, on the PC that runs it") {
+  CHECK(HealNumberShows(255, 1, true));   // a thug's Bandages
+  CHECK(HealNumberShows(128, 1, true));   // a neutral
+  CHECK(HealNumberShows(4, -1, true));    // an ally, the sight of it unreadable
+  CHECK(!HealNumberShows(2, 1, true));    // the party: the engine posts "Heal N"
+  CHECK(!HealNumberShows(255, 0, true));  // out of sight
+  CHECK(!HealNumberShows(255, 1, false)); // another PC runs it and sends its number
+}
+
 TEST_CASE("engine floaters: Damage: N and Heal: N become numbers, other text stays text") {
   FloaterParse p = ParseFloater("Damage: 7", true);
   CHECK(p.kind == CtKind::Damage);

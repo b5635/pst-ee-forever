@@ -182,7 +182,7 @@ std::set<uint32_t> Sites(size_t from = 0) {
 }
 // In with every switch off: what a switch turned on in the options window needs, and the repair of the game's own faults. The frame tick goes in once, for good.
 const std::set<uint32_t> kText = {sym::kRvaCTextSetText, sym::kRvaCTextCtor};
-const std::set<uint32_t> kAlways = {sym::kRvaFrameTickCall, sym::kRvaSlotReplyCopyLen, sym::kRvaCTextSetText, sym::kRvaCTextCtor, sym::kRvaFarAddObject};
+const std::set<uint32_t> kAlways = {sym::kRvaMusicFrequencyCall, sym::kRvaMusicTellCall, sym::kRvaFrameTickCall, sym::kRvaSlotReplyCopyLen, sym::kRvaCTextSetText, sym::kRvaCTextCtor, sym::kRvaFarAddObject};
 
 std::string Names(const std::set<uint32_t>& rvas) {  // for a failed check
   std::string out;

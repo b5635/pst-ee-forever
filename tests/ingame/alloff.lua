@@ -9,6 +9,7 @@ local allowed = {
 	['144254'] = 1, ['15BE68'] = 1, ['22627A'] = 1, ['27AAEB'] = 1,  -- the dev module's two
 	['159150'] = 1, ['177CA0'] = 1,  -- the autoload skips the intro movies (dev)
 	['161EFD'] = 1,  -- engine/floater_owner.h: a crash of the engine's, fixed without a switch
+	['477596'] = 1, ['478886'] = 1, ['6DEC7F'] = 1, ['6DC70B'] = 1,  -- engine/engine_fixes.h: music with no song file, a crash of the engine's
 	['2D0290'] = 1, ['3636D0'] = 1,  -- engine/object_ids.h: the same
 	['215B00'] = 1, ['215140'] = 1, ['2667C0'] = 1, ['266990'] = 1}  -- [text] world_size applies in game: hooked, does nothing at 0
 local n, list = PSTF_Patches()

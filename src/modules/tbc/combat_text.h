@@ -111,6 +111,10 @@ inline std::string TakedownText(const char* name, TakedownResult r) {
 // The engine's rising messages: "Damage: 7" (damage effects), "Heal: 3" (heals, and a heal through a damage
 // effect in PST), anything else (spell names, script text) as it is. -> kind and, for numbers, the value.
 // The words are the engine's own (dialog.tlk, the game's language): engine.heal is what a translation names it.
+// The number of a heal the engine posts no floater for. ea 2 = the party: the engine's own job (it says nothing on a menu screen).
+// vis = the party's sight of the creature (-1 unreadable: shown); mine = this PC runs it, the other PCs are told.
+constexpr bool HealNumberShows(int ea, int vis, bool mine) { return ea != 2 && vis != 0 && mine; }
+
 struct FloaterParse {
   CtKind kind = CtKind::Text;
   int value = 0;

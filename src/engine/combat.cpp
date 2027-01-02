@@ -2744,6 +2744,9 @@ using SizedDeleteFn = void(__fastcall*)(void*, size_t);
 AddFloaterFn g_add_floater = nullptr;
 DamageApplyFn g_damage_apply = nullptr;
 FloaterFn g_floater_fn = nullptr;
+DamageApplyFn g_heal_apply = nullptr;
+HealFn g_heal_fn = nullptr;
+bool g_heal_said = false;  // the heal being applied got the engine's own floater
 DamageFn g_damage_fn = nullptr;
 WeaponDamageFn g_weapon_damage = nullptr;
 KillFn g_kill_fn = nullptr;
@@ -2791,8 +2794,23 @@ int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
   return r;
 }
 
+int64_t __fastcall HookHealApply(void* effect, void* sprite) {
+  const uint64_t sp = reinterpret_cast<uint64_t>(sprite);
+  if (!g_heal_fn || !sprite || !PlausiblePtr(sp)) return g_heal_apply(effect, sprite);
+  const int hp0 = R<int16_t>(sp + sym::kOffSpriteHp);
+  const bool outer = g_heal_said;
+  g_heal_said = false;
+  const int64_t r = g_heal_apply(effect, sprite);
+  const int hp1 = R<int16_t>(sp + sym::kOffSpriteHp);
+  const bool said = g_heal_said;
+  g_heal_said = outer;
+  if (hp1 > hp0 && !said) g_heal_fn(IdOf(sprite), hp1 - hp0);
+  return r;
+}
+
 int64_t __fastcall HookAddFloater(void* area, void* msg, int replace, int to_log) {
   const uint64_t m = reinterpret_cast<uint64_t>(msg);
+  g_heal_said = true;
   if (g_floater_fn && m && PlausiblePtr(m)) {
     FloaterInfo f;
     f.owner = R<int32_t>(m + sym::kOffFloatOwner);
@@ -2894,6 +2912,20 @@ bool InstallDamageListener(DamageFn fn) {
   }
   g_damage_fn = fn;
   Log("combat: damage listener installed (CGameEffectDamage::ApplyEffect)");
+  return true;
+}
+
+bool InstallHealListener(HealFn fn) {
+  if (!g_heal_apply) {
+    const uint64_t t = AllOk({sym::kRvaHealApply}) ? InlineHook(*Find(sym::kRvaHealApply), 5, reinterpret_cast<void*>(&HookHealApply)) : 0;
+    if (!t) {
+      Log("combat: CGameEffectHeal::ApplyEffect differs; healing shows over the party only");
+      return false;
+    }
+    g_heal_apply = reinterpret_cast<DamageApplyFn>(t);
+    Log("combat: heal listener installed (CGameEffectHeal::ApplyEffect)");
+  }
+  g_heal_fn = fn;
   return true;
 }
 

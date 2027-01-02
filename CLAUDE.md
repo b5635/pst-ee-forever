@@ -720,7 +720,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   stays the engine's. Who died of what: the kill listener (`engine::combat`), gibs = below -8 HP by a melee type. The body's picture is changed as it is drawn
   (`BodyLook`), its frame by `SetDrawPose`. Engine fact: `MoveToBack` puts a creature under everybody the moment it dies, still standing; `SetKeepPlace` (frame.h) holds its draw back
   to its own depth while `Upright`. A body no longer drawn keeps its draw slot, so its pieces stay behind whoever is in front. Art `tools/death_art.py` -> `data/deaths`
-  (BG2:EE SPBLOOD, SPCHUNKS; the gib sounds are Icewind Dale's); HD copies in the HD effects download. Pieces go with the corpse; the engine drops those corpses at a
+  (BG2:EE SPBLOOD, SPCHUNKS; the gib sounds are Icewind Dale's, 0.07 s behind the weapon's hit and as loud as it: they start on the same tick and were 7 dB under it, so nobody heard them; test `tests\ingame\gib_sound.lua`); HD copies in the HD effects download. Pieces go with the corpse; the engine drops those corpses at a
   load and when the party leaves the area. Probes `PSTF_Deaths([gibs[, stone[, elements]]])` (13th value = draws put back in their place), `PSTF_DeathOf(id)`. Tests (run lines in their
   headers): `tests\ingame\deaths.lua`, `deaths_tbc.lua` (save 000000990), `deaths_travel.lua`, `effects_anchor.lua` (somebody in front and behind), `own_effects.lua`.
   Clips of a game window that may be covered: `tests\ingame\deaths_show.lua` saves the game's own picture every tick (`frames` rows of `record_config_media.ps1`).
@@ -1105,6 +1105,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   if its feet last, else up to it (`CrowdWalkFor`); no engine path for 10 ticks = we look for a way; a walk that ends attacks whoever is in
   reach (`SmartReattack`). Test: `tools\itest.ps1 -Save 000700077 -Lua tests\ingame\tbc_swarm_path.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_swarm_path: ok|TEST FAIL' -Timeout 500` (12 rats on 3; one line per foe turn: walked, way back, nearest foe).
+  A leg whose engine path runs through somebody gets our way laid into it (`LayWay`, log `our way laid into it`), no stop on the way; one-cell legs (log `one cell, to`, a
+  stop after each: the stuttering Trelon) are left for multiplayer, end once past the creature (`PastBlock`) and are not counted as legs.
+  Script walks home (`GoHomeInFight`, `StayInFight`, economy.h): an enemy's script sends it back to its saved place (`ReturnToSavedPlace`) as soon as its own See() finds
+  nobody, in a fight too, so it ran to and fro (Starved Dogs, Trelons); in a fight with a foe it knows of it attacks instead, and a way round keeps the attack queued behind
+  a `MoveToObject`. combat.log `AI .. stays in the fight`. Probe `PSTF_StayInFight([on])` -> on, walks back left out, attacks ordered (0 = the A/B). A whole fight that
+  plays itself, judged for stutter and back and forth: `tests\ingame\walk_brawl.lua` (run line and prefix keys in its header).
 - Attack spots (`[tbc] attack_spots`, pure `src/modules/tbc/attack_spot.h`, idea from BG Pathfinding Redux, MIT, notice in `third_party/`):
   the walk round the crowd ends on the cell in reach (`HitTest`: weapon reach + line of sight) with the least walk + `GapCost` + opportunity
   attacks; it stops early once in reach; no free spot = an AI takes another foe it reaches this turn. combat.log `WALK .. attack spot`.
@@ -1238,6 +1244,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   on, asked, device's number, mode, hrtf, depth, listener ours, mixers seen, version (depth -1 = the engine's listener, the A/B); `PSTF_PlaySound(res, channel, id, x, y)` = at a
   point of the creature's area. Log `sound: speakers: asked N, the device plays M ..`. Test: `tests\ingame\surround.lua` (run line in its header; `sound.surround=0` fails it);
   level of every speaker in the running game: `tools\speakers_measure.ps1 [-Device | -Old]` (~40 s; no switch = to a file, no 5.1 set needed); library alone: `tests/tools/test_openal_soft.py`.
+- Music with no song file (`engine::InstallMusicFix` in `engine_fixes.*`, always on, both games: a crash fix): engine fact: a soft stop (`musicStop`) with no song loaded
+  starts the song list's empty last entry, and `musicGetFrequency` / the stream's tell read table[file number - 1] with no check for 0 (crash Torment.exe+47A22D, then
+  +47AA7D; Linux reads just before the table). `StartMusic(slot, 0)` marks a song as current without starting it. Probe `PSTF_MusicFix([on])` -> on, times caught (0 = the
+  crash). Log `engine: music with no song file (..)`. Test: `tests\ingame\music_end.lua` (run line in its header; prefix `pstfMusicOff = true` = the crash).
 - Closing the game: `tools\quit_time.ps1 [-Runs 3] [-After MS]` = ms from Yes in the quit box to the end of the process (~0.3 s; over 1.5 s fails;
   `tests\ingame\quit.lua` presses it, on Linux with `launch.sh --until 'quit: Yes pressed'`). Engine fact: the game quits with its OpenAL device open, and
   OpenAL Soft then calls abort() while it is unloaded (2 s of Windows error report, event log "Application Error", soft_oal.dll), so `CloseDevice` (`engine/speakers.cpp`)
@@ -1440,6 +1450,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   seen, taken, added. Log `tbc: floater "..."` (first 80) and `tbc: text over X: ...`. UI text widths: Lua
   `pstfTextWidth(t, pt)` (Infinity_GetContentHeight only wraps between words: one word needs the ' |' calibration).
   Shots of UI need `PSTF_SHOT_DIR` (`PSTF_LightShot` is the world pass only, no menus).
+  Heal numbers: engine fact: `CGameEffectHeal::ApplyEffect` (op 17) posts "Heal N" for EA 2 (the party) only, so `engine::InstallHealListener` tells the hit
+  points anybody else got and `OnHeal` shows them if the party sees the creature (`HealNumberShows`). Log `tbc: number ".." over X (heal, not the engine's)`.
+  Test: `tests\ingame\heal_numbers.lua` (run line in its header; prefix `pstfHealOff = true` = combat_text off, none may show).
 - Conditions (`[tbc] conditions`, pure `src/modules/tbc/conditions.h`: STATE bits + running effects -> Paralyzed, Unconscious, ...): combat
   text on start / struck through on end (`StatusWatch`; also bystanders the party sees), hover card and portraits (`ShownStatuses`; the spell
   behind a condition is left out there; `PSTF_Status` stays per spell/item). Engine fact: PST has one bit, STATE_HELPLESS 0x20, for

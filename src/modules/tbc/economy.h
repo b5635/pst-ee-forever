@@ -248,6 +248,24 @@ inline bool SkipLeadWait(const uint16_t* q, int n) {
   return false;
 }
 
+// "Go back to your post": ReturnToSavedPlace, RunToSavedPlace. Scripts choose it in any pass in which they see nobody, and in
+// real time the next pass has them fighting again; in a turn the whole walk would be made, out of reaches and back again.
+constexpr bool IsGoHomeAction(uint16_t id) { return id == 449 || id == 460; }
+enum class GoHome : uint8_t { Let, Drop, Attack };  // it walks there | it stays | it stays and gets the attack order
+// Only an AI's own choice, and only while it sees a foe. Before it has done anything the order is only dropped: its script
+// gets its pass (a spell), and the nudge comes after that.
+constexpr GoHome GoHomeInFight(bool party, bool engine_driven, bool sees_foe, bool did_something, bool action_used, bool nudged) {
+  if (party || engine_driven || !sees_foe) return GoHome::Let;
+  return did_something && !action_used && !nudged ? GoHome::Attack : GoHome::Drop;
+}
+// A walk up to a foe with an attack right behind it in the script's answer ("MoveToObject; Attack") is that attack's walk, and
+// so is one with nothing behind it (scripts that pick the attack on their next pass). `q` = the current action, then the rest.
+inline bool WalksToAttack(const uint16_t* q, int n) {
+  for (int i = 1; i < n; ++i)
+    if (q[i] != 0) return IsAttackAction(q[i]);
+  return true;
+}
+
 // Script state a plot reads: SetGlobal, StartTimer, IncrementGlobal, SetGlobalTimer, RealSetGlobalTimer, AddGlobals.
 inline bool IsStateScriptAction(uint16_t id) {
   return id == 30 || id == 61 || id == 109 || id == 115 || id == 268 || id == 255;
