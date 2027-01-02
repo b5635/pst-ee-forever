@@ -99,13 +99,17 @@ def info_refs(d):
 
 
 def spoken(text, kind):
-  """A first guess at the words to read: no colour codes, and for items and spells no title, numbers or notes."""
+  """A first guess at the words to read: no colour codes, for items and spells no title, numbers or notes, and no
+  "[Annah Bio]" in front of a biography."""
   text = re.sub(r"\^N.*?\^-", "", text.replace("\r", ""), flags=re.S)
   text = re.sub(r"\^(0x[0-9A-Fa-f]{8}|.)", "", text)
+  if kind == "biography": text = re.sub(r"^\s*\[[^\]]*\]", "", text)
   paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
   if kind in ("item", "spell"):
-    stat = re.compile(r"^\s*([A-Z][\w' /()-]{1,40}:|[-+]?\d|[^a-z]+$|(Not )?[Uu]sable |NOTE)")
-    kept = ["\n".join(ln for ln in p.split("\n") if not stat.match(ln)).strip() for p in paras]
+    stat = re.compile(r"^\s*([^\W\d_a-z][\w' /()-]{1,40}:|[-+]?\d|(Not )?[Uu]sable |NOTE)")
+    # Korean and Chinese have no capitals: isupper() is False for their letters, so their sentences are not taken for titles
+    title = lambda ln: all(c.isupper() for c in ln if c.isalpha())
+    kept = ["\n".join(ln for ln in p.split("\n") if not stat.match(ln) and not title(ln)).strip() for p in paras]
     paras = [p for p in kept if p and (len(p) > 60 or p[-1] in ".!?\"'")]
   return "\n\n".join(paras)
 

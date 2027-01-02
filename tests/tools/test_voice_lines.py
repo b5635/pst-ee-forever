@@ -77,6 +77,19 @@ def test_words_to_say():
   assert v.spoken("I met a man.\r\n\r\n^NNOTE: 5 xp^-", "journal") == "I met a man."
 
 
+def test_words_to_say_without_latin_letters():
+  # a name, "Weight: 0", "Not usable by Mages", then a sentence with HP in it
+  korean = "검은 씨앗\n중량: 0\n메이지는 사용 불가\n\n이 씨앗은 HP를 2 포인트 회복시킨다."
+  assert v.spoken(korean, "item") == "이 씨앗은 HP를 2 포인트 회복시킨다."
+  assert v.spoken("ЧЁРНОЕ СЕМЯ\nВес: 0\n\nМаленькое чёрное семя.", "item") == "Маленькое чёрное семя."
+  assert v.spoken("POŽEHNÁNÍ\nÚroveň: 1\n\nDar společníkům.", "spell") == "Dar společníkům."
+
+
+def test_biography_has_no_tag():
+  assert v.spoken("[Annah Bio]Aye, now what?", "biography") == "Aye, now what?"
+  assert v.spoken("Of course you got questions.", "biography") == "Of course you got questions."
+
+
 def test_tlk_and_file_names():
   t = tlk([("", ""), ("Füße", "VV1"), ("quiet", "")])
   assert (t.text(1), t.sound(1), t.sound(2), t.text(9)) == ("Füße", "VV1", "", "")
